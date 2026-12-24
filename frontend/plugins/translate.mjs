@@ -13,7 +13,7 @@ import { parseSync } from 'vite';
 export const TEXT_KEYS = new Set([
   'title', 'placeholder', 'label', 'alt', 'aria-label', 'description', 'hint', 'subtitle', 'help', 'helpText', 'tooltip',
   'message', 'text', 'emptyMessage', 'empty', 'confirmLabel', 'confirmText', 'cancelLabel', 'heading', 'note', 'summary',
-  'header', 'desc', 'detail', 'caption', 'warning', 'submitLabel', 'blurb', 'why',
+  'header', 'headline', 'desc', 'detail', 'caption', 'warning', 'submitLabel', 'blurb', 'why',
 ]);
 
 const TEXT_CALLS = /^(set\w*(Error|Message|Msg|Notice|Note|Feedback)|confirm|alert|toast|notify|errorMessage|Error)$/;

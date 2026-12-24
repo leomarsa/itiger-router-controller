@@ -648,7 +648,7 @@ export default function BackupsPage() {
                   <dd className="text-gray-700 dark:text-slate-300">{formatDateTime(restoreConfirm.created_at)}</dd>
                 </dl>
                 <label className="block text-sm text-gray-700 dark:text-slate-300">
-                  Type <span className="font-mono font-semibold">{target}</span> to confirm
+                  Type in <span className="font-mono font-semibold">{target}</span> to confirm
                   <input
                     autoFocus
                     value={restoreTyped}

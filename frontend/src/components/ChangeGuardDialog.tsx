@@ -277,7 +277,7 @@ export function LockoutVerdictDialog({
         {critical && (
           <div>
             <label className="label">
-              Type <span className="mono font-semibold">{confirmPhrase}</span> to apply anyway
+              Type in <span className="mono font-semibold">{confirmPhrase}</span> to apply anyway
             </label>
             <input
               className="input"

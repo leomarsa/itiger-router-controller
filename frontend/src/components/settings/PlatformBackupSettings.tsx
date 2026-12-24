@@ -442,7 +442,7 @@ function RestoreDialog({ source, appVersion, onClose, onStarted }: { source: Res
                   {compare.isPending ? 'Comparing…' : 'Compare with this server'}
                 </button>
               )}
-              <label className="block">Type <span className="font-mono font-semibold">RESTORE</span> to confirm
+              <label className="block">Type in <span className="font-mono font-semibold">RESTORE</span> to confirm
                 <input className="input mt-1 font-mono" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="RESTORE" /></label>
               <div className="flex justify-end gap-2">
                 <button className="btn-secondary text-sm" onClick={onClose} disabled={go.isPending}>Cancel</button>
