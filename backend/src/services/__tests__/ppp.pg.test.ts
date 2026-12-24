@@ -78,7 +78,7 @@ suite('PPP concentrators', () => {
     await db.query(`DELETE FROM devices`);
     device = (await db.query<{ id: number }>(
       `INSERT INTO devices (name, ip_address, api_username, api_password_encrypted, status, site_id)
-       VALUES ('concentrador', '10.5.100.1', 'x', 'x', 'online', (SELECT id FROM sites LIMIT 1)) RETURNING id`))[0]!.id;
+       VALUES ('concentrador', '198.51.100.1', 'x', 'x', 'online', (SELECT id FROM sites LIMIT 1)) RETURNING id`))[0]!.id;
   });
 
   it('follows a client from connecting to leaving', async () => {
