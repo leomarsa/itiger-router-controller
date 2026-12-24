@@ -5,6 +5,7 @@ import AppLayout from './components/layout/AppLayout';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import SitesPage from './pages/SitesPage';
+import GeoPanelPage from './pages/GeoPanelPage';
 import RemoteAccessPage from './pages/RemoteAccessPage';
 import SiteLanding from './components/SiteLanding';
 import DevicesPage from './pages/DevicesPage';
@@ -81,6 +82,7 @@ export default function App() {
         >
           <Route index element={<SiteLanding />} />
           <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="geo" element={<GeoPanelPage />} />
           <Route path="devices" element={<DevicesPage />} />
           <Route path="devices/:id" element={<KeyedByParam param="id"><DeviceDetailPage /></KeyedByParam>} />
           <Route path="clients" element={<ClientsPage />} />

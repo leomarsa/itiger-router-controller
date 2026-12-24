@@ -8,7 +8,7 @@ import {
   Settings, Network, ChevronLeft, ChevronRight, Layers, ChevronDown, SlidersHorizontal, X, Wifi,
   Server, Globe, Clock, Shield, FileText, Activity, BarChart3, Ticket, ArrowUpCircle, Radio,
   LayoutGrid, TerminalSquare, KeyRound, UserCheck,
-  Route, Cable, Link2, HardDriveDownload, PlugZap,
+  Route, Cable, Link2, HardDriveDownload, PlugZap, MapPinned,
 } from 'lucide-react';
 import clsx from 'clsx';
 import SiteSelector from './SiteSelector';
@@ -17,6 +17,7 @@ import { devicesApi, mlagApi } from '../../services/api';
 
 const monitorItems = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/geo',       icon: MapPinned,       label: 'Painel GEO' },
   { to: '/topology',  icon: GitBranch,       label: 'Topology' },
   { to: '/traffic',   icon: Activity,        label: 'Traffic' },
 ];

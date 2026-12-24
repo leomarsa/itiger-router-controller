@@ -248,6 +248,23 @@ or `site_name` to use or make a site by name, with `group_name` for the group a 
 | `PUT` | `/api/site-groups/:id` | Rename, or replace its sites with `site_ids` |
 | `DELETE` | `/api/site-groups/:id` | Delete; its sites stay, without a group |
 
+## The GEO panel
+
+**Painel GEO**, under the dashboard in the menu, is a full-page map of the devices in the
+selected site, group or fleet. Each device sits at its own position, or at its site's when it
+has none, with an icon for its type and a ring for its status: green online, amber with a
+hardware alert, red offline, grey for an expected outage or no reading yet. Devices that would
+overlap become one circle with a count: clicking it zooms in, or lists the devices when they
+share one spot.
+
+Clicking a device opens a card with its status, CPU, memory, model, RouterOS version, address and
+contact, and a link to its page. The counters at the top filter by status. Devices without a
+position are listed under **Sem coordenadas**, with a link to fill it in.
+
+The page updates when a poll changes a device, and reads the list again every 15 seconds, so a
+status is as fresh as the [poll interval](scaling.md). The map comes from OpenStreetMap; with maps
+turned off in Settings only the list is shown.
+
 ## The Connected Clients chart
 
 Client totals are deduplicated — a client seen by two access points is one client — so the
