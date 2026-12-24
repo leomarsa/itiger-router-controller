@@ -5,6 +5,7 @@
 <p align="center">Acesse, monitore e proteja cada MikroTik em um só painel, no seu próprio servidor.<br />Em português, livre e gratuito.</p>
 
 <p align="center">
+  <a href="https://leomarsa.github.io/itiger-router-controller/">Página do projeto</a> ·
   <a href="#módulos-itiger">Módulos</a> ·
   <a href="#requisitos">Requisitos</a> ·
   <a href="#instalar">Instalar</a> ·

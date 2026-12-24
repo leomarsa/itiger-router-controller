@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iTiger Router Controller: gestão de redes MikroTik</title>
+<meta name="description" content="Acesse, monitore e proteja todos os seus MikroTik em um só painel, no seu servidor. Acesso atrás de CGNAT, mapa ao vivo, clientes PPPoE e alertas por WhatsApp. Livre e gratuito.">
+<link rel="canonical" href="https://leomarsa.github.io/itiger-router-controller/">
+<link rel="icon" href="pagina/logo.svg" type="image/svg+xml">
+<link rel="preload" href="pagina/geist.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="iTiger Router Controller">
+<meta property="og:description" content="Todos os seus MikroTik em um só painel, no seu servidor. Livre e gratuito.">
+<meta property="og:url" content="https://leomarsa.github.io/itiger-router-controller/">
+<meta property="og:image" content="https://leomarsa.github.io/itiger-router-controller/pagina/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f97316">
+<style>
+@font-face{font-family:Geist;src:url(pagina/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--tiger:#f97316;--ink:#1c1917;--soft:#57534e;--line:#e4e1da;--paper:#f8f7f3;--link:#a63c06}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+img{display:block;max-width:100%;height:auto}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}
+h1,h2,h3{line-height:1.1;letter-spacing:-.03em;font-weight:650;text-wrap:balance}
+h1{font-size:clamp(40px,6.4vw,76px);line-height:1;letter-spacing:-.045em}
+h2{font-size:clamp(30px,3.8vw,46px)}
+h3{font-size:clamp(24px,2.5vw,32px)}
+a{color:inherit;text-underline-offset:3px}
+p a,dd a,li a{color:var(--link)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:clamp(20px,5vw,56px)}
+.band{padding-block:clamp(72px,9vw,128px)}
+.soft{color:var(--soft)}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;font-size:16px;text-decoration:none;border:1.5px solid currentColor}
+.btn.full{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.full:hover{background:#000}
+.btn.line:hover{background:rgb(28 25 23/.08)}
+.shot{border-radius:14px;border:1px solid var(--line);background:var(--paper);overflow:hidden}
+
+.hero{background:linear-gradient(var(--tiger) calc(100% - clamp(90px,20vw,300px)),#fff 0)}
+nav{display:flex;align-items:center;gap:28px;padding-block:20px;font-size:15.5px;font-weight:550}
+nav a{text-decoration:none;padding-block:10px}
+nav a:hover{text-decoration:underline}
+nav .brand{display:flex;align-items:center;gap:11px;margin-right:auto;font-size:18px;font-weight:650;letter-spacing:-.02em}
+nav .brand:hover{text-decoration:none}
+.brand img{width:38px;height:38px;border-radius:9px}
+.head{padding-block:clamp(48px,7vw,96px) clamp(44px,5vw,68px);max-width:900px}
+.head p{font-size:clamp(18px,1.7vw,21px);line-height:1.5;max-width:36em;margin-top:24px;font-weight:450}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.hero .shot{border:0;box-shadow:0 0 0 1px rgb(28 25 23/.14),0 28px 60px -24px rgb(28 25 23/.4)}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 40px;margin-top:44px}
+.facts dt{font-weight:650}
+.facts dd{color:var(--soft);font-size:16px;line-height:1.45;margin-top:2px}
+
+.title{max-width:760px}
+.title p{margin-top:18px;font-size:19px}
+.mod{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(28px,5vw,72px);align-items:center;margin-top:clamp(64px,8vw,112px)}
+.mod p{margin-top:16px;color:var(--soft)}
+.mod.flip{grid-template-columns:minmax(0,8fr) minmax(0,5fr)}
+.mod.flip>div:first-child{order:2}
+.mod ul,.base ul{list-style:none;padding:0}
+.mod ul{margin-top:22px;border-top:1px solid var(--line)}
+.mod li{padding-block:11px;border-bottom:1px solid var(--line);font-size:16px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 32px;margin-top:clamp(72px,9vw,128px)}
+.trio .shot{aspect-ratio:16/10}
+.trio img{width:100%;height:100%;object-fit:cover;object-position:left top}
+.trio h3{font-size:22px;margin-top:22px}
+.trio p{margin-top:8px;color:var(--soft);font-size:16px}
+
+.path{background:var(--paper)}
+.path svg{display:block;width:100%;height:auto;margin-top:56px}
+.path .tall{display:none}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 48px;padding:0;margin-top:56px;list-style:none;counter-reset:s}
+.steps li{counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;font-weight:650;font-size:16px;margin-bottom:16px}
+.steps h3{font-size:22px}
+.steps p{margin-top:8px;color:var(--soft);font-size:16px}
+
+.base{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:40px clamp(28px,5vw,72px)}
+.base .title p{font-size:17px}
+.base ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
+.base li{border-top:1px solid var(--line);padding-block:16px 22px;font-size:16px;color:var(--soft);line-height:1.5}
+.base b{display:block;color:var(--ink);font-weight:620;font-size:17px}
+
+.get{background:var(--ink);color:#fff}
+.get .soft,.get dd{color:#c9c4bd}
+.get p a{color:#fdba74}
+.get :focus-visible{outline-color:#fff}
+.cmd{display:flex;gap:12px;align-items:center;margin-top:36px;background:#000;border:1px solid #44403c;border-radius:14px;padding:10px 10px 10px 22px}
+.cmd code{flex:1;overflow-x:auto;white-space:nowrap;padding-block:10px;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.cmd button{flex:none;min-height:46px;padding:0 20px;border:0;border-radius:9px;background:var(--tiger);color:var(--ink);font:600 16px Geist,system-ui,sans-serif;cursor:pointer}
+.cmd button:hover{background:#fb8b3c}
+.note{margin-top:18px;font-size:16px;max-width:46em}
+.req{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 40px;margin-top:64px}
+.req div{border-top:1px solid #57534e;padding-top:16px}
+.req dt{font-size:16px;color:#c9c4bd}
+.req dd{font-size:16px;line-height:1.45}
+.req dd:first-of-type{color:#fff;font-size:21px;font-weight:620;letter-spacing:-.015em;line-height:1.25;margin-block:4px 6px}
+
+.offer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px clamp(28px,6vw,88px);margin-top:56px}
+.offer>div{border-top:2px solid var(--ink);padding-top:24px}
+.offer p{margin-block:14px 26px;color:var(--soft)}
+.faq{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:32px clamp(28px,5vw,72px);border-top:1px solid var(--line)}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding-block:20px;font-weight:620;font-size:19px;letter-spacing:-.01em;list-style:none;display:flex;justify-content:space-between;gap:20px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-weight:400;font-size:26px;line-height:1}
+details[open] summary::after{content:"\2212"}
+details p{padding-bottom:24px;color:var(--soft);max-width:42em}
+
+footer{background:var(--tiger);font-size:16px;padding-block:clamp(56px,7vw,88px) 36px}
+footer a{color:inherit}
+.who{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:36px}
+.who p{margin-top:14px;font-weight:450}
+.legal{margin-top:56px;padding-top:22px;border-top:1.5px solid rgb(28 25 23/.35);font-size:14.5px;line-height:1.6}
+.legal p{max-width:78em}
+.legal p+p{margin-top:6px}
+
+@media(max-width:860px){
+ .facts,.req{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mod,.mod.flip,.base,.faq,.offer{grid-template-columns:minmax(0,1fr)}
+ .mod.flip>div:first-child{order:0}
+ .trio,.steps{grid-template-columns:minmax(0,1fr)}
+ nav a:not(.brand):not(.keep){display:none}
+}
+@media(max-width:600px){
+ .hero .shot{margin-inline:-6px;border-radius:10px;aspect-ratio:4/3.6}
+ .hero .shot img{width:100%;height:100%;object-fit:cover;object-position:100% 0}
+ .base ul{grid-template-columns:minmax(0,1fr)}
+ .path .wide{display:none}.path .tall{display:block;max-width:340px;margin-inline:auto}
+ .cmd{flex-direction:column;align-items:stretch;padding:12px 16px 16px}
+ .acts .btn{flex:1 1 100%;justify-content:center}
+ .who .acts{width:100%}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+ <div class="wrap">
+  <nav aria-label="Principal">
+   <a class="brand" href="#"><img src="pagina/logo.svg" alt="" width="38" height="38">iTiger</a>
+   <a href="#modulos">Módulos</a>
+   <a href="#como-funciona">Como funciona</a>
+   <a href="#instalar">Instalar</a>
+   <a href="#contato">Contato</a>
+   <a class="keep" href="https://github.com/leomarsa/itiger-router-controller">GitHub</a>
+  </nav>
+  <div class="head">
+   <h1>Todos os seus MikroTik em um só painel</h1>
+   <p>Entre em qualquer roteador, mesmo atrás de CGNAT, e saiba na hora quando um equipamento cai. Tudo roda no seu próprio servidor, em português.</p>
+   <div class="acts">
+    <a class="btn full" href="#instalar">Instalar grátis</a>
+    <a class="btn line" href="#modulos">Ver os módulos</a>
+   </div>
+  </div>
+  <div class="shot"><img src="telas/painel-geo.webp" width="2160" height="1350" alt="Painel GEO: mapa com oito equipamentos e o cartão de um ponto de acesso que está offline há 47 minutos"></div>
+ </div>
+</header>
+
+<main>
+<div class="wrap">
+  <dl class="facts">
+   <div><dt>Livre e gratuito</dt><dd>Código aberto, licença AGPLv3</dd></div>
+   <div><dt>No seu servidor</dt><dd>Os dados da rede ficam com você</dd></div>
+   <div><dt>RouterOS 6 e 7</dt><dd>Roteadores, switches e pontos de acesso</dd></div>
+   <div><dt>Um comando</dt><dd>Para instalar e para atualizar</dd></div>
+  </dl>
+</div>
+
+<section class="band wrap" id="modulos">
+ <div class="title">
+  <h2>Feito para quem cuida de rede no Brasil</h2>
+  <p class="soft">Os módulos abaixo foram desenvolvidos por Leomar Soares sobre o projeto aberto mikrotik-manager.</p>
+ </div>
+
+ <article class="mod">
+  <div>
+   <h3>Acesso remoto sem IP público</h3>
+   <p>O roteador abre um túnel cifrado até o seu servidor. Você libera uma porta só para o seu IP, com hora para fechar.</p>
+   <ul><li>Winbox, WebFig e SSH</li><li>Câmeras, DVRs e outros equipamentos da rede local</li><li>Um roteador não enxerga o outro pelo túnel</li></ul>
+  </div>
+  <div class="shot"><img loading="lazy" src="pagina/acesso.webp" width="1768" height="866" alt="Acesso remoto: dois acessos abertos, com prazo, e a lista de roteadores conectados pelo túnel"></div>
+ </article>
+
+ <article class="mod flip">
+  <div>
+   <h3>Concentrador PPPoE</h3>
+   <p>Acompanhe os clientes PPPoE e L2TP autenticados no próprio MikroTik: quem está conectado, a velocidade e o consumo de cada um.</p>
+   <ul><li>Aviso quando muitos clientes caem juntos</li><li>Histórico de conexões por cliente</li><li>Só lê o roteador, sem alterar nada nele</li></ul>
+  </div>
+  <div class="shot"><img loading="lazy" src="pagina/pppoe.webp" width="1708" height="1012" alt="Concentrador PPPoE: 206 clientes conectados, gráficos de clientes e de tráfego e a lista de clientes"></div>
+ </article>
+
+ <article class="mod">
+  <div>
+   <h3>Alertas no WhatsApp</h3>
+   <p>O aviso chega para a pessoa ou o grupo certo, pela sua própria Evolution API. Para cada alerta, você escolhe por onde ele sai.</p>
+   <ul><li>Equipamento fora do ar e de volta</li><li>CPU e memória altas</li><li>Textos editáveis, histórico e reenvio automático</li></ul>
+  </div>
+  <div class="shot"><img loading="lazy" src="pagina/whatsapp.webp" width="1426" height="968" alt="WhatsApp: conexão com a Evolution API e destinatários dos alertas"></div>
+ </article>
+
+ <div class="trio">
+  <article><div class="shot"><img loading="lazy" src="telas/local-e-contato.webp" width="1768" height="676" alt="Dados físicos de um equipamento, com endereço, coordenadas e contato"></div>
+   <h3>Local e contato</h3><p>Endereço, coordenadas e com quem falar no lugar onde cada equipamento está instalado.</p></article>
+  <article><div class="shot"><img loading="lazy" src="pagina/organizacao.webp" width="1372" height="412" alt="Organização: coordenador e técnico de suporte com seus números de WhatsApp"></div>
+   <h3>Organização</h3><p>O cadastro da sua empresa. O coordenador e o técnico são avisados quando algo sai do ar.</p></article>
+  <article><div class="shot"><img loading="lazy" src="pagina/versoes.webp" width="1384" height="480" alt="Versões e novidades: versão instalada e o que mudou em cada uma"></div>
+   <h3>Versões e novidades</h3><p>O painel avisa quando há versão nova e mostra o que muda antes de você atualizar.</p></article>
+ </div>
+</section>
+
+<section class="path band" id="como-funciona">
+ <div class="wrap">
+  <div class="title"><h2>O roteador liga para você, não o contrário</h2>
+  <p class="soft">Como a conexão parte do roteador, ela passa pelo CGNAT da operadora. Só o servidor precisa de um IP público ou domínio.</p></div>
+  <svg class="wide" viewBox="0 0 1120 250" role="img" aria-label="O roteador do cliente, atrás de CGNAT, abre um túnel WireGuard até o seu servidor iTiger. Você entra no servidor pelo navegador ou pelo Winbox.">
+   <g fill="none" stroke="#1c1917" stroke-width="2"><path d="M252 118H434" stroke="#f97316" stroke-width="12"/><path d="M686 118H868" stroke-dasharray="3 7" stroke-linecap="round" stroke-width="3"/></g>
+   <path d="M420 100l26 18-26 18z" fill="#f97316"/><path d="M706 107l-20 11 20 11z" fill="#1c1917"/>
+   <rect x="1" y="40" width="250" height="156" rx="16" fill="#fff" stroke="#1c1917" stroke-width="2"/>
+   <rect x="446" y="20" width="240" height="196" rx="16" fill="#1c1917"/>
+   <rect x="869" y="40" width="250" height="156" rx="16" fill="#fff" stroke="#1c1917" stroke-width="2"/>
+   <g fill="none" stroke="#1c1917" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="90" y="86" width="72" height="28" rx="6"/><path d="M104 100h.1M116 100h.1M144 86V70M132 66a17 17 0 0 1 24 0M124 58a28 28 0 0 1 40 0"/><rect x="960" y="60" width="68" height="44" rx="5"/><path d="M948 114h92"/></g>
+   <image href="pagina/logo.svg" x="534" y="48" width="64" height="64"/>
+   <g text-anchor="middle" font-family="Geist,system-ui,sans-serif" font-size="19" font-weight="620"><text x="126" y="148" fill="#1c1917">Roteador do cliente</text><text x="566" y="150" fill="#fff">Seu servidor iTiger</text><text x="994" y="148" fill="#1c1917">Você</text></g>
+   <g text-anchor="middle" font-family="Geist,system-ui,sans-serif" font-size="16" fill="#57534e"><text x="126" y="174">atrás de CGNAT</text><text x="566" y="176" fill="#c9c4bd">IP público ou domínio</text><text x="994" y="174">navegador ou Winbox</text><text x="342" y="92">túnel WireGuard</text><text x="777" y="92">acesso com prazo</text></g>
+  </svg>
+  <svg class="tall" viewBox="0 0 320 560" role="img" aria-label="O roteador do cliente, atrás de CGNAT, abre um túnel WireGuard até o seu servidor iTiger. Você entra no servidor pelo navegador ou pelo Winbox.">
+   <path d="M160 102V196" stroke="#f97316" stroke-width="12"/><path d="M142 186l18 26 18-26z" fill="#f97316"/><path d="M160 366V456" stroke="#1c1917" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/><path d="M149 382l11-20 11 20z" fill="#1c1917"/>
+   <rect x="21" y="2" width="278" height="100" rx="16" fill="#fff" stroke="#1c1917" stroke-width="2"/><rect x="21" y="212" width="278" height="150" rx="16" fill="#1c1917"/><rect x="21" y="458" width="278" height="100" rx="16" fill="#fff" stroke="#1c1917" stroke-width="2"/>
+   <image href="pagina/logo.svg" x="134" y="228" width="52" height="52"/>
+   <g text-anchor="middle" font-family="Geist,system-ui,sans-serif" font-size="19" font-weight="620" fill="#1c1917"><text x="160" y="48">Roteador do cliente</text><text x="160" y="312" fill="#fff">Seu servidor iTiger</text><text x="160" y="504">Você</text></g>
+   <g font-family="Geist,system-ui,sans-serif" font-size="16" fill="#57534e"><g text-anchor="middle"><text x="160" y="74">atrás de CGNAT</text><text x="160" y="338" fill="#c9c4bd">IP público ou domínio</text><text x="160" y="530">navegador ou Winbox</text></g><text x="184" y="150">túnel WireGuard</text><text x="184" y="416">acesso com prazo</text></g>
+  </svg>
+  <ol class="steps">
+   <li><h3>Instale o painel</h3><p>Um comando em um servidor Debian ou Ubuntu. O sistema já sobe pronto para uso.</p></li>
+   <li><h3>Cole o script no roteador</h3><p>O painel gera o script. O roteador se conecta e aparece na lista em alguns segundos.</p></li>
+   <li><h3>Acompanhe de onde estiver</h3><p>Veja o mapa, receba os avisos e entre no equipamento sem ir até o local.</p></li>
+  </ol>
+ </div>
+</section>
+
+<section class="band wrap base">
+ <div class="title"><h2>E o que uma controladora precisa ter</h2>
+  <p class="soft">Recursos que vêm do <a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">mikrotik-manager</a>, a base aberta deste projeto.</p></div>
+ <ul>
+  <li><b>Backups com histórico</b>Agendados, com comparação entre versões da configuração.</li>
+  <li><b>Mudanças que se desfazem</b>Se o roteador perder o contato após uma mudança arriscada, ele volta sozinho.</li>
+  <li><b>Atualização em etapas</b>RouterOS por grupos, com parada se algo falhar.</li>
+  <li><b>Versões vulneráveis</b>Mostra quais equipamentos têm falhas conhecidas no RouterOS.</li>
+  <li><b>Topologia e tráfego</b>Mapa das ligações e uso da rede por cliente.</li>
+  <li><b>Comandos e modelos</b>A mesma configuração em vários roteadores de uma vez.</li>
+ </ul>
+</section>
+
+<section class="get band" id="instalar">
+ <div class="wrap">
+  <div class="title"><h2>Instale em um comando</h2><p class="soft">Rode no seu servidor. O mesmo comando atualiza o sistema e mantém os dados.</p></div>
+  <div class="cmd"><code id="cmd" tabindex="0">curl -fsSL https://raw.githubusercontent.com/leomarsa/itiger-router-controller/main/install.sh | sudo bash</code><button type="button" id="copy" aria-live="polite">Copiar</button></div>
+  <p class="note soft">Depois, abra <span style="color:#fff">https://IP-da-máquina</span>, entre com admin / admin e defina uma nova senha na hora. <a href="https://github.com/leomarsa/itiger-router-controller#instalar">Mais detalhes no GitHub</a></p>
+  <dl class="req">
+   <div><dt>Sistema</dt><dd>Debian ou Ubuntu</dd><dd>64 bits. Sugerimos o Ubuntu Server 24.04.</dd></div>
+   <div><dt>Processador</dt><dd>Intel ou AMD</dd><dd>64 bits. Sugerimos 2 núcleos ou mais.</dd></div>
+   <div><dt>Memória</dt><dd>2 GB no mínimo</dd><dd>Sugerimos 4 GB.</dd></div>
+   <div><dt>Disco</dt><dd>10 GB livres</dd><dd>Sugerimos SSD com 20 GB livres ou mais.</dd></div>
+  </dl>
+ </div>
+</section>
+
+<section class="band wrap">
+ <div class="title"><h2>Instale você mesmo ou receba pronto</h2></div>
+ <div class="offer">
+  <div><h3>Por sua conta</h3><p>O sistema completo, sem custo de licença e sem limite de equipamentos. O código está aberto para você usar, estudar e adaptar.</p><a class="btn line" href="https://github.com/leomarsa/itiger-router-controller">Ver no GitHub</a></div>
+  <div><h3>Equipamento pronto</h3><p>Um equipamento com o iTiger já instalado, para comprar ou alugar. Fale também sobre suporte e customização.</p><a class="btn full" href="https://wa.me/5565996760062?text=Ol%C3%A1%2C%20Leomar!%20Vi%20a%20p%C3%A1gina%20do%20iTiger%20Router%20Controller%20e%20quero%20saber%20mais.">Falar no WhatsApp</a></div>
+ </div>
+</section>
+
+<section class="wrap"><div class="faq band">
+ <h2>Perguntas frequentes</h2>
+ <div>
+  <details open><summary>O cliente precisa de IP público?</summary><p>Não. O roteador do cliente se conecta ao seu servidor pelo túnel, mesmo atrás de CGNAT. Quem precisa de IP público ou domínio é o servidor, com as portas UDP 51820 e TCP 20000 a 20049 abertas. O túnel exige RouterOS 7.</p></details>
+  <details><summary>O que o script muda no roteador?</summary><p>Ele cria a interface do túnel, um usuário que só entra por ela e uma regra de firewall que aceita só o seu servidor. Se os serviços api e ssh estiverem restritos ou desligados, passam a aceitar também o servidor. A explicação completa está na <a href="https://github.com/leomarsa/itiger-router-controller/blob/main/docs/cgnat.md">documentação</a>.</p></details>
+  <details><summary>É gratuito mesmo?</summary><p>Sim. A licença é a AGPLv3, sem mensalidade. Quem distribui um equipamento com o sistema, ou o oferece pela rede, deve entregar também o código-fonte da versão em uso.</p></details>
+  <details><summary>O que é preciso para os alertas no WhatsApp?</summary><p>Um servidor Evolution API com uma instância conectada ao seu número. Também dá para receber por e-mail, Telegram e outros canais.</p></details>
+  <details><summary>Funciona em rede sem internet?</summary><p>O painel sim, depois de instalado. O desenho do mapa, a busca de endereço, o aviso de versão nova e os alertas que saem pela internet dependem dela.</p></details>
+  <details><summary>Está tudo em português?</summary><p>As telas principais, sim. Algumas telas técnicas dos equipamentos, como firewall, VLANs e rádios, ainda estão em tradução.</p></details>
+ </div>
+</div></section>
+</main>
+
+<footer id="contato">
+ <div class="wrap">
+  <div class="who">
+   <div><h2>Fale com quem desenvolve</h2><p>Leomar Soares, LSA Tecnologia &amp; Telecom<br>Cuiabá/MT, Brasil</p></div>
+   <div class="acts" style="margin:0"><a class="btn full" href="https://wa.me/5565996760062?text=Ol%C3%A1%2C%20Leomar!%20Vi%20a%20p%C3%A1gina%20do%20iTiger%20Router%20Controller%20e%20quero%20saber%20mais.">WhatsApp</a><a class="btn line" href="mailto:leomarsa@gmail.com?subject=iTiger%20Router%20Controller">E-mail</a><a class="btn line" href="https://github.com/leomarsa">GitHub</a></div>
+  </div>
+  <div class="legal">
+   <p>Versão modificada do <a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">mikrotik-manager</a>, da 2GT Media Group LLC. Licença <a href="https://github.com/leomarsa/itiger-router-controller/blob/main/LICENSE">AGPLv3</a>, sem garantia. Telas com dados de exemplo. Mapas © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
+   <p>Sem vínculo com a MikroTik. MikroTik e RouterOS são marcas da SIA Mikrotīkls.</p>
+  </div>
+ </div>
+</footer>
+
+<script>
+{
+  const button = document.getElementById('copy'), code = document.getElementById('cmd');
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      button.textContent = 'Copiado';
+    } catch {
+      getSelection().selectAllChildren(code);
+      button.textContent = 'Use Ctrl+C';
+    }
+    setTimeout(() => { button.textContent = 'Copiar'; }, 2000);
+  });
+}
+</script>
+</body>
+</html>
