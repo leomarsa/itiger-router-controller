@@ -104,9 +104,14 @@ export interface Device {
   last_seen?: string;
   notes?: string;
   site_id?: number | null;
-  location_address?: string;
-  location_lat?: number;
-  location_lng?: number;
+  location_address?: string | null;
+  location_lat?: number | null;
+  location_lng?: number | null;
+  /** Who to call where it is installed; all optional. */
+  contact_name?: string | null;
+  /** Digits with the country code. */
+  contact_whatsapp?: string | null;
+  contact_email?: string | null;
   /**
    * Where the device is for display: its own location, or its site's when it
    * has none (#167). Computed by the server; never saved on the device.

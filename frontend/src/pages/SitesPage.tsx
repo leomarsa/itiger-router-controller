@@ -4,13 +4,14 @@ import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import L from 'leaflet';
 import clsx from 'clsx';
 import 'leaflet/dist/leaflet.css';
+import PinPicker from '../components/common/PinPicker';
 import { Building2, MapPin, Plus, Pencil, Trash2, Check, X, AlertCircle, RefreshCw } from 'lucide-react';
 import { sitesApi, settingsApi, siteGroupsApi, jumpHostsApi } from '../services/api';
 import { useSiteStore, type Site } from '../store/siteStore';
 import { useCanWrite, useIsSiteScoped } from '../hooks/useCanWrite';
 import GroupsCard from '../components/sites/GroupsCard';
 import RomonCard from '../components/sites/RomonCard';
-import { geocodeAddress, NOT_ON_MAP, OSM_TILE_URL, OSM_ATTRIBUTION, parseCoords, formatCoords } from '../utils/geocode';
+import { geocodeAddress, NOT_ON_MAP, parseCoords, formatCoords } from '../utils/geocode';
 import { useOsmMap } from '../hooks/useOsmMap';
 import { escapeHtml } from '../utils/escapeHtml';
 import PollOverridesCard from '../components/common/PollOverridesCard';
@@ -84,49 +85,6 @@ function SitesMap({ sites, onSelect }: { sites: Site[]; onSelect: (id: number) =
       <div ref={containerRef} style={{ height: 420, isolation: 'isolate' }} />
     </div>
   );
-}
-
-/**
- * Click to put the site's pin where it is (#362), for when the address can't
- * be found or isn't precise enough. Starts on the current pin, or the world.
- */
-function PinPicker({ value, zoom, onPick, onZoom }: {
-  value: { lat: number; lng: number } | null; zoom: number | null;
-  onPick: (lat: number, lng: number) => void; onZoom: (zoom: number) => void;
-}) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const markerRef = useRef<L.CircleMarker | null>(null);
-  const onPickRef = useRef(onPick);
-  onPickRef.current = onPick;
-  const onZoomRef = useRef(onZoom);
-  onZoomRef.current = onZoom;
-
-  useEffect(() => {
-    if (!containerRef.current) return;
-    const map = L.map(containerRef.current, { scrollWheelZoom: true, worldCopyJump: true });
-    L.tileLayer(OSM_TILE_URL, { attribution: OSM_ATTRIBUTION }).addTo(map);
-    map.on('click', (e: L.LeafletMouseEvent) => onPickRef.current(e.latlng.lat, L.Util.wrapNum(e.latlng.lng, [-180, 180], true)));
-    map.on('zoomend', () => onZoomRef.current(map.getZoom()));
-    mapRef.current = map;
-    if (value) map.setView([value.lat, value.lng], zoom ?? 13); else map.setView([20, 0], 2);
-    return () => { map.remove(); mapRef.current = null; markerRef.current = null; };
-    // The view is set once; later pins only move the marker.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const lat = value?.lat;
-  const lng = value?.lng;
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (lat == null || lng == null) { markerRef.current?.remove(); markerRef.current = null; return; }
-    if (markerRef.current) markerRef.current.setLatLng([lat, lng]);
-    else markerRef.current = L.circleMarker([lat, lng], { radius: 9, color: '#fff', weight: 2, fillColor: '#3b82f6', fillOpacity: 0.9 }).addTo(map);
-  }, [lat, lng]);
-
-  return <div ref={containerRef} className="rounded-lg overflow-hidden border border-gray-200 dark:border-slate-700 cursor-crosshair"
-    style={{ height: 260, isolation: 'isolate' }} aria-label="Click the map to place the site" />;
 }
 
 export default function SitesPage() {
@@ -388,7 +346,7 @@ export default function SitesPage() {
               )}
             </label>
             {mapsEnabled && showPicker && (
-              <PinPicker value={pin} zoom={zoomBad ? null : zoomValue} onZoom={setPickerZoom}
+              <PinPicker value={pin} zoom={zoomBad ? null : zoomValue} label="Click the map to place the site" onZoom={setPickerZoom}
                 onPick={(lat, lng) => { setCoordsText(formatCoords(lat, lng)); setCoordsTouched(true); }} />
             )}
           </div>

@@ -12,7 +12,7 @@ import { parseSync } from 'vite';
 /** Props and object fields that hold text for people, never values that code compares. */
 export const TEXT_KEYS = new Set([
   'title', 'placeholder', 'label', 'alt', 'aria-label', 'description', 'hint', 'subtitle', 'help', 'helpText', 'tooltip',
-  'message', 'text', 'emptyMessage', 'empty', 'confirmLabel', 'confirmText', 'cancelLabel', 'heading', 'note', 'summary',
+  'message', 'text', 'emptyMessage', 'emptyText', 'empty', 'confirmLabel', 'confirmText', 'cancelLabel', 'heading', 'note', 'summary',
   'header', 'headline', 'desc', 'detail', 'caption', 'warning', 'submitLabel', 'blurb', 'why',
 ]);
 

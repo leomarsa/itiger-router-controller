@@ -13,6 +13,9 @@ import { isValidDeviceAddress, classifyAddress, addressFieldValue } from '../../
 import { useSitePresets } from '../../hooks/useSitePresets';
 import SiteField, { siteFieldPayload, useDefaultSiteField, type SiteFieldValue } from './SiteField';
 import JumpHostField from './JumpHostField';
+import SiteDetailsFields from './SiteDetailsFields';
+import { useMapsEnabled } from '../../hooks/useMapsEnabled';
+import { siteDetailsErrors, siteDetailsForm, siteDetailsPayload, type SiteDetailsPayload } from '../../utils/siteDetails';
 
 /** Fields to start with; the login ones when adding a jump host as a device too. */
 export interface AddDevicePrefill {
@@ -29,7 +32,8 @@ export interface AddDevicePrefill {
 
 interface Props {
   onClose: () => void;
-  onSuccess: () => void;
+  /** `note` says what was saved but needs attention. */
+  onSuccess: (note?: string) => void;
   prefill?: AddDevicePrefill;
   /**
    * Render only the form, without its own overlay and header.
@@ -67,6 +71,9 @@ export default function AddDeviceModal({
   // ticked for 8729, unticked otherwise, until the user changes it.
   const [apiSslChoice, setApiSslChoice] = useState<boolean | null>(null);
   const [tagIds, setTagIds] = useState<number[]>([]);
+  const mapsEnabled = useMapsEnabled();
+  const [savedDetails] = useState(() => siteDetailsForm());
+  const [details, setDetails] = useState(savedDetails);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [duplicateSerial, setDuplicateSerial] = useState<DuplicateSerialError | null>(null);
@@ -113,9 +120,11 @@ export default function AddDeviceModal({
     portGiven && !apiSsl;
 
   const createPayload = (
+    siteDetails: SiteDetailsPayload,
     opts: { combineWithDeviceId?: number; forceReplace?: boolean; forceAdd?: boolean } = {}
   ) => {
     const extra = {
+      ...siteDetails,
       combine_with_device_id: opts.combineWithDeviceId,
       force_replace_existing_by_serial: opts.forceReplace,
       force_add: opts.forceAdd,
@@ -176,12 +185,18 @@ export default function AddDeviceModal({
       return;
     }
 
+    if (Object.keys(siteDetailsErrors(details)).length) {
+      setError('Corrija os campos marcados em Local e contato');
+      return;
+    }
+
     setLoading(true);
     setError('');
     setDuplicateSerial(null);
     try {
-      await devicesApi.create(createPayload({ forceAdd }));
-      onSuccess();
+      const { payload, note } = await siteDetailsPayload(details, savedDetails, mapsEnabled);
+      await devicesApi.create(createPayload(payload, { forceAdd }));
+      onSuccess(note || undefined);
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number } })?.response?.status;
       const data = (err as { response?: { data?: unknown } })?.response?.data;
@@ -206,8 +221,9 @@ export default function AddDeviceModal({
     setLoading(true);
     setError('');
     try {
-      await devicesApi.create(createPayload({ combineWithDeviceId: duplicateSerial.existing_device.id }));
-      onSuccess();
+      const { payload, note } = await siteDetailsPayload(details, savedDetails, mapsEnabled);
+      await devicesApi.create(createPayload(payload, { combineWithDeviceId: duplicateSerial.existing_device.id }));
+      onSuccess(note || undefined);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
       setError(msg || 'Failed to combine duplicate by serial');
@@ -221,8 +237,9 @@ export default function AddDeviceModal({
     setLoading(true);
     setError('');
     try {
-      await devicesApi.create(createPayload({ forceReplace: true }));
-      onSuccess();
+      const { payload, note } = await siteDetailsPayload(details, savedDetails, mapsEnabled);
+      await devicesApi.create(createPayload(payload, { forceReplace: true }));
+      onSuccess(note || undefined);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
       setError(msg || 'Failed to replace duplicate serial details');
@@ -491,6 +508,16 @@ export default function AddDeviceModal({
               </span>
             </span>
           </label>
+
+          <details className="group">
+            <summary className="cursor-pointer text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider select-none">
+              Local e contato (opcional)
+            </summary>
+            <div className="mt-3">
+              <SiteDetailsFields value={details} saved={savedDetails} mapsEnabled={mapsEnabled}
+                onChange={(patch) => setDetails((d) => ({ ...d, ...patch }))} />
+            </div>
+          </details>
 
           <div>
             <label className="label">Notes (optional)</label>

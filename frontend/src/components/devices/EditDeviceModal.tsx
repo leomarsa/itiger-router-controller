@@ -10,11 +10,15 @@ import { API_SSL_PORT, portFieldError } from '../../utils/apiTls';
 import { isValidDeviceAddress, classifyAddress, addressFieldValue, sameAddress } from '../../utils/deviceAddress';
 import type { Device, DeviceType, IpAddress } from '../../types';
 import JumpHostField from './JumpHostField';
+import SiteDetailsFields from './SiteDetailsFields';
+import { useMapsEnabled } from '../../hooks/useMapsEnabled';
+import { siteDetailsErrors, siteDetailsForm, siteDetailsPayload } from '../../utils/siteDetails';
 
 interface Props {
   device: Device;
   onClose: () => void;
-  onSuccess: () => void;
+  /** `note` says what was saved but needs attention. */
+  onSuccess: (note?: string) => void;
 }
 
 // Strip the CIDR mask from "192.168.88.1/24" → "192.168.88.1" so the value
@@ -50,6 +54,9 @@ export default function EditDeviceModal({ device, onClose, onSuccess }: Props) {
     device_type: device.device_type,
     notes: device.notes ?? '',
   });
+  const mapsEnabled = useMapsEnabled();
+  const [savedDetails] = useState(() => siteDetailsForm(device));
+  const [details, setDetails] = useState(savedDetails);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
@@ -154,9 +161,14 @@ export default function EditDeviceModal({ device, onClose, onSuccess }: Props) {
       setError(portError);
       return;
     }
+    if (Object.keys(siteDetailsErrors(details)).length) {
+      setError('Corrija os campos marcados em Local e contato');
+      return;
+    }
     setLoading(true);
     setError('');
     try {
+      const { payload: siteDetails, note } = await siteDetailsPayload(details, savedDetails, mapsEnabled);
       const payload: Record<string, unknown> = {
         name: form.name,
         ip_address: form.ip_address,
@@ -166,6 +178,7 @@ export default function EditDeviceModal({ device, onClose, onSuccess }: Props) {
         ssh_username: form.ssh_username || null,
         device_type: form.device_type as DeviceType,
         notes: form.notes,
+        ...siteDetails,
       };
       if (apiSslChoice !== null) payload.api_tls = apiSslChoice;
       if (jumpHostId !== (device.jump_host_id ?? null)) payload.jump_host_id = jumpHostId;
@@ -179,7 +192,7 @@ export default function EditDeviceModal({ device, onClose, onSuccess }: Props) {
       if (form.api_password) payload.api_password = form.api_password;
       if (form.ssh_password) payload.ssh_password = form.ssh_password;
       await devicesApi.update(device.id, payload);
-      onSuccess();
+      onSuccess(note || undefined);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
       setError(msg || 'Failed to update device');
@@ -464,6 +477,17 @@ export default function EditDeviceModal({ device, onClose, onSuccess }: Props) {
             </div>
           </details>
           )}
+
+          <details className="group">
+            <summary className="cursor-pointer text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider select-none">
+              Local e contato (opcional)
+            </summary>
+            <div className="mt-3">
+              <SiteDetailsFields value={details} saved={savedDetails} mapsEnabled={mapsEnabled}
+                siteAddress={device.effective_location?.source === 'site' ? device.effective_location.address ?? undefined : undefined}
+                onChange={(patch) => setDetails((d) => ({ ...d, ...patch }))} />
+            </div>
+          </details>
 
           {/* Per-device polling and backup overrides (#261): rarely needed, so
               out of sight; a site's are set on the Sites page. */}

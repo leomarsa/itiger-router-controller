@@ -57,6 +57,7 @@ import { withGuardedChange } from '../services/changeGuard/guardedRoute';
 import { updateAvailable } from '../utils/rosVersion';
 import { withMirrorUpdate } from '../utils/firmwareMirror';
 import { mirrorVersions } from '../services/firmwareMirror';
+import { parseSiteDetails, siteDetailSets, SiteDetailsError, type SiteDetails } from '../utils/siteDetails';
 import { DEVICE_BASE_COLUMNS } from '../services/deviceColumns';
 import { withEffectiveLocation } from '../services/deviceLocation';
 import { SSH_TARGET_COLS } from '../services/SshKeyService';
@@ -646,10 +647,17 @@ router.patch('/:id/location', requireWrite, async (req, res) => {
   // Only the fields sent are changed (outside review C2). Every omitted field
   // used to be set to null, so saving just the rack erased the coordinates
   // and notes. Sending a field as null still clears it.
-  const fields = ['location_address', 'location_lat', 'location_lng', 'rack_name', 'rack_slot', 'notes'] as const;
+  const fields = ['rack_name', 'rack_slot', 'notes'] as const;
   const body = req.body as Record<string, unknown>;
-  const sets: string[] = [];
+  let details: SiteDetails;
+  try {
+    details = parseSiteDetails(body);
+  } catch (err) {
+    if (!(err instanceof SiteDetailsError)) throw err;
+    return res.status(400).json({ error: err.message });
+  }
   const params: unknown[] = [];
+  const sets = siteDetailSets(details, params);
   for (const f of fields) {
     if (!Object.prototype.hasOwnProperty.call(body, f)) continue;
     params.push(new Map(Object.entries(body)).get(f) ?? null);
@@ -688,6 +696,15 @@ router.put('/:id', requireWrite, async (req, res) => {
     /** "Use the router's identity" in Edit Device — see name_locked below. */
     unlock_name?: boolean;
   };
+
+  // Where it is installed and who to call there; only the fields sent change.
+  let details: SiteDetails;
+  try {
+    details = parseSiteDetails(req.body);
+  } catch (err) {
+    if (!(err instanceof SiteDetailsError)) throw err;
+    return res.status(400).json({ error: err.message });
+  }
 
   // Accepts an IPv4/IPv6 literal or a hostname, same as device creation.
   let ip_address: string | undefined;
@@ -872,6 +889,9 @@ router.put('/:id', requireWrite, async (req, res) => {
     && Object.prototype.hasOwnProperty.call(req.body, 'ssh_username')
     && (req.body.ssh_username === null || (typeof req.body.ssh_username === 'string' && req.body.ssh_username.trim() === ''));
 
+  const params: unknown[] = [name, nameLockedUpdate, ip_address, api_port, api_username, encPass, ssh_port, ssh_username, encSshPass, device_type, notes, req.params.id, replaceSsh, api_tls, !keepSavedSshPassword,
+    jump_host_id, clearSsh];
+  const detailSets = siteDetailSets(details, params).map((s) => `${s}, `).join('');
   await query(
     `UPDATE devices SET
        -- "Use the router's identity" switches the name at once to the identity
@@ -887,10 +907,9 @@ router.put('/:id', requireWrite, async (req, res) => {
        device_type=COALESCE($10,device_type), notes=COALESCE($11,notes),
        api_tls=$14,
        jump_host_id=$16,
-       updated_at=NOW()
+       ${detailSets}updated_at=NOW()
      WHERE id = $12`,
-    [name, nameLockedUpdate, ip_address, api_port, api_username, encPass, ssh_port, ssh_username, encSshPass, device_type, notes, req.params.id, replaceSsh, api_tls, !keepSavedSshPassword,
-     jump_host_id, clearSsh]
+    params
   );
 
   // Unlocking asks to follow the router's identity again — resync promptly

@@ -1162,6 +1162,9 @@ export const devicesApi = {
     location_address?: string | null;
     location_lat?: number | null;
     location_lng?: number | null;
+    contact_name?: string | null;
+    contact_whatsapp?: string | null;
+    contact_email?: string | null;
     rack_name?: string | null;
     rack_slot?: string | null;
     notes?: string | null;

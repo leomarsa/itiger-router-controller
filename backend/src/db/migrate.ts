@@ -235,6 +235,10 @@ ALTER TABLE topology_links ADD COLUMN IF NOT EXISTS bridge_name VARCHAR(50);
 ALTER TABLE devices ADD COLUMN IF NOT EXISTS location_address TEXT;
 ALTER TABLE devices ADD COLUMN IF NOT EXISTS location_lat NUMERIC(10,7);
 ALTER TABLE devices ADD COLUMN IF NOT EXISTS location_lng NUMERIC(10,7);
+-- Who to call where the device is installed (utils/siteDetails). All optional.
+ALTER TABLE devices ADD COLUMN IF NOT EXISTS contact_name VARCHAR(120);
+ALTER TABLE devices ADD COLUMN IF NOT EXISTS contact_whatsapp VARCHAR(20);
+ALTER TABLE devices ADD COLUMN IF NOT EXISTS contact_email VARCHAR(254);
 ALTER TABLE devices ADD COLUMN IF NOT EXISTS rack_name VARCHAR(100);
 ALTER TABLE devices ADD COLUMN IF NOT EXISTS rack_slot VARCHAR(20);
 ALTER TABLE topology_links ADD COLUMN IF NOT EXISTS neighbor_caps VARCHAR(255);

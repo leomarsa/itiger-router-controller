@@ -281,6 +281,7 @@ export default function DevicesPage() {
         const haystack = [
           d.name, d.ip_address, d.model, d.serial_number,
           d.effective_location?.address, d.rack_name, d.rack_slot,
+          d.contact_name, d.contact_whatsapp, d.contact_email,
         ];
         if (!haystack.some(v => v && String(v).toLowerCase().includes(q))) return false;
       }
@@ -1023,8 +1024,9 @@ export default function DevicesPage() {
         <AddDeviceModal
           prefill={addPrefill}
           onClose={() => setShowAddModal(false)}
-          onSuccess={() => {
+          onSuccess={(note) => {
             setShowAddModal(false);
+            if (note) setRowNote({ ok: true, text: note });
             queryClient.invalidateQueries({ queryKey: ['devices'] });
             queryClient.invalidateQueries({ queryKey: ['devices-discovered'] });
           }}
@@ -1039,8 +1041,9 @@ export default function DevicesPage() {
         <EditDeviceModal
           device={editDevice}
           onClose={() => setEditDevice(null)}
-          onSuccess={() => {
+          onSuccess={(note) => {
             setEditDevice(null);
+            if (note) setRowNote({ ok: true, text: note });
             queryClient.invalidateQueries({ queryKey: ['devices'] });
             queryClient.invalidateQueries({ queryKey: ['devices-discovered'] });
           }}

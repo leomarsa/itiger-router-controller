@@ -119,7 +119,18 @@ export async function resolveUnknownDeviceSerial(device: DeviceRow, reported: st
          ssh_username = source.ssh_username, ssh_password_encrypted = source.ssh_password_encrypted,
          serial_number = COALESCE(target.serial_number, $3),
          device_type = source.device_type, notes = source.notes, ssh_only = source.ssh_only,
-         jump_host_id = source.jump_host_id, updated_at = NOW()
+         jump_host_id = source.jump_host_id,
+         -- The place goes as a whole, so an address never keeps another's pin.
+         location_address = CASE WHEN COALESCE(source.location_address, source.location_lat::text) IS NULL
+                                 THEN target.location_address ELSE source.location_address END,
+         location_lat = CASE WHEN COALESCE(source.location_address, source.location_lat::text) IS NULL
+                             THEN target.location_lat ELSE source.location_lat END,
+         location_lng = CASE WHEN COALESCE(source.location_address, source.location_lat::text) IS NULL
+                             THEN target.location_lng ELSE source.location_lng END,
+         contact_name = COALESCE(source.contact_name, target.contact_name),
+         contact_whatsapp = COALESCE(source.contact_whatsapp, target.contact_whatsapp),
+         contact_email = COALESCE(source.contact_email, target.contact_email),
+         updated_at = NOW()
        FROM devices AS source WHERE target.id = $1 AND source.id = $2`,
       [existing.id, candidate.id, serial],
     );

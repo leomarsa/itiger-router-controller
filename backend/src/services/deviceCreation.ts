@@ -16,6 +16,7 @@ import { fit } from '../utils/fit';
 import { parseSshOnlyFlag, classifyApiFailure, describeSshFailure, type SshInfo } from '../utils/sshOnly';
 import { readSshInfo } from './sshOnly';
 import { chooseJumpHost, JumpHostError } from './jumpHosts';
+import { filledDetails, parseSiteDetails, siteDetailSets, SiteDetailsError, type SiteDetails } from '../utils/siteDetails';
 
 export type CreateDeviceContext = {
   /** JWT role of the caller ('admin' | 'operator' | 'viewer'). Preset use may be restricted for operators. */
@@ -118,6 +119,13 @@ export interface CreateDeviceInput {
    * site's default jump host is used (none: direct).
    */
   jump_host_id?: unknown;
+  /** Where it is installed and who to call there; all optional (utils/siteDetails). */
+  location_address?: unknown;
+  location_lat?: unknown;
+  location_lng?: unknown;
+  contact_name?: unknown;
+  contact_whatsapp?: unknown;
+  contact_email?: unknown;
 }
 
 export type CreateDeviceResult =
@@ -158,6 +166,18 @@ export async function createDeviceFromBody(
   pollerService: PollerService | null,
   ctx?: CreateDeviceContext
 ): Promise<CreateDeviceResult> {
+  // Checked first, so a typo is refused before anything connects or is saved.
+  let details: SiteDetails;
+  try {
+    details = filledDetails(parseSiteDetails(input));
+  } catch (err) {
+    if (!(err instanceof SiteDetailsError)) throw err;
+    return { ok: false, status: 400, body: { error: err.message } };
+  }
+  // A new address without a position must not keep the pin of the record it is merged into.
+  if (details.location_address && details.location_lat === undefined) {
+    details = { ...details, location_lat: null, location_lng: null };
+  }
   const result = await createDevice(input, pollerService, ctx);
   const deviceId = Number(result.body?.id);
   const tagIds = Array.isArray(input.tag_ids)
@@ -171,6 +191,15 @@ export async function createDeviceFromBody(
        ON CONFLICT DO NOTHING`,
       [deviceId, tagIds]
     ).catch((e) => console.warn(`[deviceCreation] tags not applied to ${deviceId}: ${(e as Error).message}`));
+  }
+  if (result.ok && Number.isInteger(deviceId)) {
+    const params: unknown[] = [];
+    const sets = siteDetailSets(details, params);
+    if (sets.length) {
+      params.push(deviceId);
+      await query(`UPDATE devices SET ${sets.join(', ')} WHERE id = $${params.length}`, params);
+      return { ...result, body: { ...result.body, ...details } };
+    }
   }
   return result;
 }

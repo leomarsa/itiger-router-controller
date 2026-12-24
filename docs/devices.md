@@ -25,6 +25,14 @@ spot, with a group (customer) for it, existing or new (#306). An install with on
 **Add it to a new site…** instead. A site made this way stays if the device then can't be added;
 adding again with the same name finds it.
 
+**Local e contato (opcional)** records where the device is installed and who to call there:
+street address, coordinates, and a contact's name, WhatsApp number and email. Nothing in it is
+required. Coordinates can be typed as `latitude, longitude`, picked on the map, or looked up from
+the address with **Localizar pelo endereço**. Left blank, a new address is looked up on saving;
+coordinates already in the form are never replaced. The same fields are in **Edit Device** and
+under **Overview → Physical Details**, where the number opens a WhatsApp chat and the coordinates
+open a map.
+
 The address can be a LAN IP, a public IP, an IPv6 address, or a hostname (a local DNS name, or
 a router's own `/ip cloud` DDNS name). Pasting a full URL like `https://203.0.113.5:8729/`
 works too — the port is pulled out into the API Port field automatically. The same goes for an
@@ -301,7 +309,7 @@ for a `write` user.
 ## The device list
 
 Filter by status, type, tag, rack or location, and sort by any column. The search box matches
-name, address, serial and MAC. **All** clears the status and the AP/SW/RTR type filter; clicking
+name, address, serial, MAC, location and contact. **All** clears the status and the AP/SW/RTR type filter; clicking
 the selected type again also clears it.
 
 Two columns show how the manager reaches each device, and each has a filter:

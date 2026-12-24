@@ -1,14 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  MapPin, Building2, Hash, FileText, Pencil, Check, X, RefreshCw, AlertCircle,
+  MapPin, Building2, Hash, FileText, Pencil, Check, X, RefreshCw, AlertCircle, User, MessageCircle, Mail, Crosshair,
 } from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { devicesApi, settingsApi, sitesApi } from '../../services/api';
+import { devicesApi, sitesApi } from '../../services/api';
 import type { Device } from '../../types';
 import { useCanWrite } from '../../hooks/useCanWrite';
-import { geocodeAddress, NOT_ON_MAP, OSM_TILE_URL, OSM_ATTRIBUTION } from '../../utils/geocode';
+import { useMapsEnabled } from '../../hooks/useMapsEnabled';
+import { formatCoords, OSM_TILE_URL, OSM_ATTRIBUTION } from '../../utils/geocode';
+import { formatPhone, siteDetailsErrors, siteDetailsForm, siteDetailsPayload } from '../../utils/siteDetails';
+import SiteDetailsFields from '../devices/SiteDetailsFields';
 import { escapeHtml } from '../../utils/escapeHtml';
 import { Network } from 'lucide-react';
 
@@ -17,7 +20,6 @@ interface Props {
 }
 
 interface LocationForm {
-  location_address: string;
   rack_name: string;
   rack_slot: string;
   notes: string;
@@ -58,7 +60,7 @@ function MapEmbed({ lat, lng, address, zoom }: { lat: number | string; lng: numb
           Open map ↗
         </a>
       </div>
-      <div ref={containerRef} style={{ height: 280, isolation: 'isolate' }} />
+      <div ref={containerRef} className="flex-1" style={{ minHeight: 280, isolation: 'isolate' }} />
     </div>
   );
 }
@@ -66,17 +68,7 @@ function MapEmbed({ lat, lng, address, zoom }: { lat: number | string; lng: numb
 export default function DeviceLocationSection({ device }: Props) {
   const queryClient = useQueryClient();
   const canWrite = useCanWrite();
-  // Geocoding and tiles are third-party requests that also disclose where your
-  // devices are. Operators on isolated networks can turn the whole thing off
-  // (issue #106); coordinates already stored are still shown as plain text.
-  const { data: settings } = useQuery({
-    queryKey: ['app-settings'],
-    queryFn: () => settingsApi.get().then(r => r.data),
-    staleTime: 300_000,
-  });
-  // Off until settings have loaded (outside review U6): unknown used to count as on,
-  // so a Dark Site install fetched map tiles and geocoding before, or without, the setting.
-  const mapsEnabled = settings !== undefined && settings['maps_enabled'] !== false;
+  const mapsEnabled = useMapsEnabled();
 
   // Which site this device belongs to (issue #130). Shown only when more than
   // one site exists — on a single-network install it is noise.
@@ -98,12 +90,12 @@ export default function DeviceLocationSection({ device }: Props) {
     },
   });
   const [editing, setEditing] = useState(false);
-  const [geocoding, setGeocoding] = useState(false);
+  const [savedDetails, setSavedDetails] = useState(() => siteDetailsForm(device));
+  const [details, setDetails] = useState(savedDetails);
   const [saveError, setSaveError] = useState('');
   // The address saved but couldn't be placed on the map (#362).
   const [mapNote, setMapNote] = useState('');
   const [form, setForm] = useState<LocationForm>({
-    location_address: device.location_address ?? '',
     rack_name: device.rack_name ?? '',
     rack_slot: device.rack_slot ?? '',
     notes: device.notes ?? '',
@@ -119,31 +111,11 @@ export default function DeviceLocationSection({ device }: Props) {
     mutationFn: async (f: LocationForm) => {
       setSaveError('');
       setMapNote('');
-      let lat: number | null = device.location_lat ?? null;
-      let lng: number | null = device.location_lng ?? null;
-
-      // Re-geocode if address changed
-      const addressChanged = f.location_address !== (device.location_address ?? '');
-      if (mapsEnabled && f.location_address && addressChanged) {
-        setGeocoding(true);
-        const coords = await geocodeAddress(f.location_address);
-        setGeocoding(false);
-        if (coords) {
-          lat = coords.lat;
-          lng = coords.lng;
-        } else {
-          lat = null;
-          lng = null;
-          setMapNote(NOT_ON_MAP);
-        }
-      }
-      // Clear coords if address was cleared
-      if (!f.location_address) { lat = null; lng = null; }
+      const { payload, note } = await siteDetailsPayload(details, savedDetails, mapsEnabled);
+      setMapNote(note);
 
       return devicesApi.patchLocation(device.id, {
-        location_address: f.location_address || null,
-        location_lat:     lat,
-        location_lng:     lng,
+        ...payload,
         rack_name:        f.rack_name || null,
         rack_slot:        f.rack_slot || null,
         notes:            f.notes    || null,
@@ -151,18 +123,20 @@ export default function DeviceLocationSection({ device }: Props) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['device', device.id] });
+      queryClient.invalidateQueries({ queryKey: ['devices'] });
       setEditing(false);
     },
     onError: (err: unknown) => {
-      setGeocoding(false);
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
       setSaveError(msg || 'Failed to save');
     },
   });
 
   const openEdit = () => {
+    const current = siteDetailsForm(device);
+    setSavedDetails(current);
+    setDetails(current);
     setForm({
-      location_address: device.location_address ?? '',
       rack_name: device.rack_name ?? '',
       rack_slot: device.rack_slot ?? '',
       notes: device.notes ?? '',
@@ -173,7 +147,7 @@ export default function DeviceLocationSection({ device }: Props) {
 
   const cancelEdit = () => { setEditing(false); setSaveError(''); };
 
-  const isPending = mutation.isPending || geocoding;
+  const isPending = mutation.isPending;
 
   return (
     <div className={`grid gap-4 ${hasMap && !editing ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
@@ -215,32 +189,8 @@ export default function DeviceLocationSection({ device }: Props) {
                 </p>
               </div>
             )}
-            <div>
-              <label className="label flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-blue-500" /> Physical Location
-              </label>
-              <input
-                className="input"
-                value={form.location_address}
-                onChange={(e) => setForm((f) => ({ ...f, location_address: e.target.value }))}
-                placeholder={siteAddress ? `From site: ${siteAddress}` : '123 Main St, City, State 00000'}
-              />
-              <p className="text-xs text-gray-400 mt-1">
-                {siteAddress
-                  ? <>Leave blank to use the site&apos;s address. Only set this if the device is somewhere else.{' '}</>
-                  : null}
-                {mapsEnabled ? 'An address entered here is geocoded and shown on the map.' : ''}
-              </p>
-              {siteAddress && form.location_address && (
-                <button
-                  type="button"
-                  onClick={() => setForm((f) => ({ ...f, location_address: '' }))}
-                  className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-1"
-                >
-                  Use the site&apos;s address instead
-                </button>
-              )}
-            </div>
+            <SiteDetailsFields value={details} saved={savedDetails} mapsEnabled={mapsEnabled} siteAddress={siteAddress || undefined}
+              onChange={(patch) => setDetails((d) => ({ ...d, ...patch }))} />
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="label flex items-center gap-1.5">
@@ -288,11 +238,11 @@ export default function DeviceLocationSection({ device }: Props) {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => mutation.mutate(form)}
-                disabled={isPending}
+                disabled={isPending || Object.keys(siteDetailsErrors(details)).length > 0}
                 className="btn-primary flex items-center gap-2 text-sm"
               >
                 {isPending
-                  ? <><RefreshCw className="w-3.5 h-3.5 animate-spin" />{geocoding ? 'Geocoding…' : 'Saving…'}</>
+                  ? <><RefreshCw className="w-3.5 h-3.5 animate-spin" />Saving…</>
                   : <><Check className="w-3.5 h-3.5" />Save</>
                 }
               </button>
@@ -312,6 +262,21 @@ export default function DeviceLocationSection({ device }: Props) {
               value={effective?.address ?? undefined}
               hint={inherited ? 'From site' : undefined}
               emptyText="No location set" />
+            {hasMap && (
+              <InfoRow icon={<Crosshair className="w-3.5 h-3.5 text-blue-500" />} label="Coordenadas" emptyText=""
+                value={formatCoords(Number(effective!.lat), Number(effective!.lng))}
+                href={`https://www.google.com/maps/search/?api=1&query=${Number(effective!.lat)},${Number(effective!.lng)}`} />
+            )}
+            <InfoRow icon={<User className="w-3.5 h-3.5 text-blue-500" />} label="Contato no local"
+              value={device.contact_name} emptyText="Sem contato" />
+            {device.contact_whatsapp && (
+              <InfoRow icon={<MessageCircle className="w-3.5 h-3.5 text-blue-500" />} label="WhatsApp" emptyText=""
+                value={formatPhone(device.contact_whatsapp)} href={`https://wa.me/${device.contact_whatsapp}`} />
+            )}
+            {device.contact_email && (
+              <InfoRow icon={<Mail className="w-3.5 h-3.5 text-blue-500" />} label="E-mail" emptyText=""
+                value={device.contact_email} href={`mailto:${encodeURIComponent(device.contact_email).replace('%40', '@')}`} />
+            )}
             <InfoRow icon={<Building2 className="w-3.5 h-3.5 text-blue-500" />} label="Rack"
               value={device.rack_name}
               emptyText="No rack assigned" />
@@ -340,7 +305,7 @@ export default function DeviceLocationSection({ device }: Props) {
         <MapEmbed
           lat={effective!.lat!}
           lng={effective!.lng!}
-          address={effective!.address ?? ''}
+          address={effective!.address || formatCoords(Number(effective!.lat), Number(effective!.lng))}
           zoom={currentSite?.map_zoom}
         />
       )}
@@ -349,11 +314,13 @@ export default function DeviceLocationSection({ device }: Props) {
 }
 
 function InfoRow({
-  icon, label, value, emptyText, hint,
+  icon, label, value, emptyText, hint, href,
 }: {
   icon: React.ReactNode;
   label: string;
-  value: string | undefined;
+  value: string | null | undefined;
+  /** Where clicking the value goes. */
+  href?: string;
   emptyText: string;
   /** Small note after the value, e.g. where it came from. */
   hint?: string;
@@ -366,7 +333,9 @@ function InfoRow({
           {label}
         </span>
         {value
-          ? <span className="text-gray-900 dark:text-white">{value}</span>
+          ? href
+            ? <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all">{value}</a>
+            : <span className="text-gray-900 dark:text-white">{value}</span>
           : <span className="text-gray-400 dark:text-slate-500 italic">{emptyText}</span>
         }
         {value && hint && (
