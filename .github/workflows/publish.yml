@@ -1,455 +1,48 @@
-name: Publish to GHCR
+name: Publish images
 
-# Releases are built from commits that passed CI. This used to run on every
-# push to main, in parallel with CI, so a commit that failed its tests was still
-# published as :latest, and anyone running the documented update command pulled
-# it. (The release trigger never fired: releases are created with the workflow
-# token, which does not start other workflows.)
+# Builds the three images and pushes them to ghcr.io, where
+# docker-compose.ghcr.yml and install.sh fetch them from.
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
-    # main is the stable line (:latest); dev carries the next minor's betas (:beta).
-    branches: [main, dev]
+  push:
+    branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
-# One queue per branch: a dev build waiting behind a main build used to
-# replace (cancel) it, leaving :latest a commit behind.
-concurrency:
-  group: publish-${{ github.event.workflow_run.head_branch || github.ref_name }}
-  cancel-in-progress: false
-
-env:
-  REGISTRY: ghcr.io
-  BACKEND_IMAGE: ghcr.io/2gt-media-group-llc/mikrotik-manager-backend
-  NGINX_IMAGE: ghcr.io/2gt-media-group-llc/mikrotik-manager-nginx
-  FRONTEND_IMAGE: ghcr.io/2gt-media-group-llc/mikrotik-manager-frontend
+permissions:
+  contents: read
+  packages: write
 
 jobs:
-  publish-backend:
-    name: Build & Push Backend
+  image:
     runs-on: ubuntu-latest
-    # Only a push to this repository publishes. CI also runs for pull requests,
-    # and workflow_run's branch filter matches the PR's own branch name, so a
-    # fork's branch called main or dev passed it and its code was built, pushed
-    # and signed here (GHSA-pqxc-8r9j-p5pg).
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
-    permissions:
-      contents: read
-      packages: write
-      # Keyless signing: cosign proves the image came from this workflow.
-      id-token: write
-
+    strategy:
+      matrix:
+        include:
+          - { name: nginx, context: ., file: nginx/Dockerfile }
+          - { name: backend, context: ./backend, file: backend/Dockerfile }
+          - { name: tunnel, context: ./tunnel, file: tunnel/Dockerfile }
     steps:
-      - name: Checkout the commit CI tested
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-
-      # :latest (main) or :beta (dev) only moves if this commit is still the tip
-      # of its branch, so a slow CI run for an older commit can't publish over a
-      # newer one. Every build also gets its version tag, which can be pinned.
-      - name: Work out tags
-        id: tags
-        env:
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-          BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
-        run: |
-          # The version becomes an image tag: a plain release or prerelease
-          # number only, never latest, beta or anything else.
-          VERSION=$(node -p "require('./backend/package.json').version")
-          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+(\.[0-9]+)?)?$ ]]; then
-            echo "::error::backend/package.json version '$VERSION' is not a release number"; exit 1
-          fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "short=${SHA:0:7}" >> "$GITHUB_OUTPUT"
-          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-          # The moving tag follows the branch: main -> :latest, dev -> :beta.
-          # Only the tip of that branch moves it, so a slow run can't go back.
-          TIP=$(git ls-remote "https://github.com/${{ github.repository }}" "refs/heads/$BRANCH" | cut -f1)
-          LATEST=false; BETA=false
-          if [ "$TIP" = "$SHA" ]; then
-            if [ "$BRANCH" = "main" ]; then LATEST=true; elif [ "$BRANCH" = "dev" ]; then BETA=true; fi
-          fi
-          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
-          echo "beta=$BETA" >> "$GITHUB_OUTPUT"
-          # The version tag belongs to main, or to dev once it carries a
-          # prerelease version (a beta or an RC); right after a release dev has
-          # main's version, and its build would take the tag over.
-          VERSION_TAG=false
-          case "$BRANCH" in main) VERSION_TAG=true ;; esac
-          case "$VERSION" in *-*) VERSION_TAG=true ;; esac
-          echo "version_tag=$VERSION_TAG" >> "$GITHUB_OUTPUT"
-
-      - name: Log in to GHCR
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          registry: ${{ env.REGISTRY }}
+          registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Extract metadata
-        id: meta
+      - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
-          images: ${{ env.BACKEND_IMAGE }}
+          images: ghcr.io/${{ github.repository_owner }}/itiger-router-controller-${{ matrix.name }}
           tags: |
-            type=raw,value=latest,enable=${{ steps.tags.outputs.latest }}
-            type=raw,value=beta,enable=${{ steps.tags.outputs.beta }}
-            type=raw,value=${{ steps.tags.outputs.version }},enable=${{ steps.tags.outputs.version_tag }}
-            type=raw,value=sha-${{ steps.tags.outputs.short }}
-          # The commit and version this job built. Left to itself the action
-          # labels the image with the run's own commit, which for a run
-          # started by CI is main's tip even when it built dev, and with the
-          # first tag ("latest", "beta") as the version.
-          labels: |
-            org.opencontainers.image.revision=${{ steps.tags.outputs.sha }}
-            org.opencontainers.image.version=${{ steps.tags.outputs.version }}
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-
-      - name: Build and push
-        id: build
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=sha
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
-          context: ./backend
-          file: backend/Dockerfile
-          platforms: linux/amd64,linux/arm64
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          # An SBOM and build provenance attached to the image (outside review O2).
-          sbom: true
-          provenance: mode=max
-
-      - name: Install cosign
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-
-      # Signed by digest, so a tag moved later can't borrow the signature.
-      # Verify with:
-      #   cosign verify ghcr.io/2gt-media-group-llc/mikrotik-manager-backend@<digest> \
-      #     --certificate-identity-regexp 'https://github.com/2GT-Media-Group-LLC/mikrotik-manager/' \
-      #     --certificate-oidc-issuer https://token.actions.githubusercontent.com
-      - name: Sign the image
-        env:
-          DIGEST: ${{ steps.build.outputs.digest }}
-        run: cosign sign --yes "${{ env.BACKEND_IMAGE }}@${DIGEST}"
-
-  publish-nginx:
-    name: Build & Push Nginx (Frontend)
-    runs-on: ubuntu-latest
-    # Only a push to this repository publishes. CI also runs for pull requests,
-    # and workflow_run's branch filter matches the PR's own branch name, so a
-    # fork's branch called main or dev passed it and its code was built, pushed
-    # and signed here (GHSA-pqxc-8r9j-p5pg).
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
-    permissions:
-      contents: read
-      packages: write
-      # Keyless signing: cosign proves the image came from this workflow.
-      id-token: write
-
-    steps:
-      - name: Checkout the commit CI tested
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-
-      # :latest (main) or :beta (dev) only moves if this commit is still the tip
-      # of its branch, so a slow CI run for an older commit can't publish over a
-      # newer one. Every build also gets its version tag, which can be pinned.
-      - name: Work out tags
-        id: tags
-        env:
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-          BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
-        run: |
-          # The version becomes an image tag: a plain release or prerelease
-          # number only, never latest, beta or anything else.
-          VERSION=$(node -p "require('./backend/package.json').version")
-          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+(\.[0-9]+)?)?$ ]]; then
-            echo "::error::backend/package.json version '$VERSION' is not a release number"; exit 1
-          fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "short=${SHA:0:7}" >> "$GITHUB_OUTPUT"
-          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-          # The moving tag follows the branch: main -> :latest, dev -> :beta.
-          # Only the tip of that branch moves it, so a slow run can't go back.
-          TIP=$(git ls-remote "https://github.com/${{ github.repository }}" "refs/heads/$BRANCH" | cut -f1)
-          LATEST=false; BETA=false
-          if [ "$TIP" = "$SHA" ]; then
-            if [ "$BRANCH" = "main" ]; then LATEST=true; elif [ "$BRANCH" = "dev" ]; then BETA=true; fi
-          fi
-          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
-          echo "beta=$BETA" >> "$GITHUB_OUTPUT"
-          # The version tag belongs to main, or to dev once it carries a
-          # prerelease version (a beta or an RC); right after a release dev has
-          # main's version, and its build would take the tag over.
-          VERSION_TAG=false
-          case "$BRANCH" in main) VERSION_TAG=true ;; esac
-          case "$VERSION" in *-*) VERSION_TAG=true ;; esac
-          echo "version_tag=$VERSION_TAG" >> "$GITHUB_OUTPUT"
-
-      - name: Log in to GHCR
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
-        with:
-          images: ${{ env.NGINX_IMAGE }}
-          tags: |
-            type=raw,value=latest,enable=${{ steps.tags.outputs.latest }}
-            type=raw,value=beta,enable=${{ steps.tags.outputs.beta }}
-            type=raw,value=${{ steps.tags.outputs.version }},enable=${{ steps.tags.outputs.version_tag }}
-            type=raw,value=sha-${{ steps.tags.outputs.short }}
-          # The commit and version this job built. Left to itself the action
-          # labels the image with the run's own commit, which for a run
-          # started by CI is main's tip even when it built dev, and with the
-          # first tag ("latest", "beta") as the version.
-          labels: |
-            org.opencontainers.image.revision=${{ steps.tags.outputs.sha }}
-            org.opencontainers.image.version=${{ steps.tags.outputs.version }}
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-
-      - name: Build and push
-        id: build
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          file: nginx/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          # An SBOM and build provenance attached to the image (outside review O2).
-          sbom: true
-          provenance: mode=max
-
-      - name: Install cosign
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-
-      # Signed by digest, so a tag moved later can't borrow the signature.
-      # Verify with:
-      #   cosign verify ghcr.io/2gt-media-group-llc/mikrotik-manager-nginx@<digest> \
-      #     --certificate-identity-regexp 'https://github.com/2GT-Media-Group-LLC/mikrotik-manager/' \
-      #     --certificate-oidc-issuer https://token.actions.githubusercontent.com
-      - name: Sign the image
-        env:
-          DIGEST: ${{ steps.build.outputs.digest }}
-        run: cosign sign --yes "${{ env.NGINX_IMAGE }}@${DIGEST}"
-
-  publish-frontend:
-    name: Build & Push Frontend
-    runs-on: ubuntu-latest
-    # Only a push to this repository publishes. CI also runs for pull requests,
-    # and workflow_run's branch filter matches the PR's own branch name, so a
-    # fork's branch called main or dev passed it and its code was built, pushed
-    # and signed here (GHSA-pqxc-8r9j-p5pg).
-    # Until 1.2 is stable only dev has the frontend image and the Helm chart
-    # (#513, #599). This workflow always runs from main's copy, so the jobs are
-    # here, limited to dev's commits; drop that line when dev merges into main.
-    if: >-
-      (github.event.workflow_run.head_branch || github.ref_name) == 'dev' &&
-      (github.event_name == 'workflow_dispatch' ||
-       (github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'push' &&
-        github.event.workflow_run.head_repository.full_name == github.repository))
-    permissions:
-      contents: read
-      packages: write
-      # Keyless signing: cosign proves the image came from this workflow.
-      id-token: write
-    outputs:
-      version: ${{ steps.tags.outputs.version }}
-      version_tag: ${{ steps.tags.outputs.version_tag }}
-
-    steps:
-      - name: Checkout the commit CI tested
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-
-      # :latest (main) or :beta (dev) only moves if this commit is still the tip
-      # of its branch, so a slow CI run for an older commit can't publish over a
-      # newer one. Every build also gets its version tag, which can be pinned.
-      - name: Work out tags
-        id: tags
-        env:
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-          BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
-        run: |
-          # The version becomes an image tag: a plain release or prerelease
-          # number only, never latest, beta or anything else.
-          VERSION=$(node -p "require('./backend/package.json').version")
-          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+(\.[0-9]+)?)?$ ]]; then
-            echo "::error::backend/package.json version '$VERSION' is not a release number"; exit 1
-          fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "short=${SHA:0:7}" >> "$GITHUB_OUTPUT"
-          # The moving tag follows the branch: main -> :latest, dev -> :beta.
-          # Only the tip of that branch moves it, so a slow run can't go back.
-          TIP=$(git ls-remote "https://github.com/${{ github.repository }}" "refs/heads/$BRANCH" | cut -f1)
-          LATEST=false; BETA=false
-          if [ "$TIP" = "$SHA" ]; then
-            if [ "$BRANCH" = "main" ]; then LATEST=true; elif [ "$BRANCH" = "dev" ]; then BETA=true; fi
-          fi
-          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
-          echo "beta=$BETA" >> "$GITHUB_OUTPUT"
-          # The version tag belongs to main, or to dev once it carries a
-          # prerelease version (a beta or an RC); right after a release dev has
-          # main's version, and its build would take the tag over.
-          VERSION_TAG=false
-          case "$BRANCH" in main) VERSION_TAG=true ;; esac
-          case "$VERSION" in *-*) VERSION_TAG=true ;; esac
-          echo "version_tag=$VERSION_TAG" >> "$GITHUB_OUTPUT"
-
-      - name: Log in to GHCR
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
-        with:
-          images: ${{ env.FRONTEND_IMAGE }}
-          tags: |
-            type=raw,value=latest,enable=${{ steps.tags.outputs.latest }}
-            type=raw,value=beta,enable=${{ steps.tags.outputs.beta }}
-            type=raw,value=${{ steps.tags.outputs.version }},enable=${{ steps.tags.outputs.version_tag }}
-            type=raw,value=sha-${{ steps.tags.outputs.short }}
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-
-      - name: Build and push
-        id: build
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: ./frontend
-          file: frontend/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          # An SBOM and build provenance attached to the image (outside review O2).
-          sbom: true
-          provenance: mode=max
-
-      - name: Install cosign
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-
-      # Signed by digest, so a tag moved later can't borrow the signature.
-      # Verify with:
-      #   cosign verify ghcr.io/2gt-media-group-llc/mikrotik-manager-frontend@<digest> \
-      #     --certificate-identity-regexp 'https://github.com/2GT-Media-Group-LLC/mikrotik-manager/' \
-      #     --certificate-oidc-issuer https://token.actions.githubusercontent.com
-      - name: Sign the image
-        env:
-          DIGEST: ${{ steps.build.outputs.digest }}
-        run: cosign sign --yes "${{ env.FRONTEND_IMAGE }}@${DIGEST}"
-
-  publish-helm:
-    name: Publish Helm chart
-    runs-on: ubuntu-latest
-    needs: [publish-backend, publish-frontend]
-    # Publish only once both image tags referenced by the chart are available.
-    if: >-
-      github.repository == '2GT-Media-Group-LLC/mikrotik-manager' &&
-      (github.event.workflow_run.head_branch || github.ref_name) == 'dev' &&
-      needs.publish-frontend.outputs.version_tag == 'true' &&
-      (github.event_name != 'workflow_dispatch' ||
-       github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
-    env:
-      CHART_REPOSITORY: ghcr.io/2gt-media-group-llc/charts
-      VERSION: ${{ needs.publish-frontend.outputs.version }}
-
-    steps:
-      - name: Checkout the commit that supplied the images
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-          persist-credentials: false
-
-      - uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
-        with:
-          version: v4.3.1
-
-      - name: Package the chart
-        run: bash scripts/package-helm-chart.sh "$RUNNER_TEMP/helm"
-
-      - name: Log in to GHCR
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Push the OCI chart
-        id: push
-        run: |
-          # GHCR sometimes answers "not found" about the chart it was just given
-          # (1.2.0-beta.77 took four runs of this job). The same file has the
-          # same digest, so pushing it again picks up where that left off.
-          for wait in 15 30 60 120 240 stop; do
-            if output=$(helm push "$RUNNER_TEMP/helm/mikrotik-manager-$VERSION.tgz" \
-              "oci://$CHART_REPOSITORY" --registry-config "${DOCKER_CONFIG:-$HOME/.docker}/config.json" 2>&1); then
-              break
-            fi
-            printf '%s\n' "$output" >&2
-            if [ "$wait" = stop ]; then exit 1; fi
-            echo "::warning::Helm push failed; trying again in $wait seconds"
-            sleep "$wait"
-          done
-          printf '%s\n' "$output"
-          digest=$(awk '/^Digest: / { print $2 }' <<< "$output")
-          if ! [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]; then
-            echo "::error::Helm did not return a chart digest"
-            exit 1
-          fi
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
-
-      - name: Install cosign
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-
-      - name: Sign the chart
-        env:
-          DIGEST: ${{ steps.push.outputs.digest }}
-        run: cosign sign --yes "$CHART_REPOSITORY/mikrotik-manager@$DIGEST"
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,scope=${{ matrix.name }},mode=max
