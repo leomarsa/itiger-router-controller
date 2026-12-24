@@ -56,6 +56,13 @@ de suporte são avisados no WhatsApp quando um equipamento fica offline. [Como f
 
 <img src="docs/telas/organizacao.webp" width="100%" alt="Organização: endereço, contatos, coordenador e técnico de suporte" />
 
+### Versões e novidades
+
+As melhorias de cada versão, com a data. Quando sai uma versão nova, o painel avisa e mostra o que muda antes de
+você atualizar. A mesma lista está no [CHANGELOG.md](CHANGELOG.md).
+
+<img src="docs/telas/versoes.webp" width="100%" alt="Versões e novidades: versão instalada e melhorias de cada versão, com a data" />
+
 ### E também
 
 - **Interface em português**, com as telas técnicas ainda em tradução.

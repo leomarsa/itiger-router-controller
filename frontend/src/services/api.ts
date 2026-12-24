@@ -1487,8 +1487,11 @@ export const deviceToolsApi = {
 
 // ─── System ───────────────────────────────────────────────────────────────────
 export const systemApi = {
-  versionCheck: () =>
-    api.get<{ current: string; latest: string | null; update_available: boolean; disabled?: boolean }>('/system/version-check'),
+  versionCheck: (refresh = false) =>
+    api.get<{ current: string; latest: string | null; update_available: boolean; disabled?: boolean }>('/system/version-check',
+      { params: refresh ? { refresh: 1 } : undefined }),
+  /** The CHANGELOG.md published on GitHub, which may name versions newer than this one. */
+  changelog: () => api.get<{ text: string | null }>('/system/changelog'),
   darkSite: () =>
     api.get<{ features: DarkSiteFeature[] }>('/system/dark-site'),
 };

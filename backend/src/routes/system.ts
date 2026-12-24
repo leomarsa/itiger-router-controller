@@ -33,6 +33,7 @@ function resolveCurrentVersion(): string {
 
 const CURRENT_VERSION = resolveCurrentVersion();
 const RAW_URL = `https://raw.githubusercontent.com/leomarsa/itiger-router-controller/${releaseBranch(CURRENT_VERSION)}/frontend/package.json`;
+const CHANGELOG_URL = RAW_URL.replace('frontend/package.json', 'CHANGELOG.md');
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 // "0.77.1-beta", "1.0.0-rc.1", "v1.0.0 RC 1", "1.0.0": a release candidate
@@ -131,15 +132,45 @@ router.get('/dark-site', async (_req, res) => {
   });
 });
 
-router.get('/version-check', async (_req, res) => {
+async function updateCheckOff(): Promise<boolean> {
+  const flag = await query<{ value: unknown }>(
+    `SELECT value FROM app_settings WHERE key = 'update_check_enabled'`
+  ).catch(() => []);
+  return flag[0]?.value === false;
+}
+
+async function fetchFromGitHub(url: string): Promise<Response> {
+  const resp = await fetch(url, { signal: AbortSignal.timeout(8_000) });
+  if (!resp.ok) throw new Error(`GitHub answered ${resp.status}`);
+  return resp;
+}
+
+/**
+ * GET /api/system/changelog — the published CHANGELOG.md, so the Versions page
+ * can say what an update brings before it is installed. Null when it can't be
+ * fetched or the update check is off.
+ */
+let changelogCache: { text: string; at: number } | null = null;
+router.get('/changelog', async (_req, res) => {
+  if (await updateCheckOff()) return res.json({ text: null });
+  try {
+    if (!changelogCache || Date.now() - changelogCache.at > 10 * 60_000) {
+      const text = await (await fetchFromGitHub(CHANGELOG_URL)).text();
+      changelogCache = { text, at: Date.now() };
+    }
+    return res.json({ text: changelogCache.text });
+  } catch {
+    return res.json({ text: null });
+  }
+});
+
+// ?refresh=1 looks again now, unless the last look was under a minute ago.
+router.get('/version-check', async (req, res) => {
   try {
     // Dark Site Mode. Answered without contacting GitHub, and flagged so the
     // dashboard can say "check disabled" rather than "you are up to date",
     // which would be a claim it has no basis for.
-    const flag = await query<{ value: unknown }>(
-      `SELECT value FROM app_settings WHERE key = 'update_check_enabled'`
-    ).catch(() => []);
-    if (flag[0]?.value === false) {
+    if (await updateCheckOff()) {
       return res.json({ current: CURRENT_VERSION, latest: null, update_available: false, disabled: true });
     }
 
@@ -151,9 +182,9 @@ router.get('/version-check', async (_req, res) => {
       `SELECT value FROM app_settings WHERE key = 'version_check_cache'`
     );
     const row = cached[0]?.value;
+    const maxAge = req.query.refresh === '1' ? 60_000 : CACHE_TTL_MS;
     if (row && row.for_version === CURRENT_VERSION && row.source === RAW_URL
-        && Date.now() - new Date(row.checked_at).getTime() < CACHE_TTL_MS) {
-
+        && Date.now() - new Date(row.checked_at).getTime() < maxAge) {
       return res.json({
         current: CURRENT_VERSION,
         latest: row.version,
@@ -162,18 +193,9 @@ router.get('/version-check', async (_req, res) => {
     }
 
     // Fetch latest version from GitHub
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8_000);
-    let latestVersion = CURRENT_VERSION;
-    try {
-      const resp = await fetch(RAW_URL, { signal: controller.signal });
-      if (resp.ok) {
-        const pkg = await resp.json() as { version?: string };
-        if (pkg.version) latestVersion = pkg.version;
-      }
-    } finally {
-      clearTimeout(timeout);
-    }
+    const pkg = await (await fetchFromGitHub(RAW_URL)).json() as { version?: string };
+    if (!pkg.version) throw new Error('No version in package.json');
+    const latestVersion = pkg.version;
 
     // Cache result
     await query(

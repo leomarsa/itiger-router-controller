@@ -8,7 +8,8 @@ WORKDIR /frontend
 COPY frontend/package*.json ./
 RUN npm ci
 
-# Copy source and build
+# Copy source and build. The Versions page shows the changelog, one folder up.
+COPY CHANGELOG.md /CHANGELOG.md
 COPY frontend/ ./
 RUN npm run build
 

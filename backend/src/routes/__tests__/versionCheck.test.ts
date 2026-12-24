@@ -83,4 +83,49 @@ describe('GET /api/system/version-check', () => {
     await request(makeApp()).get('/api/system/version-check');
     expect(fetchMock).toHaveBeenCalled();
   });
+
+  it('looks again when asked, but not twice within a minute', async () => {
+    cache = { version: '1.0.16', checked_at: new Date(Date.now() - 2 * 60_000).toISOString(),
+      for_version: '1.0.16', source: SOURCE };
+    const res = await request(makeApp()).get('/api/system/version-check?refresh=1');
+    expect(res.body.latest).toBe('1.0.17');
+    await request(makeApp()).get('/api/system/version-check?refresh=1');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't call the running version the latest when GitHub answers an error", async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 503 });
+    const res = await request(makeApp()).get('/api/system/version-check');
+    expect(res.body).toEqual({ current: '1.0.16', latest: null, update_available: false });
+    expect(cache).toBeUndefined();
+  });
+});
+
+describe('GET /api/system/changelog', () => {
+  const fetchMock = jest.fn();
+  let off = false;
+
+  beforeEach(() => {
+    off = false;
+    global.fetch = fetchMock.mockReset() as unknown as typeof fetch;
+    mockedQuery.mockReset().mockImplementation(async () => (off ? [{ value: false }] : []) as never);
+  });
+
+  const get = async () => (await request(makeApp()).get('/api/system/changelog')).body;
+
+  it('answers null when GitHub fails, then the text, then the same text without asking again', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    expect(await get()).toEqual({ text: null });
+    fetchMock.mockResolvedValue({ ok: true, text: async () => '# Versões' });
+    expect(await get()).toEqual({ text: '# Versões' });
+    expect(await get()).toEqual({ text: '# Versões' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenLastCalledWith(SOURCE.replace('frontend/package.json', 'CHANGELOG.md'), expect.anything());
+  });
+
+  it("doesn't contact GitHub when the update check is off", async () => {
+    off = true;
+    expect(await get()).toEqual({ text: null });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

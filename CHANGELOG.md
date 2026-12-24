@@ -1,0 +1,59 @@
+# Versões do iTiger Router Controller
+
+O que mudou em cada versão, da mais nova para a mais antiga. O painel mostra esta mesma lista em **Versões**.
+
+A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0 a 2.4.0 receberam número depois de
+publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
+[docs/release-notes.md](docs/release-notes.md).
+
+## 2.5.0 - 2026-12-24
+
+### Novidades
+- **Versões e novidades**: uma página com as melhorias de cada versão e a data de cada uma. Quando há versão nova, ela mostra o que muda antes de você atualizar e o comando para isso. Um ponto azul no menu avisa.
+- **Verificar agora**: procura uma versão nova na hora, sem esperar a verificação diária.
+
+### Melhorias
+- O sistema passa a ter numeração própria, a partir da 2.0.0.
+
+### Correções
+- Se o GitHub responde com erro, o sistema não conclui mais que já está na versão mais nova.
+
+## 2.4.0 - 2026-12-24
+
+### Novidades
+- **Organização**: cadastro da empresa que usa o sistema, para qualquer país, com endereço pelo CEP no Brasil. O sistema pede esses dados no primeiro acesso.
+- **Avisos ao coordenador e ao técnico de suporte** pelo WhatsApp quando um equipamento fica offline ou volta.
+- Contatos do desenvolvedor, para suporte e customização.
+
+## 2.3.0 - 2026-12-24
+
+### Novidades
+- **Painel GEO**: todos os equipamentos no mapa, com o status ao vivo. Um clique mostra há quanto tempo o equipamento caiu, o endereço e o contato no local.
+
+## 2.2.0 - 2026-12-24
+
+### Novidades
+- **Local e contato**: endereço, coordenadas, responsável, WhatsApp e e-mail do lugar onde cada equipamento está instalado. Todos os campos são opcionais.
+
+### Melhorias
+- A licença e os créditos ficam no rodapé das páginas.
+
+## 2.1.0 - 2026-12-24
+
+### Novidades
+- **Alertas por WhatsApp**: avisos para pessoas e grupos pela sua Evolution API, com textos editáveis, histórico e reenvio automático.
+- **Canais por alerta**: cada alerta sai só pelos canais que você escolher.
+
+### Melhorias
+- Configurações e nomes dos alertas em português.
+
+### Correções
+- Os alertas de CPU e memória altas podiam ser ligados, mas nunca disparavam. Agora avisam depois de 5 minutos seguidos acima do limite.
+
+## 2.0.0 - 2026-12-24
+
+### Novidades
+- **Acesso remoto atrás de CGNAT**: o roteador abre um túnel WireGuard até o servidor e dispensa IP público. Winbox, WebFig, SSH e equipamentos da rede local são liberados com prazo para fechar.
+- **Interface em português** nas telas principais.
+- **Instalação e atualização com um comando** em Debian e Ubuntu.
+- Nome e logotipo iTiger Router Controller, com o código-fonte aberto no GitHub.

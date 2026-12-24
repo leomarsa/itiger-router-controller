@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { isWirelessDevice } from '../../utils/wireless';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useIsFleetAdmin } from '../../hooks/useCanWrite';
 import {
@@ -8,12 +8,12 @@ import {
   Settings, Network, ChevronLeft, ChevronRight, Layers, ChevronDown, SlidersHorizontal, X, Wifi,
   Server, Globe, Clock, Shield, FileText, Activity, BarChart3, Ticket, ArrowUpCircle, Radio,
   LayoutGrid, TerminalSquare, KeyRound, UserCheck,
-  Route, Cable, Link2, HardDriveDownload, PlugZap, MapPinned,
+  Route, Cable, Link2, HardDriveDownload, PlugZap, MapPinned, History,
 } from 'lucide-react';
 import clsx from 'clsx';
 import SiteSelector from './SiteSelector';
 import { APP_VERSION } from '../../version';
-import { devicesApi, mlagApi } from '../../services/api';
+import { devicesApi, mlagApi, systemApi } from '../../services/api';
 
 const monitorItems = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -81,6 +81,7 @@ function NavItem({
   isCollapsed,
   onClick,
   end,
+  notice,
 }: {
   to: string;
   icon: React.ElementType;
@@ -88,6 +89,8 @@ function NavItem({
   isCollapsed: boolean;
   onClick: () => void;
   end?: boolean;
+  /** Shows a dot, and says why. */
+  notice?: string;
 }) {
   return (
     <NavLink
@@ -107,6 +110,10 @@ function NavItem({
     >
       <Icon className="w-[17px] h-[17px] flex-shrink-0" />
       <span className={clsx(isCollapsed && 'md:hidden')}>{label}</span>
+      {notice && (
+        <span role="img" aria-label={notice} title={notice} style={{ background: 'var(--info)' }}
+          className={clsx('w-2 h-2 rounded-full flex-shrink-0', isCollapsed ? 'ml-auto md:ml-0 md:absolute md:top-1 md:right-1' : 'ml-auto')} />
+      )}
     </NavLink>
   );
 }
@@ -259,6 +266,14 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
     staleTime: 300_000,
   });
 
+  // The server answers from its daily check, and without one in Dark Site Mode.
+  const { data: versionInfo } = useQuery({
+    queryKey: ['version-check'],
+    queryFn: () => systemApi.versionCheck().then((r) => r.data),
+    staleTime: 60 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+
   const onlineCount = devices.filter(d => d.status === 'online').length;
 
   // Collapsible groups: until the user touches the chevron (pref === null) a
@@ -325,7 +340,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
         <img src="/logo-dark.svg" alt="MikroTik Manager" className="w-[45px] h-[45px] flex-shrink-0 hidden dark:block" />
         <div className={clsx(isCollapsed && 'md:hidden')}>
           <div className="text-[14px] font-semibold leading-none" style={{ color: 'var(--ink)' }}>MikroTik Manager</div>
-          <div className="text-[11px] leading-none mt-[3px]" style={{ color: 'var(--ink-3)' }}>{APP_VERSION}</div>
+          <Link to="/versions" onClick={handleNavClick} className="block w-fit text-[11px] leading-none mt-[3px] hover:underline" style={{ color: 'var(--ink-3)' }}>{APP_VERSION}</Link>
         </div>
         <button
           onClick={onMobileClose}
@@ -522,6 +537,9 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
             <span className="mono text-[10.5px]">{onlineCount}/{devices.length} online</span>
           </div>
         )}
+
+        <NavItem to="/versions" icon={History} label="Versões" isCollapsed={isCollapsed} onClick={handleNavClick}
+          notice={versionInfo?.update_available ? 'Há uma versão nova' : undefined} />
 
         {/* Settings link */}
         <NavItem

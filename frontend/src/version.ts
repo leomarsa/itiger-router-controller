@@ -1,18 +1,23 @@
-export const APP_VERSION = 'v1.1.42';
+import { version } from '../package.json';
+
+export const APP_VERSION = `v${version}`;
+
+/** The mikrotik-manager release this build is based on. Update it when merging a newer one. */
+export const UPSTREAM_VERSION = '1.1.42';
 
 /**
  * Documentation for *this* build.
  *
  * The site is published per release series with mike, so a reader running
  * 0.24.x gets pages describing 0.24.x rather than whatever is newest. Deriving
- * the series from APP_VERSION keeps the in-app link honest as the product moves
+ * the series from UPSTREAM_VERSION keeps the in-app link honest as the product moves
  * on; falling back to `latest` covers a development build whose series has not
  * been published yet.
  */
 const DOCS_BASE = 'https://2gt-media-group-llc.github.io/mikrotik-manager';
 
 export function docsUrl(path = ''): string {
-  const series = /v?(\d+\.\d+)/.exec(APP_VERSION)?.[1];
+  const series = /v?(\d+\.\d+)/.exec(UPSTREAM_VERSION)?.[1];
   const suffix = path.replace(/^\//, '');
   return `${DOCS_BASE}/${series ?? 'latest'}/${suffix}`;
 }

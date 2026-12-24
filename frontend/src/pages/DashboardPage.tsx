@@ -1,8 +1,7 @@
-import { SOURCE_URL } from '../brand';
 import { useDateTimeFormat } from '../hooks/useDateTimeFormat';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
@@ -1001,15 +1000,9 @@ function OperationsView({
               <UpdateCommands className="mt-1" />
             </div>
           </div>
-          <a
-            href={`${SOURCE_URL}/releases`}
-            target="_blank"
-            rel="noreferrer"
-            className="text-[12px] font-medium flex-shrink-0 hover:underline"
-            style={{ color: 'var(--info)' }}
-          >
+          <Link to="/versions" className="text-[12px] font-medium flex-shrink-0 hover:underline" style={{ color: 'var(--info)' }}>
             Release notes →
-          </a>
+          </Link>
         </div>
       )}
 
