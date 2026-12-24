@@ -1,0 +1,100 @@
+import { stripTrailingSlashes } from '../../utils/trailingSlashes';
+
+/**
+ * Settings of the WhatsApp module, kept in the `evolution` alert channel so its
+ * key is encrypted, backed up and re-keyed with the other channels' secrets.
+ *
+ * What people read in this module (errors and messages) is in Portuguese,
+ * unlike the rest of the backend: it is ours, and upstream has no version of it.
+ */
+export interface Recipient {
+  name: string;
+  /** Digits with the country code, or a group id (`...@g.us`). */
+  number: string;
+  enabled: boolean;
+}
+
+export interface WhatsAppConfig {
+  server_url: string;
+  instance: string;
+  api_key: string;
+  recipients: Recipient[];
+  /** Text per alert type. `default` serves the types without their own. */
+  templates: Record<string, string>;
+}
+
+export const MAX_RECIPIENTS = 50;
+export const MAX_TEMPLATE = 2000;
+
+/** Something the person can fix; the message is shown to them as it is. */
+export class WhatsAppInputError extends Error {}
+
+/**
+ * One recipient as Evolution API expects it. Without a "+", a number of 10 or
+ * 11 digits is a Brazilian one with only its area code, so 55 goes in front.
+ */
+export function normalizeNumber(raw: string): string {
+  const text = raw.trim();
+  if (/^[\d-]{5,40}@g\.us$/.test(text)) return text;
+  const digits = text.replace(/[\s().-]/g, '');
+  if (!/^\+?\d{10,15}$/.test(digits)) {
+    throw new WhatsAppInputError(`Número de WhatsApp inválido: ${text.slice(0, 40) || '(vazio)'}. Use DDD e número, como 65 99999-1234.`);
+  }
+  if (digits.startsWith('+')) return digits.slice(1);
+  return digits.length <= 11 ? `55${digits}` : digits;
+}
+
+export function parseServerUrl(raw: unknown): string {
+  const server = stripTrailingSlashes(typeof raw === 'string' ? raw.trim() : '');
+  if (!server) throw new WhatsAppInputError('Informe o endereço do servidor da Evolution API.');
+  let url: URL;
+  try {
+    url = new URL(server);
+  } catch {
+    throw new WhatsAppInputError('O endereço do servidor é inválido. Ele começa com http:// ou https://.');
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new WhatsAppInputError('O endereço do servidor deve começar com http:// ou https://.');
+  }
+  if (url.username || url.password || url.search || url.hash) {
+    throw new WhatsAppInputError('Informe só o endereço do servidor, sem usuário, senha ou parâmetros.');
+  }
+  return server;
+}
+
+export function parseRecipients(raw: unknown): Recipient[] {
+  if (!Array.isArray(raw)) throw new WhatsAppInputError('A lista de destinatários é inválida.');
+  if (raw.length > MAX_RECIPIENTS) throw new WhatsAppInputError(`São no máximo ${MAX_RECIPIENTS} destinatários.`);
+  const seen = new Set<string>();
+  return raw.map((entry: unknown) => {
+    const r = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+    const number = normalizeNumber(typeof r.number === 'string' ? r.number : '');
+    if (seen.has(number)) throw new WhatsAppInputError(`O número ${number} está repetido.`);
+    seen.add(number);
+    const name = typeof r.name === 'string' ? r.name.trim().slice(0, 100) : '';
+    return { name: name || number, number, enabled: r.enabled !== false };
+  });
+}
+
+export function parseTemplates(raw: unknown, events: ReadonlySet<string>): Record<string, string> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new WhatsAppInputError('Os textos das mensagens são inválidos.');
+  const out: Array<[string, string]> = [];
+  for (const [key, value] of Object.entries(raw)) {
+    if ((key !== 'default' && !events.has(key)) || typeof value !== 'string' || !value.trim()) continue;
+    if (value.length > MAX_TEMPLATE) throw new WhatsAppInputError(`Cada texto tem no máximo ${MAX_TEMPLATE} caracteres.`);
+    out.push([key, value]);
+  }
+  return Object.fromEntries(out);
+}
+
+/** The saved settings, with anything missing filled in. */
+export function readConfig(raw: Record<string, unknown>): WhatsAppConfig {
+  const text = (v: unknown) => (typeof v === 'string' ? v : '');
+  return {
+    server_url: text(raw.server_url),
+    instance: text(raw.instance),
+    api_key: text(raw.api_key),
+    recipients: Array.isArray(raw.recipients) ? (raw.recipients as Recipient[]) : [],
+    templates: raw.templates && typeof raw.templates === 'object' ? (raw.templates as Record<string, string>) : {},
+  };
+}

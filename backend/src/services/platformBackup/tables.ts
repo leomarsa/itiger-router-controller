@@ -71,7 +71,7 @@ export const CONFIG_SKIPPED_COLUMNS: Record<string, readonly string[]> = {
  */
 export const STATE_TABLES = new Set([
   // History and records of what happened.
-  'alert_history', 'audit_log', 'events', 'backups', 'command_runs', 'command_run_devices', 'device_change_guards',
+  'alert_history', 'whatsapp_messages', 'audit_log', 'events', 'backups', 'command_runs', 'command_run_devices', 'device_change_guards',
   'device_reboots', 'device_availability', 'device_poll_stats', 'interface_error_events', 'lte_cell_history',
   'lte_data_cap_sends', 'firmware_rollouts', 'firmware_rollout_devices', 'firmware_mirror_files',
   'optic_readings', 'discovered_alerted', 'dhcp_pool_usage', 'client_traffic_daily', 'netflow_sessions',

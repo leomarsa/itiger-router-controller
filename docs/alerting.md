@@ -6,6 +6,13 @@ Alert rules, channels, outbound webhooks and scheduled reports are under **Setti
 and **Settings → Automation**. Changing them needs a fleet admin; fleet operators see them
 read-only (before 1.1, operators could change them too).
 
+## Choosing how each alert is sent
+
+Under **Alert Rules**, **Send by** lists the channels (WhatsApp, email and so on). Click one to
+stop or start sending that alert by it. An alert uses every channel until you change it, channels
+added later included; once you leave one out, new channels have to be picked for that alert.
+Outbound webhooks are separate and keep their own list of events.
+
 ## Alert rules
 
 Each rule can be enabled independently, with its own threshold where applicable and a
@@ -14,7 +21,7 @@ cooldown that prevents a flapping device from flooding your channels.
 | Event | Notes |
 |---|---|
 | `device_offline` / `device_online` | Raised by the poller; recovery closes the outage record |
-| `high_cpu` / `high_memory` | Configurable threshold |
+| `high_cpu` / `high_memory` | CPU or memory at the threshold or more (percent, default 90; off by default) for 5 minutes in a row. Checked every minute from the polled readings |
 | `cert_expiry` | Certificate approaching expiry |
 | `firmware_update_available` | A newer RouterOS release exists for the device |
 | `cve_active` | A RouterOS version the fleet runs is affected by a CVE that's known to be exploited, or rated critical or high (from the [vulnerability list](security.md)). Off by default. Checked after the daily list refresh and as soon as the rule is turned on; each CVE and version is announced once. Uncertain matches don't alert |
@@ -203,7 +210,7 @@ certificate.
 
 ## Delivery channels
 
-Email, Slack, Discord, Telegram, **ntfy** and **Gotify**. Channels are configured under
+Email, WhatsApp, Slack, Discord, Telegram, **ntfy** and **Gotify**. Channels are configured under
 **Settings → Alerting → Alert Channels**; secrets are masked on read and preserved when you save
 a channel without retyping them. They are stored encrypted with the same key as device
 passwords (SMTP password, bot and app tokens, Slack and Discord webhook URLs), and decrypted
@@ -263,6 +270,27 @@ The token is sent in the `X-Gotify-Key` header, not the URL, so it doesn't end u
 | Device offline or degraded, certificate or host key changed, log errors, CPU/memory pressure | **8** |
 | Certificate expiry, config drift, firmware available | 5 |
 | Recovery, new device discovered | 2 |
+
+### WhatsApp (Evolution API)
+
+Sends through your own [Evolution API](https://doc.evolution-api.com) server (checked against
+2.3.7). Set it up under **Settings → WhatsApp**, then pick the alerts that use it under
+[Send by](#choosing-how-each-alert-is-sent).
+
+| Field | Notes |
+|---|---|
+| **Server URL** | Required, reachable from the manager. Its IP or domain, not `localhost`, even on the same machine |
+| **Instance name** | As named in Evolution API |
+| **API key** | The instance's key, or the server's global one. Stored encrypted, sent in the `apikey` header |
+
+- **Recipients** are numbers or groups. 10 or 11 digits are read as Brazilian and get `55` in
+  front; start with `+` for another country.
+- **Messages** are in Portuguese and can be edited, one standard text and one per alert. The
+  technical detail of less common alerts stays in English. Times use the timezone set in General.
+- **Connect phone** shows the QR code when the instance isn't connected.
+- **History** keeps what was sent for 90 days. While the server or the phone is unreachable,
+  messages wait up to 24 hours. Other failures are tried five times, over about 20 minutes. The
+  channel counts as notified in the alert history once the message is queued.
 
 ## Outbound webhooks
 

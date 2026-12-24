@@ -14,6 +14,12 @@ describe('alert channel secrets', () => {
     expect(r).toEqual({ merged: { server_url: 'http://gotify.lan', app_token: 'secret' } });
   });
 
+  it('protects the Evolution API key', () => {
+    expect(maskConfig('evolution', { api_key: 'k' }).api_key).toBe(MASK);
+    expect(sealConfig('evolution', { api_key: 'k' }).api_key).toBe('enc:C:k');
+    expect('error' in mergeConfig('evolution', { server_url: 'https://a.lan', api_key: 'k' }, { server_url: 'https://evil.example', api_key: MASK })).toBe(true);
+  });
+
   it('refuses to carry a saved token to a different server', () => {
     // Otherwise: edit the URL, keep the masked token, press Test, receive it.
     const r = mergeConfig('gotify', { server_url: 'http://gotify.lan', app_token: 'secret' }, { server_url: 'https://evil.example', app_token: MASK });

@@ -5,6 +5,7 @@ import * as https from 'https';
 import * as http from 'http';
 import { query } from '../config/database';
 import { buildGotifyRequest } from '../utils/gotify';
+import { whatsAppService } from './whatsapp/WhatsAppService';
 import { openConfig } from '../utils/alertChannelSecrets';
 import { resolveAlertTarget } from '../utils/alertTarget';
 import { isDeviceInMaintenance } from '../routes/maintenanceWindows';
@@ -49,12 +50,14 @@ interface AlertRule {
   enabled: boolean;
   threshold: number | null;
   cooldown_min: number;
+  /** Channels this alert goes to; null or missing is all of them. */
+  channel_ids?: number[] | null;
 }
 
 interface AlertChannel {
   id: number;
   name: string;
-  type: 'email' | 'slack' | 'discord' | 'telegram' | 'ntfy' | 'gotify';
+  type: 'email' | 'slack' | 'discord' | 'telegram' | 'ntfy' | 'gotify' | 'evolution';
   enabled: boolean;
   config: Record<string, unknown>;
 }
@@ -151,10 +154,12 @@ export class AlertService {
         })
       ).catch(() => {});
 
-      // Get enabled channels
-      const channels = await query<AlertChannel>(
+      // The enabled channels this alert was set to use
+      const enabledChannels = await query<AlertChannel>(
         `SELECT * FROM alert_channels WHERE enabled = true ORDER BY id`
       );
+      const chosen = rule.channel_ids;
+      const channels = chosen ? enabledChannels.filter((ch) => chosen.includes(ch.id)) : enabledChannels;
       if (channels.length === 0) return;
 
       // Dispatch concurrently, don't let one failure block others
@@ -162,8 +167,8 @@ export class AlertService {
       await Promise.allSettled(
         channels.map(async (ch) => {
           try {
-            await this.sendToChannel(ch, eventType, message, ctx);
-            notified.push(ch.name);
+            // WhatsApp answers false when it has nobody to send to.
+            if ((await this.sendToChannel(ch, eventType, message, ctx)) !== false) notified.push(ch.name);
           } catch (err) {
             console.error(`[AlertService] Channel "${ch.name}" failed:`, (err as Error).message);
           }
@@ -199,12 +204,13 @@ export class AlertService {
 
   async upsertRule(eventType: string, data: Partial<AlertRule>): Promise<AlertRule> {
     const rows = await query<AlertRule>(
-      `INSERT INTO alert_rules (event_type, enabled, threshold, cooldown_min)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO alert_rules (event_type, enabled, threshold, cooldown_min, channel_ids)
+       VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (event_type) DO UPDATE SET
          enabled      = EXCLUDED.enabled,
          threshold    = EXCLUDED.threshold,
          cooldown_min = EXCLUDED.cooldown_min,
+         channel_ids  = CASE WHEN $6 THEN EXCLUDED.channel_ids ELSE alert_rules.channel_ids END,
          updated_at   = NOW()
        RETURNING *`,
       [
@@ -212,6 +218,8 @@ export class AlertService {
         data.enabled ?? false,
         data.threshold ?? null,
         data.cooldown_min ?? 15,
+        data.channel_ids ?? null,
+        data.channel_ids !== undefined, // left out: the choice stays as it is
       ]
     );
     return rows[0];
@@ -225,6 +233,8 @@ export class AlertService {
     );
     const ch = rows[0];
     if (!ch) throw new Error('Channel not found');
+    // Its queue would hide whether the test arrived.
+    if (ch.type === 'evolution') throw new Error('Teste o WhatsApp em Configurações → WhatsApp.');
     await this.sendToChannel(
       ch,
       'device_online',
@@ -240,7 +250,7 @@ export class AlertService {
     eventType: string,
     message: string,
     ctx: AlertContext
-  ): Promise<void> {
+  ): Promise<void | boolean> {
     // Secrets are stored encrypted and opened only here, to send (S7).
     const config = openConfig(ch.type, ch.config as Record<string, unknown>) as typeof ch.config;
     switch (ch.type) {
@@ -250,6 +260,7 @@ export class AlertService {
       case 'telegram': await this.sendTelegram(config, eventType, message, ctx); break;
       case 'ntfy':     await this.sendNtfy(config, eventType, message, ctx); break;
       case 'gotify':   await this.sendGotify(config, eventType, message, ctx); break;
+      case 'evolution': return whatsAppService.enqueue(config, eventType, message, ctx);
     }
   }
 

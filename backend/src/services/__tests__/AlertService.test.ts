@@ -40,6 +40,19 @@ describe('dispatch', () => {
     expect(sendSpy).toHaveBeenCalledWith(slackChannel, 'device_offline', 'went down', expect.any(Object));
   });
 
+  it('sends only by the channels chosen on the rule', async () => {
+    const other = { ...slackChannel, id: 2, name: 'other' };
+    for (const [i, [chosen, expected]] of ([[null, [1, 2]], [[2], [2]], [[], []]] as [number[] | null, number[]][]).entries()) {
+      mockedQuery.mockReset();
+      mockedQuery.mockResolvedValueOnce([{ ...enabledRule, channel_ids: chosen }]).mockResolvedValueOnce([slackChannel, other]).mockResolvedValueOnce([]);
+      const service = new AlertService();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const sendSpy = jest.spyOn(service as any, 'sendToChannel').mockResolvedValue(undefined);
+      await service.dispatch('device_offline', 'went down', { cooldownKey: `test-chosen-${i}` });
+      expect(sendSpy.mock.calls.map((c) => (c[0] as { id: number }).id)).toEqual(expected);
+    }
+  });
+
   it('does nothing when no channels are configured', async () => {
     mockedQuery
       .mockResolvedValueOnce([enabledRule])

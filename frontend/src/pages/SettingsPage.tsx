@@ -3,7 +3,7 @@ import NumberSetting from '../components/settings/NumberSetting';
 import { useState, useRef, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
+import { MessageCircle,
   Settings, Users, Key, Plus, Trash2, CheckCircle, AlertCircle, Pencil, X,
   ShieldCheck, ShieldAlert, RefreshCw, Upload, Lock, Bell, Send, ClipboardList, Zap, LogIn,
   Activity, Moon, Globe, HardDrive, Bot, Flame, Waypoints } from 'lucide-react';
@@ -30,6 +30,8 @@ import FirewallLogSettingsCard from '../components/settings/FirewallLogSettingsC
 import DnsSourcesCard from '../components/settings/DnsSourcesCard';
 import FleetSshKeysCard from '../components/settings/FleetSshKeysCard';
 import AutomationSettings from '../components/settings/AutomationSettings';
+import RuleChannels from '../components/settings/RuleChannels';
+import WhatsAppSettings from '../components/settings/WhatsAppSettings';
 import EncryptionKeyCard from '../components/settings/EncryptionKeyCard';
 import OidcSettings from '../components/settings/OidcSettings';
 import AiConnectionsSettings from '../components/settings/AiConnectionsSettings';
@@ -64,7 +66,7 @@ interface EditUserState {
 }
 
 const SETTINGS_TABS = ['general', 'users', 'sso', 'ai', 'security', 'certificate', 'alerting', 'audit', 'tags',
-  'maintenance', 'automation', 'poller', 'darksite', 'sshkeys', 'platformbackup', 'firewalllogs', 'dns'] as const;
+  'maintenance', 'automation', 'poller', 'darksite', 'sshkeys', 'platformbackup', 'firewalllogs', 'dns', 'whatsapp'] as const;
 type SettingsTab = typeof SETTINGS_TABS[number];
 
 export default function SettingsPage() {
@@ -512,6 +514,7 @@ export default function SettingsPage() {
       tabs: [
         ...(isAdmin ? [{ key: 'sshkeys' as const, label: 'SSH Keys', icon: Key }] : []),
         { key: 'alerting' as const, label: 'Alerting', icon: Bell },
+        { key: 'whatsapp' as const, label: 'WhatsApp', icon: MessageCircle },
         { key: 'automation' as const, label: 'Automation', icon: Zap },
         { key: 'firewalllogs' as const, label: 'Firewall Logs', icon: Flame },
         // AdGuard Home sources (#366): the manager calls them with a saved login, so only fleet admins change them.
@@ -1982,7 +1985,8 @@ export default function SettingsPage() {
                     <th className="pb-2 pr-4 font-medium">Event</th>
                     <th className="pb-2 pr-4 font-medium text-center">Enabled</th>
                     <th className="pb-2 pr-4 font-medium text-center">Threshold</th>
-                    <th className="pb-2 font-medium text-center">Cooldown (min)</th>
+                    <th className="pb-2 pr-4 font-medium text-center">Cooldown (min)</th>
+                    <th className="pb-2 font-medium">Send by</th>
                   </tr>
                 </thead>
                 <tbody className="table-zebra">
@@ -2017,13 +2021,19 @@ export default function SettingsPage() {
                           <span className="text-gray-300 dark:text-slate-600">—</span>
                         )}
                       </td>
-                      <td className="py-2.5 text-center">
+                      <td className="py-2.5 pr-4 text-center">
                         <NumberSetting
                           className="input w-20 text-center py-1 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                           value={rule.cooldown_min}
                           onCommit={(v) => updateRuleMutation.mutate({ type: rule.event_type, data: { enabled: rule.enabled, threshold: rule.threshold, cooldown_min: v } })}
                           min="1"
                           disabled={!isAdmin}
+                        />
+                      </td>
+                      <td className="py-2.5">
+                        <RuleChannels
+                          channels={alertChannels} value={rule.channel_ids} disabled={!isAdmin || updateRuleMutation.isPending} dimmed={!rule.enabled}
+                          onChange={(channel_ids) => updateRuleMutation.mutate({ type: rule.event_type, data: { enabled: rule.enabled, threshold: rule.threshold, cooldown_min: rule.cooldown_min, channel_ids } })}
                         />
                       </td>
                     </tr>
@@ -2076,7 +2086,7 @@ export default function SettingsPage() {
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="font-semibold text-gray-900 dark:text-white">Alert Channels</h3>
-                <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">Where to send alerts — email, Slack, Discord, or Telegram.</p>
+                <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">Where to send alerts — email, Slack, Discord, Telegram and others. WhatsApp has its own page.</p>
               </div>
               {isAdmin && (
                 <button
@@ -2098,12 +2108,12 @@ export default function SettingsPage() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="font-medium text-sm text-gray-800 dark:text-white">{ch.name}</span>
-                          <span className="text-xs px-1.5 py-0.5 rounded bg-gray-200 dark:bg-slate-700 text-gray-500 dark:text-slate-400 uppercase">{ch.type}</span>
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-gray-200 dark:bg-slate-700 text-gray-500 dark:text-slate-400 uppercase">{ch.type === 'evolution' ? 'WhatsApp' : ch.type}</span>
                           {!ch.enabled && <span className="text-xs text-amber-500">disabled</span>}
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 flex-shrink-0">
-                        <button
+                        {ch.type !== 'evolution' && <button
                           className={clsx(
                             'flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium border transition-colors',
                             chTestStatus[ch.id] === 'ok'
@@ -2125,12 +2135,13 @@ export default function SettingsPage() {
                             <Send className="w-3 h-3" />
                           )}
                           {chTestStatus[ch.id] === 'testing' ? 'Testing…' : chTestStatus[ch.id] === 'ok' ? 'Sent!' : chTestStatus[ch.id] === 'err' ? 'Failed' : 'Test'}
-                        </button>
+                        </button>}
                         {isAdmin && (
                           <button
                             className="p-1.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-blue-500 transition-colors"
                             title="Edit channel"
                             onClick={() => {
+                              if (ch.type === 'evolution') { setActiveTab('whatsapp'); return; }
                               setChForm({ name: ch.name, type: ch.type, enabled: ch.enabled, config: ch.config });
                               setChError('');
                               setChModal({ mode: 'edit', id: ch.id });
@@ -2420,6 +2431,7 @@ export default function SettingsPage() {
           </div>
         </div>
       )}
+      {activeTab === 'whatsapp' && <WhatsAppSettings isAdmin={isAdmin} onOpenAlerting={() => setActiveTab('alerting')} />}
       {/* ── Automation (API tokens, webhooks, scheduled reports) ── */}
       {activeTab === 'automation' && (
         <AutomationSettings isAdmin={isAdmin} canRead={settingsReader} />

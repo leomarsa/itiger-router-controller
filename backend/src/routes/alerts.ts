@@ -87,7 +87,7 @@ export async function ensureDefaultRules(): Promise<void> {
 router.get('/rules', requireSettingsRead, async (_req, res) => {
   await ensureDefaultRules();
   const rules = await query(
-    `SELECT event_type, enabled, threshold, cooldown_min, updated_at
+    `SELECT event_type, enabled, threshold, cooldown_min, channel_ids, updated_at
      FROM alert_rules ORDER BY event_type`
   );
   res.json(rules);
@@ -96,12 +96,16 @@ router.get('/rules', requireSettingsRead, async (_req, res) => {
 /** PUT /api/alerts/rules/:type — update a single rule */
 router.put('/rules/:type', requireAdmin, async (req, res) => {
   const { type } = req.params;
-  const { enabled, threshold, cooldown_min } = req.body;
+  const { enabled, threshold, cooldown_min, channel_ids } = req.body;
+  if (channel_ids != null && !(Array.isArray(channel_ids) && channel_ids.length <= 100 && channel_ids.every((id) => Number.isInteger(id) && id > 0 && id < 2 ** 31))) {
+    return res.status(400).json({ error: 'channel_ids must be a list of channel ids, or null for all channels' });
+  }
 
   const row = await alertService.upsertRule(type, {
     enabled:     enabled     !== undefined ? Boolean(enabled)         : undefined,
     threshold:   threshold   !== undefined ? (Number(threshold) || null) : undefined,
     cooldown_min: cooldown_min !== undefined ? Number(cooldown_min)    : undefined,
+    channel_ids,
   });
   // Turning CVE alerts on checks straight away instead of at the next daily
   // feed refresh (#224).

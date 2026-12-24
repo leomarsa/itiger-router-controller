@@ -77,6 +77,8 @@ import certRoutes from './routes/cert';
 import searchRoutes from './routes/search';
 import switchesRoutes from './routes/switches';
 import routersRoutes from './routes/routers';
+import whatsappRoutes from './routes/whatsapp';
+import { whatsAppService } from './services/whatsapp/WhatsAppService';
 import alertsRoutes, { ensureDefaultRules } from './routes/alerts';
 import configTemplatesRoutes from './routes/configTemplates';
 import configHistoryRoutes from './routes/configHistory';
@@ -523,6 +525,7 @@ app.use('/api/search', searchRoutes);
 app.use('/api/switches', switchesRoutes);
 app.use('/api/routers', routersRoutes);
 app.use('/api/alerts', alertsRoutes);
+app.use('/api/whatsapp', whatsappRoutes);
 app.use('/api/wireless', wirelessRoutes);
 app.use('/api/network-services', networkServicesRoutes);
 app.use('/api/user-manager', userManagerRoutes);
@@ -707,6 +710,8 @@ async function start(): Promise<void> {
   reportService.startScheduler();
   // Scheduled bulk commands (#359), after interrupted runs are reconciled above.
   commandScheduler.start();
+  // WhatsApp alerts still waiting from before a restart go out now.
+  whatsAppService.start();
 
   // Start HTTP server. No host given, Node listens on :: (IPv4 and IPv6) where
   // the kernel has IPv6 and falls back to 0.0.0.0 where it doesn't (#231).
@@ -735,6 +740,7 @@ async function start(): Promise<void> {
     await stopBulkAddWorker();
     await stopSshKeyFleetWorker();
     cgnatService.stop();
+    whatsAppService.stop();
     await netflowCollector.stop();
     dnsLogService.stop();
     await pollerService.stop();

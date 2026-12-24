@@ -2296,13 +2296,15 @@ export interface AlertRule {
   enabled: boolean;
   threshold: number | null;
   cooldown_min: number;
+  /** Channels this alert goes to; null is all of them. */
+  channel_ids: number[] | null;
   updated_at: string;
 }
 
 export interface AlertChannel {
   id: number;
   name: string;
-  type: 'email' | 'slack' | 'discord' | 'telegram' | 'ntfy' | 'gotify';
+  type: 'email' | 'slack' | 'discord' | 'telegram' | 'ntfy' | 'gotify' | 'evolution';
   enabled: boolean;
   config: Record<string, unknown>;
   created_at: string;
@@ -2327,7 +2329,7 @@ export const firewallBansApi = {
 
 export const alertsApi = {
   getRules: () => api.get<AlertRule[]>('/alerts/rules'),
-  updateRule: (type: string, data: Partial<Pick<AlertRule, 'enabled' | 'threshold' | 'cooldown_min'>>) =>
+  updateRule: (type: string, data: Partial<Pick<AlertRule, 'enabled' | 'threshold' | 'cooldown_min' | 'channel_ids'>>) =>
     api.put<AlertRule>(`/alerts/rules/${encodeURIComponent(type)}`, data),
   getChannels: () => api.get<AlertChannel[]>('/alerts/channels'),
   createChannel: (data: { name: string; type: AlertChannel['type']; enabled?: boolean; config?: Record<string, unknown> }) =>
@@ -2337,6 +2339,33 @@ export const alertsApi = {
   deleteChannel: (id: number) => api.delete(`/alerts/channels/${id}`),
   testChannel: (id: number) => api.post<{ message: string }>(`/alerts/channels/${id}/test`),
   getHistory: (limit = 50) => api.get<AlertHistoryEntry[]>('/alerts/history', { params: { limit } }),
+};
+
+// ─── WhatsApp (Evolution API) ────────────────────────────────────────────────
+export interface WhatsAppRecipient { name: string; number: string; enabled: boolean }
+export interface WhatsAppEvent { type: string; label: string; emoji: string }
+export interface WhatsAppSettingsData {
+  configured: boolean; enabled: boolean; server_url: string; instance: string; api_key: string;
+  recipients: WhatsAppRecipient[]; templates: Record<string, string>;
+  events: WhatsAppEvent[]; default_template: string; variables: string[];
+}
+export interface WhatsAppStatus { state: 'open' | 'connecting' | 'close' | 'error'; number: string | null; profile: string | null; error: string | null }
+export interface WhatsAppMessage {
+  id: string; event_type: string; device_name: string | null; recipient_name: string; number: string; text: string;
+  status: 'queued' | 'sent' | 'failed'; attempts: number; last_error: string | null; created_at: string; sent_at: string | null;
+}
+export const whatsappApi = {
+  get: () => api.get<WhatsAppSettingsData>('/whatsapp'),
+  save: (data: Partial<Pick<WhatsAppSettingsData, 'enabled' | 'server_url' | 'instance' | 'api_key' | 'recipients' | 'templates'>>) =>
+    api.put('/whatsapp', data),
+  remove: () => api.delete('/whatsapp'),
+  status: () => api.get<WhatsAppStatus>('/whatsapp/status'),
+  connect: () => api.post<{ qr: string | null }>('/whatsapp/connect'),
+  groups: () => api.get<{ id: string; name: string }[]>('/whatsapp/groups', { timeout: 70_000 }),
+  test: (number: string, name: string) => api.post('/whatsapp/test', { number, name }, { timeout: 70_000 }),
+  preview: (event_type: string, template: string) => api.post<{ text: string }>('/whatsapp/preview', { event_type, template }),
+  messages: (params: { status?: string; before?: string }) => api.get<WhatsAppMessage[]>('/whatsapp/messages', { params }),
+  retry: (id: string) => api.post(`/whatsapp/messages/${id}/retry`),
 };
 
 // ─── Settings ────────────────────────────────────────────────────────────────

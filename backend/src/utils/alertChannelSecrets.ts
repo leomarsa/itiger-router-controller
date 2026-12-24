@@ -15,6 +15,7 @@ export const SENSITIVE_KEYS: Record<string, string[]> = {
   // ntfy accepts either an access token or basic auth; both are secrets.
   ntfy:     ['token', 'password'],
   gotify:   ['app_token'],
+  evolution: ['api_key'],
 };
 
 export function maskConfig(type: string, config: Record<string, unknown>): Record<string, unknown> {
@@ -35,6 +36,7 @@ const DESTINATION_KEYS: Record<string, string[]> = {
   email:  ['smtp_host', 'smtp_port'],
   ntfy:   ['server_url'],
   gotify: ['server_url'],
+  evolution: ['server_url'],
 };
 
 /**

@@ -296,7 +296,7 @@ CREATE TABLE IF NOT EXISTS alert_rules (
 CREATE TABLE IF NOT EXISTS alert_channels (
   id          SERIAL PRIMARY KEY,
   name        VARCHAR(100) NOT NULL,
-  type        VARCHAR(20)  NOT NULL CHECK (type IN ('email','slack','discord','telegram','ntfy','gotify')),
+  type        VARCHAR(20)  NOT NULL CHECK (type IN ('email','slack','discord','telegram','ntfy','gotify','evolution')),
   enabled     BOOLEAN      NOT NULL DEFAULT true,
   config      JSONB        NOT NULL DEFAULT '{}',
   created_at  TIMESTAMPTZ  DEFAULT NOW(),
@@ -640,13 +640,35 @@ CREATE TABLE IF NOT EXISTS insight_dismissals (
 );
 CREATE INDEX IF NOT EXISTS idx_insight_dismissals_expiry ON insight_dismissals(expires_at);
 
--- ntfy.sh notification channel (github issue #93), Gotify (#169). The channel
+-- ntfy.sh notification channel (github issue #93), Gotify (#169), WhatsApp through Evolution API. The channel
 -- type is a CHECK constraint rather than a lookup table, so widening it means
 -- replacing it -- here, in this one statement. A second, later replacement would
 -- have this one re-add the narrower list first and fail on existing rows.
 ALTER TABLE alert_channels DROP CONSTRAINT IF EXISTS alert_channels_type_check;
 ALTER TABLE alert_channels ADD CONSTRAINT alert_channels_type_check
-  CHECK (type IN ('email','slack','discord','telegram','ntfy','gotify'));
+  CHECK (type IN ('email','slack','discord','telegram','ntfy','gotify','evolution'));
+
+-- Which channels each alert uses, chosen on the Alerting page. NULL is all of
+-- them, those added later included, which is how every rule worked before.
+ALTER TABLE alert_rules ADD COLUMN IF NOT EXISTS channel_ids INTEGER[];
+
+-- WhatsApp alerts waiting to be sent, and the record of those that were
+-- (services/whatsapp). No foreign keys: the record outlives the device.
+CREATE TABLE IF NOT EXISTS whatsapp_messages (
+  id              BIGSERIAL PRIMARY KEY,
+  event_type      VARCHAR(50)  NOT NULL,
+  device_name     TEXT,
+  recipient_name  VARCHAR(100) NOT NULL,
+  number          VARCHAR(60)  NOT NULL,
+  text            TEXT         NOT NULL,
+  status          VARCHAR(10)  NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','sent','failed')),
+  attempts        INTEGER      NOT NULL DEFAULT 0,
+  last_error      TEXT,
+  next_attempt_at TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+  created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+  sent_at         TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_messages_queue ON whatsapp_messages(next_attempt_at) WHERE status = 'queued';
 
 -- Change Guard ledger: committed_at used to be stamped for every terminal status,
 -- so an abandoned or failed guard read as though the change had been kept. It now
