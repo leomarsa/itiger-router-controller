@@ -3,6 +3,7 @@ import { openConfig, sealConfig } from '../../utils/alertChannelSecrets';
 import { readConfig, WhatsAppInputError, type WhatsAppConfig } from './config';
 import { EvolutionError, requireOpen, sendText } from './evolutionClient';
 import { renderAlert } from './messages';
+import { OFFLINE_EVENTS, offlineContacts, ORGANIZATION_KEY, type Organization } from '../../utils/organization';
 
 export interface WhatsAppChannel { id: number; enabled: boolean; config: WhatsAppConfig }
 
@@ -20,6 +21,12 @@ const SETUP_RETRY_SEC = 60;
 async function appTimeZone(): Promise<string> {
   const row = await queryOne<{ value: unknown }>(`SELECT value FROM app_settings WHERE key = 'app_timezone'`);
   return typeof row?.value === 'string' && row.value ? row.value : 'UTC';
+}
+
+/** The coordinator and the support technician from Settings → Organization. */
+export async function organizationContacts(): Promise<{ name: string; number: string }[]> {
+  const row = await queryOne<{ value: Organization }>(`SELECT value FROM app_settings WHERE key = $1`, [ORGANIZATION_KEY]);
+  return offlineContacts(row?.value ?? null);
 }
 
 const sleep = (ms: number) => new Promise((done) => { setTimeout(done, ms); });
@@ -74,12 +81,19 @@ export class WhatsAppService {
     await query(`UPDATE whatsapp_messages SET status = 'failed', last_error = 'O WhatsApp foi removido das configurações.' WHERE status = 'queued'`);
   }
 
-  /** Queue an alert for every recipient. False when there are none. Which alerts come here is chosen on the rule. */
+  /**
+   * Queue an alert for every recipient, and a device going offline or coming
+   * back for the organization's contacts too. False when there are none.
+   * Which alerts come here is chosen on the rule.
+   */
   async enqueue(
     rawConfig: Record<string, unknown>, eventType: string, message: string, ctx: { deviceName?: string; details?: string },
   ): Promise<boolean> {
     const config = readConfig(rawConfig);
-    const to = config.recipients.filter((r) => r.enabled);
+    const to: { name: string; number: string }[] = config.recipients.filter((r) => r.enabled);
+    if (OFFLINE_EVENTS.has(eventType)) {
+      to.push(...(await organizationContacts()).filter((c) => !to.some((r) => r.number === c.number)));
+    }
     if (to.length === 0) return false;
     const text = renderAlert(config.templates, { eventType, message, ...ctx, at: new Date(), timeZone: await appTimeZone() });
     await query(

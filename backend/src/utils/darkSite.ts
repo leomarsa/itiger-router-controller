@@ -33,6 +33,12 @@ export const DARK_SITE_FEATURES: DarkSiteFeature[] = [
     cost: 'No location maps; addresses are still stored as text. The address you type is sent to Nominatim when this is on.',
   },
   {
+    key: 'cep_lookup_enabled',
+    label: 'Consulta de CEP',
+    destination: 'viacep.com.br, brasilapi.com.br',
+    cost: 'Em Configurações, Organização, o endereço passa a ser digitado. Ligada, o CEP é enviado ao ViaCEP ou, se ele não responder, à BrasilAPI.',
+  },
+  {
     key: 'update_check_enabled',
     label: 'Platform update check',
     destination: 'raw.githubusercontent.com',

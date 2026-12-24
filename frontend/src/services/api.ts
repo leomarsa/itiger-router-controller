@@ -2344,12 +2344,32 @@ export const alertsApi = {
   getHistory: (limit = 50) => api.get<AlertHistoryEntry[]>('/alerts/history', { params: { limit } }),
 };
 
+// ─── Organization ────────────────────────────────────────────────────────────
+/** Who runs this install. Phones are digits with the country code; empty text is "not given". */
+export interface Organization {
+  legal_name: string; trade_name: string; country: string; tax_id: string; state_registration: string;
+  postal_code: string; street: string; number: string; complement: string; district: string; city: string; region: string;
+  phone: string; email: string; website: string;
+  coordinator_name: string; coordinator_whatsapp: string; support_name: string; support_whatsapp: string; offline_alerts: boolean;
+}
+export interface OrganizationData {
+  organization: Organization | null; cep_lookup: boolean;
+  /** Whether an offline device would reach the contacts now, or what is missing. */
+  offline_alerts_state: 'ready' | 'no_whatsapp' | 'rule_off';
+}
+export const organizationApi = {
+  get: () => api.get<OrganizationData>('/organization'),
+  save: (data: Organization) => api.put<{ organization: Organization }>('/organization', data),
+  cep: (cep: string) => api.get<Pick<Organization, 'street' | 'district' | 'city' | 'region'>>(`/organization/cep/${cep}`),
+};
+
 // ─── WhatsApp (Evolution API) ────────────────────────────────────────────────
 export interface WhatsAppRecipient { name: string; number: string; enabled: boolean }
 export interface WhatsAppEvent { type: string; label: string; emoji: string }
 export interface WhatsAppSettingsData {
   configured: boolean; enabled: boolean; server_url: string; instance: string; api_key: string;
   recipients: WhatsAppRecipient[]; templates: Record<string, string>;
+  organization_contacts: { name: string; number: string }[];
   events: WhatsAppEvent[]; default_template: string; variables: string[];
 }
 export interface WhatsAppStatus { state: 'open' | 'connecting' | 'close' | 'error'; number: string | null; profile: string | null; error: string | null }

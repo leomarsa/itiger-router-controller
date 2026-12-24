@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle, Check, FileText, History, Link2, Pencil, Plus, QrCode, RefreshCw, RotateCcw, Send, Trash2, Users, type LucideIcon,
@@ -233,6 +234,12 @@ function RecipientsSection({ data, isAdmin }: { data: WhatsAppSettingsData; isAd
           {test.variables?.number === r.number && test.error && <Failure error={test.error} />}
         </div>
       ))}
+      {data.organization_contacts.length > 0 && (
+        <p className="text-xs text-gray-500 dark:text-slate-400">
+          Quando um equipamento fica offline ou volta, também avisa {data.organization_contacts.map((c) => c.name).join(' e ')}.{' '}
+          <Link className="text-blue-600 dark:text-blue-400 underline" to="/settings?tab=organization">Mudar em Organização</Link>
+        </p>
+      )}
       {editing === 'new' && <RecipientForm others={list} onClose={() => setEditing(null)} />}
       {change.error && <Failure error={change.error} />}
     </Section>

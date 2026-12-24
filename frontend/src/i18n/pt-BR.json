@@ -1065,6 +1065,7 @@
  "Optional. A port turns red, and alerts under \"Optic light level\", when its receive light goes under the low limit or over the high one. Leave empty for off. Each port is always also judged against its own usual level. The right limits depend on the optics: for 100G optics around -8 and +2 dBm, but a 10G LR link runs fine near -12 dBm, so set them for the optics you run.": "Opcional. A porta fica vermelha, e alerta em \"Nível óptico\", quando a luz recebida passa do limite baixo ou alto. Vazio desliga. Cada porta também é sempre comparada com o seu nível normal. Os limites certos dependem do módulo: em 100G, cerca de -8 e +2 dBm, mas um enlace 10G LR funciona bem perto de -12 dBm.",
  "Optional. Left blank, the key the router presents the first time is pinned, and a different one later stops the connection until you trust it. Changing the address pins the key afresh.": "Opcional. Em branco, a chave apresentada na primeira vez é fixada, e uma diferente depois bloqueia a conexão até você aceitar. Mudar o endereço fixa de novo.",
  "Or use a private key below": "Ou use uma chave privada abaixo",
+ "Organization": "Organização",
  "Other": "Outro",
  "Outage history retention": "Histórico de quedas",
  "Outages": "Quedas",

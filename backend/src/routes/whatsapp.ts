@@ -3,7 +3,7 @@ import { query } from '../config/database';
 import { requireAuth, requireAdmin, requireSettingsRead, fleetOnly } from '../middleware/auth';
 import { isSealed } from '../utils/sealed';
 import { queryLimit } from '../utils/queryLimit';
-import { whatsAppService } from '../services/whatsapp/WhatsAppService';
+import { organizationContacts, whatsAppService } from '../services/whatsapp/WhatsAppService';
 import {
   normalizeNumber, parseRecipients, parseServerUrl, parseTemplates, readConfig, WhatsAppInputError, type WhatsAppConfig,
 } from '../services/whatsapp/config';
@@ -42,6 +42,7 @@ router.get('/', requireSettingsRead, handle(async (_req, res) => {
     enabled: channel?.enabled ?? true,
     ...config,
     api_key: config.api_key ? MASK : '',
+    organization_contacts: await organizationContacts(),
     events: EVENTS,
     default_template: DEFAULT_TEMPLATE,
     variables: VARIABLES,

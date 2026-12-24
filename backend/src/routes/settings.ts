@@ -9,6 +9,7 @@ import { netflowCollector } from '../services/netflow/NetflowCollector';
 import { validatePassword } from '../utils/passwordPolicy';
 import { OIDC_SETTINGS_KEY } from '../services/oidc/oidcConfig';
 import { AI_SETTINGS_KEY } from '../services/mcp/settings';
+import { ORGANIZATION_KEY } from '../utils/organization';
 import { isTimeFormat } from '../utils/timeFormat';
 import { BACKUP_CONCURRENCY_KEY, MAX_BACKUP_CONCURRENCY, isBackupConcurrency } from '../utils/fleetBackup';
 import { FIREWALL_LOG_COLORS_KEY, FIREWALL_LOG_SERVICES_KEY, colorsError, servicesError } from '../utils/firewallLogSettings';
@@ -21,7 +22,8 @@ router.use(requireAuth);
 // client secret and must only be read/written through /api/auth/oidc/config.
 // The AI Connections settings hold an encrypted OAuth client secret the same way
 // (GHSA-qm4w-hmcg-7rq9); they have their own admin-only endpoints too.
-const PROTECTED_SETTING_KEYS = new Set<string>([OIDC_SETTINGS_KEY, AI_SETTINGS_KEY]);
+// The organization's record is checked field by field in /api/organization.
+const PROTECTED_SETTING_KEYS = new Set<string>([OIDC_SETTINGS_KEY, AI_SETTINGS_KEY, ORGANIZATION_KEY]);
 
 // What a viewer or a site-limited account's pages need from the settings,
 // and nothing else: those accounts see only their own account in Settings,

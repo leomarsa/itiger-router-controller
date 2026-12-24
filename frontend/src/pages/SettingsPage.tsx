@@ -3,7 +3,7 @@ import NumberSetting from '../components/settings/NumberSetting';
 import { useState, useRef, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { MessageCircle,
+import { Building2, MessageCircle,
   Settings, Users, Key, Plus, Trash2, CheckCircle, AlertCircle, Pencil, X,
   ShieldCheck, ShieldAlert, RefreshCw, Upload, Lock, Bell, Send, ClipboardList, Zap, LogIn,
   Activity, Moon, Globe, HardDrive, Bot, Flame, Waypoints } from 'lucide-react';
@@ -32,6 +32,7 @@ import FleetSshKeysCard from '../components/settings/FleetSshKeysCard';
 import AutomationSettings from '../components/settings/AutomationSettings';
 import RuleChannels from '../components/settings/RuleChannels';
 import WhatsAppSettings from '../components/settings/WhatsAppSettings';
+import OrganizationSettings from '../components/settings/OrganizationSettings';
 import EncryptionKeyCard from '../components/settings/EncryptionKeyCard';
 import OidcSettings from '../components/settings/OidcSettings';
 import AiConnectionsSettings from '../components/settings/AiConnectionsSettings';
@@ -66,7 +67,7 @@ interface EditUserState {
 }
 
 const SETTINGS_TABS = ['general', 'users', 'sso', 'ai', 'security', 'certificate', 'alerting', 'audit', 'tags',
-  'maintenance', 'automation', 'poller', 'darksite', 'sshkeys', 'platformbackup', 'firewalllogs', 'dns', 'whatsapp'] as const;
+  'maintenance', 'automation', 'poller', 'darksite', 'sshkeys', 'platformbackup', 'firewalllogs', 'dns', 'whatsapp', 'organization'] as const;
 type SettingsTab = typeof SETTINGS_TABS[number];
 
 export default function SettingsPage() {
@@ -108,6 +109,10 @@ export default function SettingsPage() {
     setActiveTabState(tab);
     setSearchParams(tab === 'general' ? {} : { tab }, { replace: true });
   };
+  // A link to another tab, such as the one that asks for the organization, followed from this page.
+  useEffect(() => {
+    if (askedTab && SETTINGS_TABS.includes(askedTab)) setActiveTabState(askedTab);
+  }, [askedTab]);
   const [auditSearch, setAuditSearch] = useState('');
   const [auditPage, setAuditPage] = useState(1);
   const [newTagName, setNewTagName] = useState('');
@@ -491,6 +496,7 @@ export default function SettingsPage() {
       label: 'Platform',
       tabs: [
         { key: 'general' as const, label: 'General', icon: Settings },
+        { key: 'organization' as const, label: 'Organization', icon: Building2 },
         { key: 'users' as const, label: 'Users & Roles', icon: Users },
         { key: 'sso' as const, label: 'SSO / OIDC', icon: LogIn },
         { key: 'ai' as const, label: 'AI Connections', icon: Bot },
@@ -2431,6 +2437,7 @@ export default function SettingsPage() {
           </div>
         </div>
       )}
+      {activeTab === 'organization' && <OrganizationSettings isAdmin={isAdmin} />}
       {activeTab === 'whatsapp' && <WhatsAppSettings isAdmin={isAdmin} onOpenAlerting={() => setActiveTab('alerting')} />}
       {/* ── Automation (API tokens, webhooks, scheduled reports) ── */}
       {activeTab === 'automation' && (

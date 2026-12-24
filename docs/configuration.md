@@ -580,6 +580,7 @@ turned off individually. All are **on** by default.
 | Feature | Destination | When off |
 |---|---|---|
 | Maps and address lookup | `*.tile.openstreetmap.org`, `nominatim.openstreetmap.org` | No location maps; addresses are kept as text |
+| Consulta de CEP | `viacep.com.br`, `brasilapi.com.br` | The address under **Settings → Organization** is typed by hand |
 | Platform update check | `raw.githubusercontent.com` | The dashboard does not report newer releases |
 | Daily RouterOS update check | MikroTik's update servers, contacted **by each device** | Devices are not asked daily; the on-demand button still works |
 | RouterOS changelogs | `download.mikrotik.com` | Release notes are not shown |

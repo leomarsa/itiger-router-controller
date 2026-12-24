@@ -2316,6 +2316,7 @@ const DEFAULT_SETTINGS = [
   { key: 'maps_enabled', value: true },
   // Dark Site Mode: every other feature that reaches the internet. All on by
   // default; an isolated site turns off what it needs to (#159).
+  { key: 'cep_lookup_enabled', value: true },
   { key: 'update_check_enabled', value: true },
   { key: 'device_update_check_enabled', value: true },
   { key: 'firmware_changelog_enabled', value: true },

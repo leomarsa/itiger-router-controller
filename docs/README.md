@@ -21,6 +21,7 @@ whether to try it, the [project README](https://github.com/2GT-Media-Group-LLC/m
 | [Change Guard and Config Health](change-guard.md) | How the safety system works, its settings, and what to expect when it fires |
 | [Security page](security.md) | Firewall posture, certificates, and known vulnerabilities (CVEs) in the fleet's RouterOS versions |
 | [Alerting](alerting.md) | Alert rules, delivery channels, webhooks, scheduled reports, maintenance windows |
+| [Organização](organization.md) | Os dados da empresa, a consulta de CEP e quem é avisado quando um equipamento fica offline |
 | [Single sign-on (OIDC)](sso-oidc.md) | Identity provider setup, group-to-role mapping, break-glass behaviour |
 | [CAPsMAN](capsman.md) | How centrally provisioned access points are modelled, and current limits |
 | [User Manager](user-manager.md) | RouterOS's RADIUS server: sessions, users, groups and their attributes, and clearing a stuck session |

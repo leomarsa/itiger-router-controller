@@ -96,6 +96,22 @@ suite('WhatsApp queue', () => {
     expect(await rows()).toHaveLength(4);
   });
 
+  it('tells the organization’s contacts when a device goes offline, each number once, and nothing else', async () => {
+    await db.query(`INSERT INTO app_settings (key, value) VALUES ('organization', $1)`, [JSON.stringify({
+      offline_alerts: true, coordinator_name: 'Ana', coordinator_whatsapp: '5565999991234', support_name: 'Davi', support_whatsapp: '5565966664321',
+    })]);
+    try {
+      await service.enqueue({ ...config }, 'device_offline', 'x', {});
+      expect((await rows()).map((r) => r.number)).toEqual(['5565999991234', '5565988884321', '5565966664321']);
+      await db.query(`DELETE FROM whatsapp_messages`);
+      expect(await service.enqueue({ ...config, recipients: [] }, 'device_online', 'x', {})).toBe(true);
+      expect(await rows()).toHaveLength(2);
+      expect(await service.enqueue({ ...config, recipients: [] }, 'high_cpu', 'x', {})).toBe(false);
+    } finally {
+      await db.query(`DELETE FROM app_settings WHERE key = 'organization'`);
+    }
+  });
+
   it('keeps messages while the phone is disconnected, without using up tries', async () => {
     evo.state = 'close';
     await service.enqueue({ ...config, recipients: [config.recipients[0]] }, 'device_offline', 'x', {});

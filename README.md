@@ -49,6 +49,13 @@ Endereço, coordenadas, responsável, WhatsApp e e-mail do lugar onde cada equip
 
 <img src="docs/telas/local-e-contato.webp" width="100%" alt="Dados físicos do equipamento: endereço, contato no local e mapa" />
 
+### Organização
+
+Cadastro da empresa que usa o sistema, para qualquer país, com endereço pelo CEP no Brasil. O coordenador e o técnico
+de suporte são avisados no WhatsApp quando um equipamento fica offline. [Como funciona](docs/organization.md)
+
+<img src="docs/telas/organizacao.webp" width="100%" alt="Organização: endereço, contatos, coordenador e técnico de suporte" />
+
 ### E também
 
 - **Interface em português**, com as telas técnicas ainda em tradução.
