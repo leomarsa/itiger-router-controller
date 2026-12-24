@@ -86,6 +86,13 @@ export function pieces(code, id) {
         // `tab.label !== 'My Account'` compares with text that was translated too.
         if (/^[!=]==?$/.test(n.operator) && n.left.type === 'MemberExpression' && TEXT_KEYS.has(n.left.property.name)) shown(n.right);
         break;
+      case 'VariableDeclarator':
+        // Tables of names, such as `const EVENT_LABEL = { offline: 'Offline' }`.
+        if (n.id.type === 'Identifier' && /(LABEL|TITLE)S?$/.test(n.id.name)) {
+          const init = n.init?.type === 'TSAsExpression' ? n.init.expression : n.init;
+          if (init?.type === 'ObjectExpression') for (const p of init.properties) if (p.type === 'Property') shown(p.value);
+        }
+        break;
       case 'CallExpression': case 'NewExpression': {
         const c = n.callee.type === 'MemberExpression' ? n.callee.property : n.callee;
         if (c.type === 'Identifier' && TEXT_CALLS.test(c.name)) for (const a of n.arguments) shown(a);

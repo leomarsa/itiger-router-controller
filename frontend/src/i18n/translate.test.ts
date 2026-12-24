@@ -24,6 +24,10 @@ describe('translate', () => {
   it('leaves values that code compares or sends', () => {
     for (const c of ["if (s === 'online') go('online')", "api.post('/x', { status: 'online' })", "<b className=\"device\" />"]) expect(t(c)).toBe(c);
   });
+  it('translates tables of names', () => {
+    expect(t("const EVENT_LABEL = { a: 'online' } as const;")).toBe('const EVENT_LABEL = { a: "conectado" } as const;');
+    expect(t("const STATES = { a: 'online' };")).toBe("const STATES = { a: 'online' };");
+  });
   it('follows a label into a comparison with it', () => {
     expect(t("x.label === 'Overview'")).toBe('x.label === "Visão geral"');
   });
