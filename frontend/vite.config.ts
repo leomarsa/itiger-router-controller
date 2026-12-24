@@ -1,9 +1,13 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import translate from './plugins/translate.mjs';
+import ptBR from './src/i18n/pt-BR.json';
+import { BRAND } from './src/brand';
 
 export default defineConfig({
-  plugins: [react()],
+  // Tests check the English source. UI_LANG=en builds it untranslated.
+  plugins: [...(process.env.VITEST ? [] : [translate(process.env.UI_LANG === 'en' ? {} : ptBR, BRAND)]), react()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
