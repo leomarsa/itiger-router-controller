@@ -2,6 +2,7 @@ import ActionErrorNotice from '../common/ActionErrorNotice';
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
+import SourceNotice from './SourceNotice';
 import TopBar from './TopBar';
 import SecurityBanners from '../SecurityBanners';
 import { useAccessRefresh } from '../../hooks/useAccessRefresh';
@@ -29,6 +30,9 @@ export default function AppLayout() {
           <Outlet />
           <ActionErrorNotice />
         </main>
+        <footer className="flex-shrink-0 px-4 py-1.5 text-center text-ink-3" style={{ borderTop: '1px solid var(--line)' }}>
+          <SourceNotice short />
+        </footer>
       </div>
     </div>
   );

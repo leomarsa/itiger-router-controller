@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import clsx from 'clsx';
 import SiteSelector from './SiteSelector';
-import SourceNotice from './SourceNotice';
 import { APP_VERSION } from '../../version';
 import { devicesApi, mlagApi } from '../../services/api';
 
@@ -549,7 +548,6 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
             <><ChevronLeft className="w-[17px] h-[17px] flex-shrink-0" />Collapse</>
           )}
         </button>
-        <SourceNotice short className={clsx('px-[10px] pt-1 text-ink-4', isCollapsed && 'md:hidden')} />
       </div>
     </aside>
   );
