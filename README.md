@@ -5,7 +5,8 @@
 <p align="center">Acesse, monitore e proteja cada MikroTik em um só painel, no seu próprio servidor.<br />Em português, livre e gratuito.</p>
 
 <p align="center">
-  <a href="https://leomarsa.github.io/itiger-router-controller/">Página do projeto</a> ·
+  <a href="https://leomarsa.github.io/itiger-router-controller/">Página do projeto</a>
+  (<a href="https://leomarsa.github.io/itiger-router-controller/en/">English</a>, <a href="https://leomarsa.github.io/itiger-router-controller/fr/">Français</a>) ·
   <a href="#módulos-itiger">Módulos</a> ·
   <a href="#requisitos">Requisitos</a> ·
   <a href="#instalar">Instalar</a> ·
@@ -28,9 +29,9 @@ o endereço e o contato no local.
 ### Concentrador PPPoE
 
 Clientes PPPoE, L2TP e de outros serviços PPP autenticados no próprio MikroTik: quem está conectado, velocidade,
-consumo e histórico, com aviso de queda em massa. Só lê o roteador. [Como funciona](docs/network-services.md#ppp-concentrator)
+consumo e histórico, com aviso de queda em massa e a saúde do roteador. Só lê o roteador. [Como funciona](docs/network-services.md#ppp-concentrator)
 
-<img src="docs/telas/concentrador-pppoe.webp" width="100%" alt="Concentrador PPPoE: clientes conectados, tráfego e lista de clientes" />
+<img src="docs/telas/concentrador-pppoe.webp" width="100%" alt="Concentrador PPPoE: saúde do roteador, clientes conectados, tráfego e lista de clientes" />
 
 ### Acesso remoto atrás de CGNAT
 

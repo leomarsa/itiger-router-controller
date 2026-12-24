@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iTiger Router Controller : gestion de réseaux MikroTik</title>
+<meta name="description" content="Accédez à tous vos MikroTik, surveillez-les et protégez-les depuis un seul panneau, sur votre serveur. Accès derrière un CGNAT, carte en direct, clients PPPoE et alertes WhatsApp. Libre et gratuit.">
+<link rel="canonical" href="https://leomarsa.github.io/itiger-router-controller/fr/">
+<link rel="alternate" hreflang="pt-BR" href="https://leomarsa.github.io/itiger-router-controller/">
+<link rel="alternate" hreflang="en" href="https://leomarsa.github.io/itiger-router-controller/en/">
+<link rel="alternate" hreflang="fr" href="https://leomarsa.github.io/itiger-router-controller/fr/">
+<link rel="alternate" hreflang="x-default" href="https://leomarsa.github.io/itiger-router-controller/">
+<link rel="icon" href="../pagina/logo.svg" type="image/svg+xml">
+<link rel="preload" href="../pagina/geist.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="iTiger Router Controller">
+<meta property="og:description" content="Tous vos MikroTik dans un seul panneau, sur votre serveur. Libre et gratuit.">
+<meta property="og:url" content="https://leomarsa.github.io/itiger-router-controller/fr/">
+<meta property="og:image" content="https://leomarsa.github.io/itiger-router-controller/pagina/og-fr.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f97316">
+<link rel="stylesheet" href="../pagina/estilo.css">
+</head>
+<body>
+
+<header class="hero">
+ <div class="wrap">
+  <nav aria-label="Principale">
+   <a class="brand" href="#"><img src="../pagina/logo.svg" alt="" width="38" height="38">iTiger</a>
+   <a href="#modules">Modules</a>
+   <a href="#fonctionnement">Fonctionnement</a>
+   <a href="#installer">Installer</a>
+   <a href="#contact">Contact</a>
+   <a class="keep" href="https://github.com/leomarsa/itiger-router-controller">GitHub</a>
+   <ul class="langs" aria-label="Langue">
+    <li><a href="../" hreflang="pt-BR" lang="pt-BR" aria-label="Português"><img src="../pagina/bandeira-br.svg" alt="" width="22" height="16">PT</a></li>
+    <li><a href="../en/" hreflang="en" lang="en" aria-label="English"><img src="../pagina/bandeira-us.svg" alt="" width="22" height="16">EN</a></li>
+    <li><a href="../fr/" hreflang="fr" lang="fr" aria-label="Français" aria-current="page"><img src="../pagina/bandeira-fr.svg" alt="" width="22" height="16">FR</a></li>
+   </ul>
+  </nav>
+  <div class="head">
+   <h1>Tous vos MikroTik dans un seul panneau</h1>
+   <p>Entrez dans n’importe quel routeur, même derrière un CGNAT, et sachez aussitôt quand un équipement tombe. Tout tourne sur votre propre serveur. Le panneau est pour l’instant en portugais.</p>
+   <div class="acts">
+    <a class="btn full" href="#installer">Installer gratuitement</a>
+    <a class="btn line" href="#modules">Voir les modules</a>
+   </div>
+  </div>
+  <div class="shot"><img src="../telas/painel-geo.webp" width="2160" height="1350" alt="Panneau GEO, en portugais : carte de huit équipements et fiche d’un point d’accès hors ligne depuis 47 minutes"></div>
+ </div>
+</header>
+
+<main>
+<div class="wrap">
+  <dl class="facts">
+   <div><dt>Libre et gratuit</dt><dd>Code ouvert, licence AGPLv3</dd></div>
+   <div><dt>Sur votre serveur</dt><dd>Les données du réseau restent chez vous</dd></div>
+   <div><dt>RouterOS 6 et 7</dt><dd>Routeurs, switches et points d’accès</dd></div>
+   <div><dt>Une commande</dt><dd>Pour installer et mettre à jour</dd></div>
+  </dl>
+</div>
+
+<section class="band wrap" id="modules">
+ <div class="title">
+  <h2>Conçu pour ceux qui font tourner les réseaux</h2>
+  <p class="soft">Les modules ci-dessous ont été développés par Leomar Soares à partir du projet ouvert mikrotik-manager.</p>
+ </div>
+
+ <article class="mod">
+  <div>
+   <h3>Accès à distance sans IP publique</h3>
+   <p>Le routeur ouvre un tunnel chiffré vers votre serveur. Vous ouvrez un port pour votre seule IP, avec une heure de fermeture.</p>
+   <ul><li>Winbox, WebFig et SSH</li><li>Caméras, DVR et autres équipements du réseau local</li><li>Les routeurs ne se voient pas entre eux par le tunnel</li></ul>
+  </div>
+  <div class="shot"><img loading="lazy" src="../pagina/acesso.webp" width="1768" height="866" alt="Accès à distance : deux accès ouverts à durée limitée et la liste des routeurs connectés par le tunnel"></div>
+ </article>
+
+ <article class="mod flip">
+  <div>
+   <h3>Concentrateur PPPoE</h3>
+   <p>Suivez les clients PPPoE et L2TP authentifiés sur le MikroTik lui-même : qui est connecté, le débit et la consommation de chacun.</p>
+   <ul><li>Alerte quand beaucoup de clients tombent en même temps</li><li>Historique des connexions par client</li><li>CPU, mémoire et température du routeur</li><li>Lit seulement le routeur, sans rien y modifier</li></ul>
+  </div>
+  <div class="shot"><img loading="lazy" src="../pagina/pppoe.webp" width="1708" height="1212" alt="Concentrateur PPPoE : état du routeur, 206 clients connectés, graphiques des clients et du trafic et liste des clients"></div>
+ </article>
+
+ <article class="mod">
+  <div>
+   <h3>Alertes sur WhatsApp</h3>
+   <p>L’alerte arrive à la bonne personne ou au bon groupe par votre propre Evolution API. Vous choisissez les canaux de chaque alerte.</p>
+   <ul><li>Équipement hors ligne et de retour</li><li>CPU et mémoire élevées</li><li>Textes modifiables, historique et renvoi automatique</li></ul>
+  </div>
+  <div class="shot"><img loading="lazy" src="../pagina/whatsapp.webp" width="1426" height="968" alt="WhatsApp : connexion à l’Evolution API et destinataires des alertes"></div>
+ </article>
+
+ <div class="trio">
+  <article><div class="shot"><img loading="lazy" src="../telas/local-e-contato.webp" width="1768" height="676" alt="Données physiques d’un équipement, avec adresse, coordonnées et contact"></div>
+   <h3>Lieu et contact</h3><p>Adresse, coordonnées GPS et personne à contacter là où chaque équipement est installé.</p></article>
+  <article><div class="shot"><img loading="lazy" src="../pagina/organizacao.webp" width="1372" height="412" alt="Organisation : coordinateur et technicien de support avec leurs numéros WhatsApp"></div>
+   <h3>Organisation</h3><p>La fiche de votre entreprise. Le coordinateur et le technicien sont prévenus quand quelque chose tombe.</p></article>
+  <article><div class="shot"><img loading="lazy" src="../pagina/versoes.webp" width="1384" height="480" alt="Versions et nouveautés : version installée et changements de chacune"></div>
+   <h3>Versions et nouveautés</h3><p>Le panneau signale les nouvelles versions et montre ce qui change avant la mise à jour.</p></article>
+ </div>
+</section>
+
+<section class="path band" id="fonctionnement">
+ <div class="wrap">
+  <div class="title"><h2>C’est le routeur qui vous appelle, pas l’inverse</h2>
+  <p class="soft">Comme la connexion part du routeur, elle traverse le CGNAT de l’opérateur. Seul le serveur a besoin d’une IP publique ou d’un domaine.</p></div>
+  <svg class="wide" viewBox="0 0 1120 250" role="img" aria-label="Le routeur du client, derrière un CGNAT, ouvre un tunnel WireGuard vers votre serveur iTiger. Vous accédez au serveur par le navigateur ou par Winbox.">
+   <g fill="none" stroke="#1c1917" stroke-width="2"><path d="M252 118H434" stroke="#f97316" stroke-width="12"/><path d="M686 118H868" stroke-dasharray="3 7" stroke-linecap="round" stroke-width="3"/></g>
+   <path d="M420 100l26 18-26 18z" fill="#f97316"/><path d="M706 107l-20 11 20 11z" fill="#1c1917"/>
+   <rect x="1" y="40" width="250" height="156" rx="16" fill="#fff" stroke="#1c1917" stroke-width="2"/>
+   <rect x="446" y="20" width="240" height="196" rx="16" fill="#1c1917"/>
+   <rect x="869" y="40" width="250" height="156" rx="16" fill="#fff" stroke="#1c1917" stroke-width="2"/>
+   <g fill="none" stroke="#1c1917" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="90" y="86" width="72" height="28" rx="6"/><path d="M104 100h.1M116 100h.1M144 86V70M132 66a17 17 0 0 1 24 0M124 58a28 28 0 0 1 40 0"/><rect x="960" y="60" width="68" height="44" rx="5"/><path d="M948 114h92"/></g>
+   <image href="../pagina/logo.svg" x="534" y="48" width="64" height="64"/>
+   <g text-anchor="middle" font-family="Geist,system-ui,sans-serif" font-size="19" font-weight="620"><text x="126" y="148" fill="#1c1917">Routeur du client</text><text x="566" y="150" fill="#fff">Votre serveur iTiger</text><text x="994" y="148" fill="#1c1917">Vous</text></g>
+   <g text-anchor="middle" font-family="Geist,system-ui,sans-serif" font-size="16" fill="#57534e"><text x="126" y="174">derrière un CGNAT</text><text x="566" y="176" fill="#c9c4bd">IP publique ou domaine</text><text x="994" y="174">navigateur ou Winbox</text><text x="342" y="92">tunnel WireGuard</text><text x="777" y="92">accès temporaire</text></g>
+  </svg>
+  <svg class="tall" viewBox="0 0 320 560" role="img" aria-label="Le routeur du client, derrière un CGNAT, ouvre un tunnel WireGuard vers votre serveur iTiger. Vous accédez au serveur par le navigateur ou par Winbox.">
+   <path d="M160 102V196" stroke="#f97316" stroke-width="12"/><path d="M142 186l18 26 18-26z" fill="#f97316"/><path d="M160 366V456" stroke="#1c1917" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/><path d="M149 382l11-20 11 20z" fill="#1c1917"/>
+   <rect x="21" y="2" width="278" height="100" rx="16" fill="#fff" stroke="#1c1917" stroke-width="2"/><rect x="21" y="212" width="278" height="150" rx="16" fill="#1c1917"/><rect x="21" y="458" width="278" height="100" rx="16" fill="#fff" stroke="#1c1917" stroke-width="2"/>
+   <image href="../pagina/logo.svg" x="134" y="228" width="52" height="52"/>
+   <g text-anchor="middle" font-family="Geist,system-ui,sans-serif" font-size="19" font-weight="620" fill="#1c1917"><text x="160" y="48">Routeur du client</text><text x="160" y="312" fill="#fff">Votre serveur iTiger</text><text x="160" y="504">Vous</text></g>
+   <g font-family="Geist,system-ui,sans-serif" font-size="16" fill="#57534e"><g text-anchor="middle"><text x="160" y="74">derrière un CGNAT</text><text x="160" y="338" fill="#c9c4bd">IP publique ou domaine</text><text x="160" y="530">navigateur ou Winbox</text></g><text x="184" y="150">tunnel WireGuard</text><text x="184" y="416">accès temporaire</text></g>
+  </svg>
+  <ol class="steps">
+   <li><h3>Installez le panneau</h3><p>Une commande sur un serveur Debian ou Ubuntu. Le système démarre prêt à l’emploi.</p></li>
+   <li><h3>Collez le script dans le routeur</h3><p>Le panneau génère le script. Le routeur se connecte et apparaît dans la liste en quelques secondes.</p></li>
+   <li><h3>Suivez tout où que vous soyez</h3><p>Consultez la carte, recevez les alertes et entrez dans l’équipement sans vous déplacer.</p></li>
+  </ol>
+ </div>
+</section>
+
+<section class="band wrap base">
+ <div class="title"><h2>Et l’essentiel d’un contrôleur</h2>
+  <p class="soft">Des fonctions issues de <a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">mikrotik-manager</a>, la base ouverte de ce projet.</p></div>
+ <ul>
+  <li><b>Sauvegardes avec historique</b>Planifiées, avec comparaison entre les versions de la configuration.</li>
+  <li><b>Des changements réversibles</b>Si le routeur perd le contact après un changement risqué, il revient seul en arrière.</li>
+  <li><b>Mises à jour par étapes</b>RouterOS par groupes, avec arrêt en cas d’échec.</li>
+  <li><b>Versions vulnérables</b>Indique quels équipements ont des failles connues de RouterOS.</li>
+  <li><b>Topologie et trafic</b>Carte des liaisons et usage du réseau par client.</li>
+  <li><b>Commandes et modèles</b>La même configuration sur plusieurs routeurs à la fois.</li>
+ </ul>
+</section>
+
+<section class="get band" id="installer">
+ <div class="wrap">
+  <div class="title"><h2>Installez en une commande</h2><p class="soft">Lancez-la sur votre serveur. La même commande met à jour le système et conserve les données.</p></div>
+  <div class="cmd"><code id="cmd" tabindex="0">curl -fsSL https://raw.githubusercontent.com/leomarsa/itiger-router-controller/main/install.sh | sudo bash</code><button type="button" id="copy" aria-live="polite" data-done="Copié" data-manual="Ctrl+C">Copier</button></div>
+  <p class="note soft">Ensuite, ouvrez <span style="color:#fff">https://IP-du-serveur</span>, connectez-vous avec admin / admin et changez aussitôt le mot de passe. <a href="https://github.com/leomarsa/itiger-router-controller#instalar">Plus de détails sur GitHub, en portugais</a></p>
+  <dl class="req">
+   <div><dt>Système</dt><dd>Debian ou Ubuntu</dd><dd>64 bits. Nous conseillons Ubuntu Server 24.04.</dd></div>
+   <div><dt>Processeur</dt><dd>Intel ou AMD</dd><dd>64 bits. Nous conseillons 2 cœurs ou plus.</dd></div>
+   <div><dt>Mémoire</dt><dd>2 Go minimum</dd><dd>Nous conseillons 4 Go.</dd></div>
+   <div><dt>Disque</dt><dd>10 Go libres</dd><dd>Nous conseillons un SSD avec 20 Go libres ou plus.</dd></div>
+  </dl>
+ </div>
+</section>
+
+<section class="band wrap">
+ <div class="title"><h2>Installez-le vous-même ou recevez-le prêt</h2></div>
+ <div class="offer">
+  <div><h3>Par vous-même</h3><p>Le système complet, sans frais de licence ni limite d’équipements. Le code est ouvert : utilisez-le, étudiez-le, adaptez-le.</p><a class="btn line" href="https://github.com/leomarsa/itiger-router-controller">Voir sur GitHub</a></div>
+  <div><h3>Appareil prêt à l’emploi</h3><p>Un appareil avec iTiger déjà installé, à acheter ou à louer. Renseignez-vous sur la disponibilité dans votre pays, le support et la personnalisation.</p><a class="btn full" href="https://wa.me/5565996760062?text=Bonjour%20Leomar%20!%20J%E2%80%99ai%20vu%20la%20page%20iTiger%20Router%20Controller%20et%20je%20voudrais%20en%20savoir%20plus.">Écrire sur WhatsApp</a></div>
+ </div>
+</section>
+
+<section class="wrap"><div class="faq band">
+ <h2>Questions fréquentes</h2>
+ <div>
+  <details open><summary>Le client a-t-il besoin d’une IP publique ?</summary><p>Non. Le routeur du client se connecte à votre serveur par le tunnel, même derrière un CGNAT. C’est le serveur qui a besoin d’une IP publique ou d’un domaine, avec les ports UDP 51820 et TCP 20000 à 20049 ouverts. Le tunnel exige RouterOS 7.</p></details>
+  <details><summary>Que modifie le script sur le routeur ?</summary><p>Il crée l’interface du tunnel, un utilisateur qui n’entre que par elle et une règle de pare-feu qui n’accepte que votre serveur. Si les services api et ssh sont restreints ou désactivés, ils acceptent aussi le serveur. L’explication complète est dans la <a href="https://github.com/leomarsa/itiger-router-controller/blob/main/docs/cgnat.md">documentation</a>.</p></details>
+  <details><summary>Est-ce vraiment gratuit ?</summary><p>Oui. La licence est l’AGPLv3, sans abonnement. Qui distribue un appareil avec le système, ou le propose par le réseau, doit aussi fournir le code source de la version utilisée.</p></details>
+  <details><summary>Que faut-il pour les alertes WhatsApp ?</summary><p>Un serveur Evolution API avec une instance reliée à votre numéro. Les alertes peuvent aussi arriver par e-mail, Telegram et d’autres canaux.</p></details>
+  <details><summary>Fonctionne-t-il sur un réseau sans internet ?</summary><p>Le panneau oui, une fois installé. Le fond de carte, la recherche d’adresse, l’avis de nouvelle version et les alertes envoyées par internet en dépendent.</p></details>
+  <details><summary>Dans quelle langue est le panneau ?</summary><p>Portugais du Brésil. Certains écrans techniques, comme le pare-feu, les VLAN et les radios, sont encore en anglais. Le panneau n’existe pas encore dans d’autres langues ; seule cette page est traduite.</p></details>
+ </div>
+</div></section>
+</main>
+
+<footer id="contact">
+ <div class="wrap">
+  <div class="who">
+   <div><h2>Parlez au développeur</h2><p>Leomar Soares, LSA Tecnologia &amp; Telecom<br>Cuiabá, Brésil</p></div>
+   <div class="acts" style="margin:0"><a class="btn full" href="https://wa.me/5565996760062?text=Bonjour%20Leomar%20!%20J%E2%80%99ai%20vu%20la%20page%20iTiger%20Router%20Controller%20et%20je%20voudrais%20en%20savoir%20plus.">WhatsApp</a><a class="btn line" href="mailto:leomarsa@gmail.com?subject=iTiger%20Router%20Controller">E-mail</a><a class="btn line" href="https://github.com/leomarsa">GitHub</a></div>
+  </div>
+  <div class="legal">
+   <p>Version modifiée de <a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">mikrotik-manager</a>, de 2GT Media Group LLC. Licence <a href="https://github.com/leomarsa/itiger-router-controller/blob/main/LICENSE">AGPLv3</a>, sans garantie. Écrans avec des données d’exemple. Cartes © contributeurs d’<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
+   <p>Sans lien avec MikroTik. MikroTik et RouterOS sont des marques de SIA Mikrotīkls.</p>
+  </div>
+ </div>
+</footer>
+
+<script src="../pagina/copiar.js"></script>
+</body>
+</html>

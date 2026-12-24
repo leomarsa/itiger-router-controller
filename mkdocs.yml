@@ -9,9 +9,11 @@ repo_name: 2GT-Media-Group-LLC/mikrotik-manager
 edit_uri: edit/main/docs/
 
 docs_dir: docs
-# The project's landing page, served as is by GitHub Pages from docs/.
+# The project's landing page (pt, en, fr), served as is by GitHub Pages from docs/.
 exclude_docs: |
   /index.html
+  /en/
+  /fr/
   /pagina/
 
 theme:
