@@ -2591,7 +2591,7 @@ router.put('/:id/services/:serviceId', requireWrite, async (req, res) => {
       if (target && target['name'] === mgmtService) {
         return res.status(409).json({
           lockout: true,
-          reason: `'${mgmtService}' is the service MikroTik Manager uses to reach this device. `
+          reason: `'${mgmtService}' is the service iTiger Router Controller uses to reach this device. `
             + `Disabling it would make the device unmanageable from here.`,
         });
       }
@@ -2639,14 +2639,14 @@ async function setServiceAllowedFrom(req: Request<{ id: string; serviceId: strin
       if (!peer) {
         return res.status(409).json({
           lockout: true,
-          reason: `'${mgmtService}' is the service MikroTik Manager uses to reach this device, and the manager ` +
+          reason: `'${mgmtService}' is the service iTiger Router Controller uses to reach this device, and the manager ` +
             `couldn't tell which address the device sees it connecting from, so it can't check this list keeps it in.`,
         });
       }
       if (!addressAllowed(peer, parsed.list)) {
         return res.status(409).json({
           lockout: true,
-          reason: `The device sees MikroTik Manager connecting from ${peer}, which this list leaves out. ` +
+          reason: `The device sees iTiger Router Controller connecting from ${peer}, which this list leaves out. ` +
             `'${mgmtService}' is the service the manager uses, so saving it would cut the manager off. Add ${peer} or its subnet.`,
         });
       }
@@ -2904,7 +2904,7 @@ export async function securityPosture(c: DeviceCollector, device: PostureDevice)
         // The platform is connected through cleartext API — advise, but do NOT
         // offer to disable it (that would cut MikroTik Manager off the device).
         checks.push({ id: 'mgmt-api-cleartext', severity: 'medium', fix: 'api-ssl',
-          title: 'MikroTik Manager connects over the plain API',
+          title: 'iTiger Router Controller connects over the plain API',
           detail: 'This device is managed over the unencrypted API (8728), which sends its login in the clear on every poll. ' +
             'Switch to API-SSL: the manager enables it on the device (with a self-signed certificate if it has none) ' +
             'and moves over only once it has logged in over it.' });

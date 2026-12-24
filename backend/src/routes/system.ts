@@ -32,7 +32,7 @@ function resolveCurrentVersion(): string {
 }
 
 const CURRENT_VERSION = resolveCurrentVersion();
-const RAW_URL = `https://raw.githubusercontent.com/2GT-Media-Group-LLC/mikrotik-manager/${releaseBranch(CURRENT_VERSION)}/frontend/package.json`;
+const RAW_URL = `https://raw.githubusercontent.com/leomarsa/itiger-router-controller/${releaseBranch(CURRENT_VERSION)}/frontend/package.json`;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 // "0.77.1-beta", "1.0.0-rc.1", "v1.0.0 RC 1", "1.0.0": a release candidate

@@ -398,7 +398,7 @@ function RestoreDialog({ source, appVersion, onClose, onStarted }: { source: Res
   const src = { backup_id: source.backup_id, upload_id: source.upload_id };
   const check = useMutation({
     mutationFn: () => platformBackupApi.check(src, pass),
-    onSuccess: (r) => { setErr(''); setChecked(true); if (!r.data.restorable) setErr(`This backup is from MikroTik Manager ${r.data.header.app_version}, newer than this one (${appVersion}). Update first.`); },
+    onSuccess: (r) => { setErr(''); setChecked(true); if (!r.data.restorable) setErr(`This backup is from iTiger Router Controller ${r.data.header.app_version}, newer than this one (${appVersion}). Update first.`); },
     onError: (e) => { setChecked(false); setErr(errText(e)); },
   });
   const go = useMutation({ mutationFn: () => platformBackupApi.restore(src, pass, mode), onSuccess: onStarted, onError: (e) => setErr(errText(e)) });
@@ -494,7 +494,7 @@ function RestoreProgress({ initial }: { initial: PlatformRestoreState }) {
           {back ? 'Restored' : state.phase === 'failed' ? 'The restore failed' : 'Restoring'}
         </h3>
         <p className="text-sm text-gray-600 dark:text-slate-300">
-          {back ? 'MikroTik Manager is back with the restored data. Sign in again to continue.' : state.phase === 'failed' ? (state.error ? `Nothing was changed. ${state.error}` : state.message) : state.message || 'Working…'}
+          {back ? 'iTiger Router Controller is back with the restored data. Sign in again to continue.' : state.phase === 'failed' ? (state.error ? `Nothing was changed. ${state.error}` : state.message) : state.message || 'Working…'}
         </p>
         {back && <button className="btn-primary" onClick={() => { logout(); window.location.href = '/login'; }}>Sign in</button>}
         {state.phase === 'failed' && <button className="btn-secondary" onClick={async () => { await platformBackupApi.clearRestore().catch(() => {}); window.location.reload(); }}>Close</button>}

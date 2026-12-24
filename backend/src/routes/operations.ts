@@ -875,7 +875,7 @@ router.post('/backup-all', requireWrite, async (req, res) => {
 // GET /api/operations/backup-all/:runId — how far a background run is, for whoever started it.
 router.get('/backup-all/:runId', async (req, res) => {
   const run = fleetBackupRun(req.params.runId, req.user?.userId);
-  if (!run) return res.status(404).json({ error: "This backup run isn't known any more. MikroTik Manager may have restarted; check the Backups page." });
+  if (!run) return res.status(404).json({ error: "This backup run isn't known any more. iTiger Router Controller may have restarted; check the Backups page." });
   return res.json(run);
 });
 

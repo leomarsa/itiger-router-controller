@@ -8,10 +8,11 @@ import {
   Settings, Network, ChevronLeft, ChevronRight, Layers, ChevronDown, SlidersHorizontal, X, Wifi,
   Server, Globe, Clock, Shield, FileText, Activity, BarChart3, Ticket, ArrowUpCircle, Radio,
   LayoutGrid, TerminalSquare, KeyRound, UserCheck,
-  Route, Cable, Link2, HardDriveDownload,
+  Route, Cable, Link2, HardDriveDownload, PlugZap,
 } from 'lucide-react';
 import clsx from 'clsx';
 import SiteSelector from './SiteSelector';
+import SourceNotice from './SourceNotice';
 import { APP_VERSION } from '../../version';
 import { devicesApi, mlagApi } from '../../services/api';
 
@@ -437,6 +438,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
           </>
         )}
 
+        <NavItem to="/remote-access" icon={PlugZap} label="Acesso remoto" isCollapsed={isCollapsed} onClick={handleNavClick} />
         <NavItem to="/clients" icon={Users} label="Clients" isCollapsed={isCollapsed} onClick={handleNavClick} />
 
         {/* Wireless group (only when wireless APs are managed) */}
@@ -547,6 +549,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
             <><ChevronLeft className="w-[17px] h-[17px] flex-shrink-0" />Collapse</>
           )}
         </button>
+        <SourceNotice short className={clsx('px-[10px] pt-1 text-ink-4', isCollapsed && 'md:hidden')} />
       </div>
     </aside>
   );

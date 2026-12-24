@@ -186,7 +186,7 @@ router.post('/totp/setup', requireAuth, credentialRecheck, async (req, res) => {
 
   const secret = new OTPAuth.Secret({ size: 20 });
   const totp = new OTPAuth.TOTP({
-    issuer: 'MikroTik Manager',
+    issuer: 'iTiger Router Controller',
     label: req.user!.username,
     secret,
     digits: 6,

@@ -1,6 +1,7 @@
+import SourceNotice from '../components/layout/SourceNotice';
 import { useState, FormEvent, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Network, Eye, EyeOff, AlertCircle, ShieldCheck, LogIn } from 'lucide-react';
+import { Eye, EyeOff, AlertCircle, ShieldCheck, LogIn } from 'lucide-react';
 import { authApi } from '../services/api';
 import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
@@ -125,11 +126,7 @@ export default function LoginPage() {
       <div className="w-full max-w-sm relative z-10">
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">
-          <div className={`w-14 h-14 bg-blue-600 rounded-2xl flex items-center justify-center mb-4 ${
-            isDark ? 'shadow-lg shadow-blue-900/50' : 'shadow-lg shadow-blue-400/40'
-          }`}>
-            <Network className="w-7 h-7 text-white" />
-          </div>
+          <img src="/logo-light.svg" alt="" className="w-16 h-16 mb-4" />
           <h1 className={`text-2xl font-bold drop-shadow-lg ${isDark ? 'text-white' : 'text-slate-800'}`}>
             Mikrotik Manager
           </h1>
@@ -315,6 +312,7 @@ export default function LoginPage() {
             Default credentials: admin / admin (you&apos;ll set a new password after signing in)
           </p>
         )}
+        <SourceNotice className={`text-center mt-6 ${isDark ? 'text-slate-500' : 'text-slate-600'}`} />
       </div>
     </div>
   );

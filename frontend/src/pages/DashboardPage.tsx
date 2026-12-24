@@ -1,3 +1,4 @@
+import { SOURCE_URL } from '../brand';
 import { useDateTimeFormat } from '../hooks/useDateTimeFormat';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -1001,7 +1002,7 @@ function OperationsView({
             </div>
           </div>
           <a
-            href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager/releases"
+            href={`${SOURCE_URL}/releases`}
             target="_blank"
             rel="noreferrer"
             className="text-[12px] font-medium flex-shrink-0 hover:underline"

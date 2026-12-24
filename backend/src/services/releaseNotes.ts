@@ -18,7 +18,7 @@ const NVD_CVE_URL = (id: string) => `https://services.nvd.nist.gov/rest/json/cve
 const MAX_NOTE_FETCHES = 100;
 /** Per refresh: NVD allows 5 requests in 30 seconds without an API key. */
 const MAX_DETAIL_LOOKUPS = 4;
-const USER_AGENT = 'mikrotik-manager (+https://github.com/2GT-Media-Group-LLC/mikrotik-manager)';
+const USER_AGENT = 'itiger-router-controller';
 
 /** The stable form of a version as devices report it: "6.49.22 (long-term)" -> "6.49.22". */
 const plain = (v: string | null | undefined) => (v ?? '').trim().replace(/\s*\(.*\)\s*$/, '');

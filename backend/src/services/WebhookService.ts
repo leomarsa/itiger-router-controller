@@ -125,7 +125,7 @@ export class WebhookService {
     const body = JSON.stringify({
       event: 'test',
       timestamp: new Date().toISOString(),
-      data: { message: 'MikroTik Manager webhook test — configuration looks good.' },
+      data: { message: 'iTiger Router Controller webhook test — configuration looks good.' },
     });
     const status = await this.deliver(rows[0], body);
     return { status };

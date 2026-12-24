@@ -261,7 +261,7 @@ export async function startRestore(opts: {
     throw new Error('This backup holds configuration only, so it can only be restored as configuration.');
   }
   if (!versionNotNewer(header.app_version, APP_VERSION)) {
-    throw new Error(`This backup is from MikroTik Manager ${header.app_version}, newer than this one (${APP_VERSION}). Update first.`);
+    throw new Error(`This backup is from iTiger Router Controller ${header.app_version}, newer than this one (${APP_VERSION}). Update first.`);
   }
   restoreState = { phase: 'pre-backup', message: 'Backing up the current state first', startedAt: new Date().toISOString() };
   void (async () => {
@@ -274,7 +274,7 @@ export async function startRestore(opts: {
       restoreState = { ...restoreState, phase: 'restoring', message: 'Restoring' };
       const result = await restoreFromFile(opts.file, opts.passphrase, opts.mode, APP_VERSION,
         (m) => { restoreState = { ...restoreState, message: m }; });
-      restoreState = { ...restoreState, phase: 'restarting', message: 'Restored. MikroTik Manager is restarting.', result };
+      restoreState = { ...restoreState, phase: 'restarting', message: 'Restored. iTiger Router Controller is restarting.', result };
       console.log(`[platform-backup] restored (${opts.mode}): ${result.tables} tables, ${result.rows} rows, ${result.reencrypted} credentials re-encrypted; restarting`);
       if (opts.deleteAfter) await fs.promises.unlink(opts.file).catch(() => {});
       // A moment for the status to be read, then a clean start: the container's

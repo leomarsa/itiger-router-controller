@@ -146,7 +146,7 @@ export async function restoreFromFile(
 ): Promise<RestoreResult> {
   const { header } = await readHeader(path);
   if (!versionNotNewer(header.app_version, appVersion)) {
-    throw new Error(`This backup was made by MikroTik Manager ${header.app_version}, newer than this one (${appVersion}). Update first, then restore.`);
+    throw new Error(`This backup was made by iTiger Router Controller ${header.app_version}, newer than this one (${appVersion}). Update first, then restore.`);
   }
   if (mode === 'full' && header.contents !== 'config+database') {
     throw new Error('This backup holds the configuration only, so it can only be restored as configuration.');

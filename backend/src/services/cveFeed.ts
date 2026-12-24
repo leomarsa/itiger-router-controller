@@ -23,7 +23,7 @@ const FETCHED_KEY = 'cve_feed_fetched_at';
 const ERROR_KEY = 'cve_feed_last_error';
 
 async function getJson(url: string): Promise<unknown> {
-  const headers: Record<string, string> = { 'User-Agent': 'mikrotik-manager (+https://github.com/2GT-Media-Group-LLC/mikrotik-manager)' };
+  const headers: Record<string, string> = { 'User-Agent': 'itiger-router-controller' };
   // An NVD API key raises the rate limit; optional, one request a day doesn't need it.
   // Compared on the parsed host, not a string prefix, so the key can only ever
   // go to NVD itself.

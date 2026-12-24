@@ -15,7 +15,7 @@ import express from 'express';
 import { query } from '../../config/database';
 
 const mockedQuery = jest.mocked(query);
-const SOURCE = 'https://raw.githubusercontent.com/2GT-Media-Group-LLC/mikrotik-manager/main/frontend/package.json';
+const SOURCE = 'https://raw.githubusercontent.com/leomarsa/itiger-router-controller/main/frontend/package.json';
 
 let systemRoutes: express.Router;
 beforeAll(() => {
