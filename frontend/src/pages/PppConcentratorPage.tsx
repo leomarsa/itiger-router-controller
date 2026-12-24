@@ -1,23 +1,29 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowDown, ArrowUp, Search, Star, Users } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search, Star, Users } from 'lucide-react';
 import clsx from 'clsx';
 import { pppApi, type PppClient, type PppConcentrator, type PppRange } from '../services/api';
 import { useCanWrite } from '../hooks/useCanWrite';
 import { useDateTimeFormat } from '../hooks/useDateTimeFormat';
 import { apiErrorMessage } from '../utils/apiError';
 import SortableHeader from '../components/common/SortableHeader';
+import RouterHealth from '../components/ppp/RouterHealth';
 import ClientPanel from '../components/ppp/ClientPanel';
 import StateBadge from '../components/ppp/StateBadge';
 import { OnlineChart, TrafficChart } from '../components/ppp/PppCharts';
 import {
-  bitRate, filterClients, isStale, lasted, routerTime, serviceName, since, sortClients, stateOf, volume, type ClientFilter, type SortKey,
+  bitRate, filterClients, isStale, lasted, pageOf, routerTime, serviceName, since, sortClients, stateOf, volume, type ClientFilter, type SortKey,
 } from '../utils/ppp';
 
 /** The fast poll's own pace: asking more often shows nothing new. */
 const REFRESH = 30_000;
-const PAGE = 100;
+const PAGE_SIZES = [20, 50, 100];
+const PAGE_SIZE_KEY = 'itiger-ppp-page-size';
+function savedPageSize(): number {
+  const n = Number(localStorage.getItem(PAGE_SIZE_KEY));
+  return PAGE_SIZES.includes(n) ? n : PAGE_SIZES[0]!;
+}
 
 const RANGES: { id: PppRange; name: string }[] = [
   { id: '1h', name: '1 h' }, { id: '6h', name: '6 h' }, { id: '24h', name: '24 h' }, { id: '7d', name: '7 dias' }, { id: '30d', name: '30 dias' },
@@ -36,10 +42,38 @@ function Tile({ name, value, note, color }: { name: string; value: string; note?
 /** One key per row: a user connected twice has a row for each. */
 const keyOf = (c: PppClient) => `${c.name}\u0000${c.session_id ?? ''}`;
 
+function Pager({ view, total, size, onPage, onSize }: {
+  view: { page: number; pages: number; from: number; to: number }; total: number; size: number; onPage: (n: number) => void; onSize: (n: number) => void;
+}) {
+  const arrow = (label: string, to: number, off: boolean, Icon: typeof ChevronLeft) => (
+    <button onClick={() => onPage(to)} disabled={off} aria-label={label} title={label} className="btn-secondary p-1.5 disabled:opacity-40"><Icon className="w-4 h-4" /></button>
+  );
+  return (
+    <nav className="p-3 px-4 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-3" aria-label="Páginas da lista de clientes">
+      <span className="tabular-nums">{view.from} a {view.to} de {total.toLocaleString('pt-BR')}</span>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2 whitespace-nowrap">Por página
+          <select className="input text-xs py-1 !w-auto" value={size} onChange={(e) => onSize(Number(e.target.value))}>
+            {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+        <div className="flex items-center gap-1">
+          {arrow('Primeira página', 1, view.page === 1, ChevronsLeft)}
+          {arrow('Página anterior', view.page - 1, view.page === 1, ChevronLeft)}
+          <span className="px-2 text-ink-2 tabular-nums whitespace-nowrap" aria-live="polite">{view.page} de {view.pages}</span>
+          {arrow('Próxima página', view.page + 1, view.page === view.pages, ChevronRight)}
+          {arrow('Última página', view.pages, view.page === view.pages, ChevronsRight)}
+        </div>
+      </div>
+    </nav>
+  );
+}
+
 function Clients({ deviceId, onOpen }: { deviceId: number; onOpen: (name: string) => void }) {
   const [filter, setFilter] = useState<ClientFilter>({ state: 'all', service: '', search: '' });
   const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({ key: 'client', dir: 'asc' });
-  const [shown, setShown] = useState(PAGE);
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(savedPageSize);
   const { data, isLoading, isError, error } = useClients(deviceId);
   const { watch, canWatch, watchError } = useWatch(deviceId);
 
@@ -50,11 +84,14 @@ function Clients({ deviceId, onOpen }: { deviceId: number; onOpen: (name: string
     return n;
   }, [data]);
   const services = useMemo(() => [...new Set((data ?? []).map((c) => c.service ?? c.user_service))].sort(), [data]);
-  const set = (f: Partial<ClientFilter>) => { setFilter((v) => ({ ...v, ...f })); setShown(PAGE); };
+  const set = (f: Partial<ClientFilter>) => { setFilter((v) => ({ ...v, ...f })); setPage(1); };
+  // The search, filters and order cover every client; only then is it cut into pages.
+  const view = pageOf(rows, page, size);
+  const resize = (n: number) => { localStorage.setItem(PAGE_SIZE_KEY, String(n)); setSize(n); setPage(1); };
   const header = (key: SortKey, label: string, right = false) => (
     <th className={clsx('py-2 px-3 font-medium', right && 'text-right')}>
       <SortableHeader label={label} active={sort.key === key} dir={sort.dir} align={right ? 'right' : 'left'}
-        onClick={() => setSort((s) => ({ key, dir: s.key === key ? (s.dir === 'asc' ? 'desc' : 'asc') : right ? 'desc' : 'asc' }))} />
+        onClick={() => { setSort((s) => ({ key, dir: s.key === key ? (s.dir === 'asc' ? 'desc' : 'asc') : right ? 'desc' : 'asc' })); setPage(1); }} />
     </th>
   );
   const states: { id: ClientFilter['state']; name: string; n: number }[] = [
@@ -109,7 +146,7 @@ function Clients({ deviceId, onOpen }: { deviceId: number; onOpen: (name: string
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.slice(0, shown).map((c) => {
+                  {view.rows.map((c) => {
                     const state = stateOf(c);
                     return (
                       <tr key={keyOf(c)} className="hover:bg-surface-2" style={{ borderBottom: '1px solid var(--line-soft)' }}>
@@ -151,11 +188,7 @@ function Clients({ deviceId, onOpen }: { deviceId: number; onOpen: (name: string
               </table>
             </div>
           )}
-      {rows.length > shown && (
-        <div className="p-3 text-center">
-          <button className="btn-secondary text-xs py-1.5" onClick={() => setShown((n) => n + PAGE)}>Mostrar mais ({rows.length - shown})</button>
-        </div>
-      )}
+      {rows.length > PAGE_SIZES[0]! && <Pager view={view} total={rows.length} size={size} onPage={setPage} onSize={resize} />}
     </section>
   );
 }
@@ -228,10 +261,12 @@ function Concentrator({ c }: { c: PppConcentrator }) {
         {!stale && c.sessions_read_at && <span>Lido às {formatDateTime(c.sessions_read_at, { year: undefined, month: undefined, day: undefined, second: '2-digit' })}</span>}
       </div>
 
+      <RouterHealth deviceId={c.device_id} />
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Tile name="Conectados" value={c.online.toLocaleString('pt-BR')} color="var(--good)" note={c.peak_24h === null ? undefined : `Pico em 24 h: ${c.peak_24h.toLocaleString('pt-BR')}`} />
         <Tile name="Desconectados" value={c.offline.toLocaleString('pt-BR')}
-          note={`${c.registered.toLocaleString('pt-BR')} cadastrados, ${c.disabled.toLocaleString('pt-BR')} desativados`} />
+          note={`${c.registered.toLocaleString('pt-BR')} cadastrados, ${c.disabled.toLocaleString('pt-BR')} ${c.disabled === 1 ? 'desativado' : 'desativados'}`} />
         <Tile name="Desconexões em 24 h" value={c.drops_24h.toLocaleString('pt-BR')} note={c.watched_down ? `${c.watched_down} acompanhado(s) fora agora` : undefined} />
         <div className="card p-4 min-w-0">
           <div className="text-xs text-ink-3">Tráfego dos clientes</div>

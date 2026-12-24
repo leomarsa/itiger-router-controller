@@ -185,6 +185,8 @@ themselves, with PPP users in `/ppp secret`, over PPPoE, L2TP, SSTP, PPTP or Ope
 reads: users are created, changed and disconnected elsewhere. A router appears on its own when it
 has PPP users and a PPP server turned on, or someone connected, and stays for as long as it has users.
 
+- **The router's health** is at the top: CPU, memory, uptime, temperature and version. CPU and memory
+  come with the fast poll and temperature with the slow one. Models without a sensor say so.
 - **Who is connected** comes with the fast poll (30 seconds): address, caller, time connected,
   current speed and traffic of the session. Speeds are as the client sees them, so download is
   what the router sends.

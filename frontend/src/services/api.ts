@@ -3608,6 +3608,12 @@ export interface PppConcentrator {
   registered: number; disabled: number; offline: number; watched_down: number; online: number;
   upload_bps: number | null; download_bps: number | null; drops_24h: number; peak_24h: number | null;
 }
+/** The router's own health. `has_sensor` is null until its health is first read. */
+export interface PppHealth {
+  status: string; ros_version: string | null; firmware_version: string | null; boot_at: string | null; read_at: string | null;
+  cpu: number | null; memory_used: number | null; memory_total: number | null;
+  temperatures: { sensor: string; value: number }[]; temperature_limit: number; has_sensor: boolean | null;
+}
 /** A user of a concentrator, with its session when it has one (a row per session). */
 export interface PppClient {
   name: string; user_service: string; profile: string | null; remote_address: string | null; comment: string | null;
@@ -3624,6 +3630,7 @@ export interface PppPastSession {
 export type PppRange = '1h' | '6h' | '24h' | '7d' | '30d';
 export const pppApi = {
   concentrators: () => api.get<PppConcentrator[]>('/ppp'),
+  health: (deviceId: number) => api.get<PppHealth>(`/ppp/${deviceId}/health`),
   clients: (deviceId: number) => api.get<PppClient[]>(`/ppp/${deviceId}/users`),
   history: (deviceId: number, range: PppRange) =>
     api.get<{ time: string; online: number; lowest: number; upload_bps: number | null; download_bps: number | null }[]>(`/ppp/${deviceId}/history`, { params: { range } }),

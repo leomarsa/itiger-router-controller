@@ -16,6 +16,9 @@ jest.mock('../../middleware/auth', () => ({
   requireWrite: (_q: unknown, _s: unknown, next: () => void) => next(),
 }));
 
+const vitals = jest.fn();
+jest.mock('../latestMetrics', () => ({ ...jest.requireActual('../latestMetrics'), deviceVitals: (id: number) => vitals(id) }));
+
 const PG = process.env.PG_E2E_URL;
 const suite = PG ? describe : describe.skip;
 jest.setTimeout(120_000);
@@ -99,6 +102,19 @@ suite('PPP concentrators', () => {
     expect(await get(`/${device}/sessions?name=maria`)).toEqual([]);
     expect((await get(`/${device}/history?range=1h`) as unknown[]).length).toBeGreaterThan(0);
     expect((await fetch(`${base}/${device}/history?range=2y`)).status).toBe(400);
+  });
+
+  it("reports the router's own health, with or without a temperature sensor", async () => {
+    const read = { cpu: 12, memory_used: 1, memory_total: 4, read_at: at(5).toISOString(), temperatures: [] as unknown[] };
+    vitals.mockResolvedValue(read);
+    await db.query(`UPDATE devices SET health_checked_at = NULL, boot_at = NOW() - INTERVAL '3 days' WHERE id = $1`, [device]);
+    expect(await get(`/${device}/health`)).toEqual(expect.objectContaining({ cpu: 12, has_sensor: null, temperature_limit: 85, boot_at: expect.any(String) }));
+    await db.query(`UPDATE devices SET health_checked_at = NOW() WHERE id = $1`, [device]);
+    expect(await get(`/${device}/health`)).toEqual(expect.objectContaining({ has_sensor: false }));
+    vitals.mockResolvedValue({ ...read, temperatures: [{ sensor: 'cpu_temperature', value: 51 }] });
+    expect(await get(`/${device}/health`)).toEqual(expect.objectContaining({ has_sensor: true }));
+    vitals.mockRejectedValue(new Error('down'));
+    expect((await fetch(`${base}/${device}/health`)).status).toBe(503);
   });
 
   it('keeps one session through many polls, and one sample a minute', async () => {

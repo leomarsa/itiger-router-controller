@@ -4,6 +4,7 @@
  * written to InfluxDB. Pure, so every rule is tested without a device.
  */
 import { fluxString } from '@influxdata/influxdb-client';
+import { normalizeHealth } from './deviceHealth';
 
 type Ros = Record<string, string>;
 const yes = (v: string | undefined) => v === 'true' || v === 'yes';
@@ -110,12 +111,12 @@ export function coreLoads(rows: Ros[]): Record<string, number> | null {
   return out;
 }
 
-/** Temperatures from /system/health (RouterOS 7 rows: name, value, type C). */
+/** Temperatures from /system/health: RouterOS 7 rows (name, value, type C) and RouterOS 6's single row. */
 export function temperatures(rows: Ros[]): Record<string, number> | null {
   const out: Record<string, number> = {};
-  for (const r of rows) {
-    if ((r.type ?? '').toUpperCase() !== 'C' || !r.name) continue;
-    const v = parseFloat(r.value ?? '');
+  for (const r of normalizeHealth(rows)) {
+    if (r.unit.toUpperCase() !== 'C' || !r.name) continue;
+    const v = parseFloat(r.value);
     if (!Number.isFinite(v)) continue;
     out[r.name.replace(/[^a-z0-9]+/gi, '_').toLowerCase()] = v;
   }

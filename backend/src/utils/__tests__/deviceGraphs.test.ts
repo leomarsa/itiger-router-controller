@@ -49,6 +49,9 @@ describe('device graphs (#402)', () => {
     expect(temperatures([{ name: 'cpu-temperature', value: '57', type: 'C' }, { name: 'fan1-speed', value: '5220', type: 'RPM' },
       { name: 'switch-temperature', value: '41', type: 'C' }])).toEqual({ cpu_temperature: 57, switch_temperature: 41 });
     expect(temperatures([{ name: 'voltage', value: '23.6', type: 'V' }])).toBeNull();
+    // RouterOS 6 answers with one row, a key per reading.
+    expect(temperatures([{ voltage: '24.1', temperature: '38', 'cpu-temperature': '51', 'fan1-speed': '3000' }]))
+      .toEqual({ temperature: 38, cpu_temperature: 51 });
   });
 
   it('reads link speeds', () => {

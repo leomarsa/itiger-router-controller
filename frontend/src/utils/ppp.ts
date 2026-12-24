@@ -1,4 +1,4 @@
-import type { PppClient, PppConcentrator } from '../services/api';
+import type { PppClient, PppConcentrator, PppHealth } from '../services/api';
 
 /** What the Concentrador PPPoE page shows. Its texts are ours, so they are written in Portuguese. */
 export const SERVICE_NAMES: Record<string, string> = { pppoe: 'PPPoE', l2tp: 'L2TP', pptp: 'PPTP', sstp: 'SSTP', ovpn: 'OpenVPN', any: 'Qualquer' };
@@ -35,7 +35,8 @@ export function lasted(ms: number): string {
 }
 
 /** How long since a moment. */
-export const since = (iso: string) => lasted(Date.now() - new Date(iso).getTime());
+export const secondsSince = (iso: string) => (Date.now() - new Date(iso).getTime()) / 1000;
+export const since = (iso: string) => lasted(secondsSince(iso) * 1000);
 
 /** "2026-12-24 18:03:10" or "dec/24/2026 18:03:10", the router's own clock, as 24/12/2026 18:03. */
 export function routerTime(raw: string | null): string | null {
@@ -48,8 +49,38 @@ export function routerTime(raw: string | null): string | null {
   return old && month ? `${old[2]}/${String(month).padStart(2, '0')}/${old[3]} ${old[4]}` : raw;
 }
 
+export type Level = 'ok' | 'high' | 'critical';
+export const LEVEL_NAMES: Record<Level, string> = { ok: 'Normal', high: 'Alta', critical: 'Muito alta' };
+/** The limit is the one that marks the router degraded. */
+export const heatLevel = (celsius: number, limit: number): Level => (celsius >= limit ? 'critical' : celsius >= limit - 10 ? 'high' : 'ok');
+
+const SENSORS: Record<string, string> = {
+  cpu_temperature: 'CPU', temperature: 'Placa', board_temperature: 'Placa', board_temperature1: 'Placa', board_temperature2: 'Placa 2',
+  switch_temperature: 'Switch', sfp_temperature: 'SFP', phy_temperature: 'PHY',
+};
+const sensorName = (s: string) => SENSORS[s] ?? s.replace(/_?temperature_?/, ' ').replace(/_/g, ' ').trim();
+
+/** The processor's temperature when the router has it, else its hottest sensor, and which sensors there are. */
+export function mainTemperature(h: PppHealth): { value: number; sensors: string } | null {
+  const sorted = [...h.temperatures].sort((a, b) => Number(b.sensor === 'cpu_temperature') - Number(a.sensor === 'cpu_temperature') || b.value - a.value);
+  const main = sorted[0];
+  if (!main) return null;
+  const sensors = sorted.length === 1 ? sensorName(main.sensor)
+    : sorted.slice(0, 3).map((t) => `${sensorName(t.sensor)} ${Math.round(t.value)} °C`).join(', ');
+  return { value: main.value, sensors };
+}
+
 export type SortKey = 'client' | 'service' | 'address' | 'time' | 'download' | 'upload' | 'used';
 export interface ClientFilter { state: 'all' | ClientState | 'watched'; service: string; search: string }
+
+/** One page of a list. A page past the end, after the list got shorter, is the last one. */
+export function pageOf<T>(rows: T[], page: number, size: number): { rows: T[]; page: number; pages: number; from: number; to: number } {
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  const at = Math.min(Math.max(1, page), pages);
+  const start = (at - 1) * size;
+  const cut = rows.slice(start, start + size);
+  return { rows: cut, page: at, pages, from: cut.length ? start + 1 : 0, to: start + cut.length };
+}
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 

@@ -77,6 +77,45 @@ export async function latestResources(opts: { strict?: boolean } = {}): Promise<
   return out;
 }
 
+export interface DeviceVitals {
+  /** Percent; null when nothing was read in the last 15 minutes. */
+  cpu: number | null;
+  memory_used: number | null;
+  memory_total: number | null;
+  read_at: string | null;
+  /** In °C, by sensor. Read with the slow poll, so an hour back still counts. */
+  temperatures: { sensor: string; value: number }[];
+}
+
+/** One device's CPU, memory and temperatures now. Throws if Influx cannot be read. */
+export async function deviceVitals(deviceId: number): Promise<DeviceVitals> {
+  const out: DeviceVitals = { cpu: null, memory_used: null, memory_total: null, read_at: null, temperatures: [] };
+  const series = (range: string, measurement: string) => `
+    from(bucket: ${fluxString(bucket)})
+      |> range(start: ${range})
+      |> filter(fn: (r) => r["_measurement"] == ${fluxString(measurement)} and r["device_id"] == ${fluxString(String(deviceId))})`;
+  await Promise.all([
+    run(`${series(WINDOW, 'device_resources')}
+      |> filter(fn: (r) => r["_field"] == "cpu_load" or r["_field"] == "memory_total" or r["_field"] == "memory_used")
+      |> group(columns: ["_field"])
+      |> last()`, (o) => {
+      const val = Number(o['_value']);
+      if (!Number.isFinite(val)) return;
+      if (o['_field'] === 'cpu_load') out.cpu = val;
+      else if (o['_field'] === 'memory_total') out.memory_total = val;
+      else if (o['_field'] === 'memory_used') out.memory_used = val;
+      out.read_at = newer(out.read_at, timeOf(o));
+    }),
+    run(`${series('-1h', 'health_temps')}
+      |> group(columns: ["_field"])
+      |> last()`, (o) => {
+      const val = Number(o['_value']);
+      if (Number.isFinite(val)) out.temperatures.push({ sensor: String(o['_field'] ?? ''), value: val });
+    }),
+  ]);
+  return out;
+}
+
 /**
  * Latest cumulative rx/tx byte counters per device and interface, one query for
  * the whole fleet. Throws if Influx cannot be read (callers decide how to report it).

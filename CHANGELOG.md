@@ -6,6 +6,18 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.7.0 - 2026-12-24
+
+### Novidades
+- **Saúde do roteador no Concentrador PPPoE**: uso de CPU, memória, tempo ligado, temperatura e versão no alto da página, nos mesmos cartões da página do equipamento. Em modelos sem sensor, o cartão de temperatura avisa que o modelo não informa.
+
+### Melhorias
+- A lista de clientes do concentrador tem páginas de 20, 50 ou 100 clientes. Busca, filtros e ordenação continuam valendo para todos.
+- O gráfico de temperaturas dos equipamentos passa a funcionar também com o RouterOS 6.
+
+### Correções
+- O tempo ligado aparecia em inglês na página do equipamento.
+
 ## 2.6.0 - 2026-12-24
 
 ### Novidades

@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { query, queryOne } from '../config/database';
 import { requireAuth, requireWrite } from '../middleware/auth';
 import { activeSite } from '../middleware/site';
+import { deviceVitals } from '../services/latestMetrics';
+import { DEFAULT_TEMP_LIMIT_C } from '../utils/deviceHealth';
 import { siteScopeByDevice } from '../utils/siteScope';
 import { deviceIdParam, deviceSiteAccess, guardIdParams } from '../utils/siteAccess';
 
@@ -42,6 +44,30 @@ const SUMMARY = `
 router.get('/', async (req, res) => {
   const scope = siteScopeByDevice(activeSite(req), 'c.device_id');
   res.json(await query(`${SUMMARY} WHERE d.status <> 'disabled' ${scope ? `AND ${scope}` : ''} ORDER BY s.online DESC, d.name`));
+});
+
+// GET /api/ppp/:id/health — the router's own CPU, memory, uptime and temperature.
+router.get('/:id/health', async (req, res) => {
+  const id = Number(req.params.id);
+  const device = await queryOne<{ checked_recently: boolean }>(
+    `SELECT ros_version, firmware_version, status, boot_at,
+            COALESCE(health_checked_at > NOW() - INTERVAL '1 hour', FALSE) AS checked_recently,
+            (SELECT value FROM app_settings WHERE key = 'health_temp_limit_c') AS temperature_limit
+       FROM devices WHERE id = $1`, [id]) as (Record<string, unknown> & { checked_recently: boolean }) | null;
+  if (!device) return res.status(404).json({ error: 'Device not found' });
+  let vitals;
+  try {
+    vitals = await deviceVitals(id);
+  } catch {
+    return res.status(503).json({ error: 'The metrics database could not be read, so this data is unavailable right now.' });
+  }
+  const { checked_recently: checked, ...rest } = device;
+  return res.json({
+    ...rest, ...vitals,
+    temperature_limit: Number(device.temperature_limit) || DEFAULT_TEMP_LIMIT_C,
+    // The health was read and had no temperature in it: this model has no sensor.
+    has_sensor: vitals.temperatures.length > 0 ? true : checked ? false : null,
+  });
 });
 
 // GET /api/ppp/:id/users — every user, each with its session when connected (one row per session).

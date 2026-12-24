@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PppClient } from '../services/api';
-import { bitRate, filterClients, isStale, lasted, routerTime, sortClients, stateOf, volume } from './ppp';
+import type { PppClient, PppHealth } from '../services/api';
+import { bitRate, filterClients, heatLevel, isStale, lasted, mainTemperature, pageOf, routerTime, sortClients, stateOf, volume } from './ppp';
 
 const client = (over: Partial<PppClient>): PppClient => ({
   name: 'joao', user_service: 'l2tp', profile: null, remote_address: null, comment: null, disabled: false, registered: true, watched: false,
@@ -18,6 +18,28 @@ describe('numbers in Portuguese', () => {
     expect(routerTime('2026-12-24 18:03:10')).toBe('24/12/2026 18:03');
     expect(routerTime('dec/24/2026 18:03:10')).toBe('24/12/2026 18:03');
     expect(routerTime(null)).toBeNull();
+  });
+});
+
+describe("the router's health", () => {
+  const health = (...t: [string, number][]) => ({ temperatures: t.map(([sensor, value]) => ({ sensor, value })) }) as PppHealth;
+  it('says when a temperature is high', () => {
+    expect([heatLevel(74, 85), heatLevel(75, 85), heatLevel(85, 85)]).toEqual(['ok', 'high', 'critical']);
+  });
+  it('shows the processor first, then the hottest sensor, and nothing without a sensor', () => {
+    expect(mainTemperature(health(['switch_temperature', 60], ['cpu_temperature', 51]))).toEqual({ value: 51, sensors: 'CPU 51 °C, Switch 60 °C' });
+    expect(mainTemperature(health(['temperature', 38]))).toEqual({ value: 38, sensors: 'Placa' });
+    expect(mainTemperature(health())).toBeNull();
+  });
+});
+
+describe('pages', () => {
+  const rows = Array.from({ length: 45 }, (_, i) => i + 1);
+  it('cuts the list, and stays inside it when it gets shorter', () => {
+    expect(pageOf(rows, 1, 20)).toMatchObject({ page: 1, pages: 3, from: 1, to: 20 });
+    expect(pageOf(rows, 3, 20)).toMatchObject({ rows: [41, 42, 43, 44, 45], from: 41, to: 45 });
+    expect(pageOf(rows.slice(0, 21), 3, 20)).toMatchObject({ page: 2, pages: 2, rows: [21] });
+    expect(pageOf([], 1, 20)).toEqual({ rows: [], page: 1, pages: 1, from: 0, to: 0 });
   });
 });
 
