@@ -27,19 +27,24 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = join(root, 'docker-compose.yml');
 const TARGET = join(root, 'docker-compose.ghcr.yml');
 
-const REGISTRY = 'ghcr.io/2gt-media-group-llc';
+const REGISTRY = 'ghcr.io/leomarsa';
 
 /** The only intentional differences between the two files. */
 const IMAGE_SWAPS = [
   {
     service: 'nginx',
     buildPattern: /    build:\n      context: \.\n      dockerfile: nginx\/Dockerfile[\s\S]*?\n(?=    [a-z][\w-]*:)/g,
-    image: `    image: ${REGISTRY}/mikrotik-manager-nginx:\${MTM_TAG:-latest}\n`,
+    image: `    image: ${REGISTRY}/itiger-router-controller-nginx:\${MTM_TAG:-latest}\n`,
   },
   {
     service: 'backend',
     buildPattern: /    build:\n      context: \.\/backend\n      dockerfile: Dockerfile[\s\S]*?\n(?=    [a-z][\w-]*:)/g,
-    image: `    image: ${REGISTRY}/mikrotik-manager-backend:\${MTM_TAG:-latest}\n`,
+    image: `    image: ${REGISTRY}/itiger-router-controller-backend:\${MTM_TAG:-latest}\n`,
+  },
+  {
+    service: 'tunnel',
+    buildPattern: /    build:\n      context: \.\/tunnel\n      dockerfile: Dockerfile[\s\S]*?\n(?=    [a-z][\w-]*:)/g,
+    image: `    image: ${REGISTRY}/itiger-router-controller-tunnel:\${MTM_TAG:-latest}\n`,
   },
 ];
 

@@ -109,7 +109,15 @@ services:
       # all (default): API, schedule and poll workers. api: leave polling to
       # poller containers. See docs/scaling.md#more-workers (#301).
       POLLER_ROLE: ${POLLER_ROLE:-all}
+      # Routers behind CGNAT; see docs/cgnat.md. TUNNEL_PUBLIC_HOST only fills the
+      # setting on first start, after that it is changed in the web UI.
+      TUNNEL_PUBLIC_HOST: ${TUNNEL_PUBLIC_HOST:-}
+      TUNNEL_PORT: ${TUNNEL_PORT:-51820}
     ports:
+      # The tunnel container has no network of its own, so its ports are here:
+      # WireGuard, and the ports of temporary remote access.
+      - "${TUNNEL_PORT:-51820}:51820/udp"
+      - "20000-20049:20000-20049"
       # NetFlow/IPFIX collector — UDP goes straight to the backend (nginx not involved).
       # Host port must match the netflow_collector_port app setting (default 2055).
       # NETFLOW_BIND_ADDRESS limits it to one host address; unset, every interface.
@@ -125,6 +133,10 @@ services:
       - backups_data:/app/backups
       - certs_data:/certs
       - app_data:/app/data
+      - tunnel_run:/run/itiger
+    # The tunnel shares this network namespace; nothing is routed through it.
+    sysctls:
+      net.ipv4.ip_forward: 0
     # Hardening (outside review O4): every capability dropped but NET_RAW,
     # which arp-scan needs, and a read-only root filesystem: the process can
     # write only its volumes and /tmp, so it can't rewrite its own code.
@@ -149,6 +161,42 @@ services:
       timeout: 10s
       retries: 5
       start_period: 30s
+
+  # WireGuard end for routers behind CGNAT. It joins the backend's network
+  # namespace, so the backend reaches those routers like any other device
+  # without holding NET_ADMIN itself.
+  tunnel:
+    build:
+      context: ./tunnel
+      dockerfile: Dockerfile
+      args:
+        HTTPS_PROXY: ${HTTPS_PROXY:-}
+        https_proxy: ${HTTPS_PROXY:-}
+    network_mode: "service:backend"
+    depends_on:
+      backend:
+        condition: service_started
+        restart: true
+    volumes:
+      - tunnel_run:/run/itiger
+      - certs_data:/certs:ro
+    devices:
+      - /dev/net/tun
+    # DAC_READ_SEARCH: the TLS key belongs to the backend's user.
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+      - DAC_READ_SEARCH
+    read_only: true
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "/itiger-tunnel", "healthcheck"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
 
   # Extra poll workers for a large fleet (#301). Off unless asked for:
   #   docker compose --profile workers up -d --scale poller=3
@@ -320,6 +368,7 @@ volumes:
   backups_data:
   certs_data:
   app_data:
+  tunnel_run:
 
 networks:
   app-network:

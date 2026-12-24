@@ -40,6 +40,9 @@ const COLUMNS: Array<{ table: string; id: string; column: string; label: string 
   { table: 'jump_hosts', id: 'id', column: 'passphrase_encrypted', label: 'Jump host key passphrases' },
   // Missed at first: a restore on a new server, or a key change, left it
   // under the old key.
+  { table: 'cgnat_server', id: 'id', column: 'private_key_encrypted', label: 'CGNAT tunnel key' },
+  { table: 'cgnat_peers', id: 'id', column: 'preshared_key_encrypted', label: 'CGNAT router keys' },
+  { table: 'cgnat_peers', id: 'id', column: 'password_encrypted', label: 'CGNAT router passwords' },
   { table: 'firmware_mirrors', id: 'id', column: 'password_encrypted', label: 'Package mirror logins' },
 ];
 

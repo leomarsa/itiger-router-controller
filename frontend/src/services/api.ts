@@ -1275,6 +1275,66 @@ export const jumpHostsApi = {
   trustKey: (id: number) => api.post<JumpHost>(`/jump-hosts/${id}/trust-key`),
 };
 
+// ─── Routers behind CGNAT (iTiger) ────────────────────────────────────────────
+
+export interface CgnatPeer {
+  id: number;
+  name: string;
+  /** Set once the router connected and became a device. */
+  device_id: number | null;
+  address: string;
+  site_name: string | null;
+  status: string | null;
+  ros_version: string | null;
+  connected: boolean;
+  last_handshake: string | null;
+  endpoint: string | null;
+  last_error: string | null;
+}
+
+export interface CgnatOverview {
+  public_host: string | null;
+  port: number;
+  /** Why the tunnel can't be used right now; null when it can. */
+  problem: string | null;
+  remove_script: string;
+  client_ip: string;
+  peers: CgnatPeer[];
+}
+
+export interface RemoteAccess {
+  id: number;
+  device_id: number;
+  device_name: string;
+  service: 'winbox' | 'webfig' | 'ssh' | 'lan' | 'lanweb';
+  target: string;
+  port: number;
+  client_ip: string;
+  expires_at: string;
+  username: string | null;
+}
+
+export interface RemoteAccessInput {
+  device_id: number;
+  service: 'winbox' | 'webfig' | 'ssh' | 'lan';
+  host?: string;
+  port?: number;
+  web?: boolean;
+  client_ip: string;
+  hours: number;
+}
+
+export const cgnatApi = {
+  overview: () => api.get<CgnatOverview>('/cgnat'),
+  setHost: (public_host: string) => api.put('/cgnat/settings', { public_host }),
+  add: (name: string) => api.post<{ id: number; script: string }>('/cgnat/peers', { name }),
+  newScript: (id: number) => api.post<{ id: number; script: string }>(`/cgnat/peers/${id}/script`),
+  remove: (id: number) => api.delete(`/cgnat/peers/${id}`),
+  access: () => api.get<RemoteAccess[]>('/cgnat/access'),
+  open: (data: RemoteAccessInput) => api.post<RemoteAccess>('/cgnat/access', data),
+  close: (id: number) => api.delete(`/cgnat/access/${id}`),
+};
+
 // ─── Clients ──────────────────────────────────────────────────────────────────
 export interface ClientDetail extends Client {
   /** When an access point last had it on its Wi-Fi; null when none has (#712). */

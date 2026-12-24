@@ -107,6 +107,8 @@ import tunnelsRoutes from './routes/tunnels';
 import reverseProxyRoutes from './routes/reverseProxy';
 import firewallBansRoutes from './routes/firewallBans';
 import mlagRoutes from './routes/mlag';
+import cgnatRoutes from './routes/cgnat';
+import { cgnatService } from './services/cgnat/service';
 import adoptionRoutes, { setPollerService as setAdoptionPoller } from './routes/adoption';
 import { siteContext } from './middleware/site';
 import { changePreview } from './middleware/changePreview';
@@ -461,7 +463,7 @@ app.use(compression());
 // nothing else may read or write it until MikroTik Manager restarts.
 app.use('/api', (req, res, next) => {
   if (!isRestoring() || req.path === '/health' || req.path === '/platform-backup/restore/progress') return next();
-  res.status(503).json({ error: 'MikroTik Manager is restoring a platform backup and will restart in a moment.', restoring: true });
+  res.status(503).json({ error: 'iTiger Router Controller is restoring a platform backup and will restart in a moment.', restoring: true });
 });
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
@@ -497,6 +499,7 @@ app.use('/api/tunnels', tunnelsRoutes);
 app.use('/api/reverse-proxy', reverseProxyRoutes);
 app.use('/api/firewall-bans', firewallBansRoutes);
 app.use('/api/mlag', mlagRoutes);
+app.use('/api/cgnat', cgnatRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/auth/time-format', timeFormatRoutes);
 app.use('/api/devices', devicesRoutes);
@@ -680,6 +683,9 @@ async function start(): Promise<void> {
   await startBulkAddWorker();
   await startSshKeyFleetWorker();
 
+  // Tunnel for routers behind CGNAT (iTiger): sends the keys, adopts new ones.
+  await cgnatService.start();
+
   // NetFlow/IPFIX collector (binds its UDP socket only when netflow_enabled)
   await netflowCollector.start();
   // DNS query logs from AdGuard Home (#366 step 3).
@@ -707,7 +713,7 @@ async function start(): Promise<void> {
   // IPv4 peers then appear as ::ffff:a.b.c.d; clientIpBehindProxy and the audit
   // log strip that prefix.
   httpServer.listen(PORT, () => {
-    console.log(`✓ Mikrotik Manager backend running on port ${PORT}`);
+    console.log(`✓ iTiger Router Controller backend running on port ${PORT}`);
 
     // The Events partial indexes are built concurrently once the server is up:
     // on a large log table the first build can take minutes, and the compose
@@ -728,6 +734,7 @@ async function start(): Promise<void> {
     antennaAlignment.close();
     await stopBulkAddWorker();
     await stopSshKeyFleetWorker();
+    cgnatService.stop();
     await netflowCollector.stop();
     dnsLogService.stop();
     await pollerService.stop();

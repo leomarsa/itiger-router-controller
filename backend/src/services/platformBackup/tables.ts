@@ -17,6 +17,9 @@ export const CONFIG_TABLES = [
   'credential_presets',
   'jump_hosts',
   'devices',
+  // The tunnel's keys: without them every router behind CGNAT needs a new script.
+  'cgnat_server',
+  'cgnat_peers',
   'device_ca',
   'managed_device_certs',
   'user_site_roles',
@@ -79,7 +82,7 @@ export const STATE_TABLES = new Set([
   'ap_scan_data', 'bridge_vlan_entries', 'capsman_configurations', 'capsman_provisioning', 'capsman_radios',
   'client_destinations', 'clients', 'device_bridges', 'device_certificates', 'device_config_findings',
   'device_configs', 'device_live_cache', 'device_tunnels', 'dns_answers', 'dns_cache_names', 'dns_name_counts',
-  'firewall_bans', 'interfaces', 'lte_interfaces', 'lte_observed_bands', 'mlag_bonds', 'proxy_certs', 'proxy_sources',
+  'cgnat_access', 'firewall_bans', 'interfaces', 'lte_interfaces', 'lte_observed_bands', 'mlag_bonds', 'proxy_certs', 'proxy_sources',
   'reverse_proxy_rules', 'reverse_proxy_service', 'ros_cve_details', 'ros_cves', 'ros_release_notes', 'routing_peers',
   'spectral_scan_data', 'topology_links', 'vlans', 'wireguard_peers', 'wireless_interfaces', 'wireless_security_profiles',
 ]);

@@ -42,6 +42,7 @@ const OWN_CONNECTIONS = new Map([
   ['utils/asnDatabase.ts', 'the iptoasn.com IP owner list (#366)'],
   ['services/dns/DnsLogService.ts', 'AdGuard Home query logs, at the address an admin configured (#366)'],
   ['routes/clients.ts', 'a Wake-on-LAN broadcast, not a connection to a device'],
+  ['services/cgnat/tunnelClient.ts', "the tunnel container's Unix socket"],
   ['services/netflow/NetflowCollector.ts', 'listens for flows the devices send'],
 ]);
 

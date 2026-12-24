@@ -1946,6 +1946,44 @@ ALTER TABLE device_certificates ADD COLUMN IF NOT EXISTS acme_managed BOOLEAN NO
 ALTER TABLE device_certificates ADD COLUMN IF NOT EXISTS acme_status TEXT;
 ALTER TABLE device_certificates ADD COLUMN IF NOT EXISTS acme_directory VARCHAR(255);
 
+-- iTiger: routers behind CGNAT. They connect out to the tunnel container, and
+-- the manager reaches each one at its address inside the tunnel.
+CREATE TABLE IF NOT EXISTS cgnat_server (
+  id                    INTEGER PRIMARY KEY CHECK (id = 1),
+  private_key_encrypted TEXT NOT NULL,
+  public_key            VARCHAR(64) NOT NULL,
+  public_host           VARCHAR(253)
+);
+CREATE TABLE IF NOT EXISTS cgnat_peers (
+  id                      SERIAL PRIMARY KEY,
+  name                    VARCHAR(100) NOT NULL,
+  site_id                 INTEGER REFERENCES sites(id) ON DELETE SET NULL,
+  -- Deleting the device cuts its tunnel.
+  device_id               INTEGER UNIQUE REFERENCES devices(id) ON DELETE CASCADE,
+  address                 VARCHAR(45) NOT NULL UNIQUE,
+  public_key              VARCHAR(64) NOT NULL UNIQUE,
+  preshared_key_encrypted TEXT NOT NULL,
+  password_encrypted      TEXT NOT NULL,
+  last_error              TEXT,
+  last_handshake          TIMESTAMPTZ,
+  endpoint                VARCHAR(80),
+  created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS cgnat_access (
+  id         SERIAL PRIMARY KEY,
+  device_id  INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+  user_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  service    VARCHAR(10) NOT NULL,
+  target     VARCHAR(60) NOT NULL,
+  port       INTEGER,
+  client_ip  VARCHAR(45) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMPTZ NOT NULL,
+  closed_at  TIMESTAMPTZ,
+  -- FALSE after closing: its firewall rules may still be on the router.
+  rules_removed BOOLEAN NOT NULL DEFAULT FALSE
+);
+
 -- Brute-force bans (#405): each device's mtm-banned address list, from the slow poll.
 CREATE TABLE IF NOT EXISTS firewall_bans (
   device_id  INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
