@@ -3,6 +3,8 @@ import { compareRosVersions } from '../../utils/rosVersion';
 import type { BgpConnectionInput } from '../../utils/bgpConnection';
 import { routingPeersFrom } from '../../utils/routingPeers';
 import { tunnelsFrom } from '../../utils/tunnels';
+import { PPP_ACTIVE_READ, PPP_SERVICES, isConcentrator, serversFrom, usersFrom } from '../../utils/ppp';
+import { forgetConcentrator, storePppSessions, storePppUsers } from '../pppStore';
 import { rulesFrom, serviceFrom } from '../../utils/reverseProxy';
 import { unifiedDiff, capText, normalizeExport } from '../../utils/configDiff';
 import {
@@ -579,6 +581,7 @@ export class DeviceCollector {
         );
       }
       if (this.device.device_type === 'switch') reads.push({ command: '/interface/ethernet/poe/print' });
+      if (this.isPppConcentrator) reads.push(PPP_ACTIVE_READ);
       await this.client.prefetch(reads).catch(() => { /* read one by one instead */ });
     }
     try {
@@ -592,6 +595,7 @@ export class DeviceCollector {
     await this.collectInterfaceTraffic();
     await this.collectResourceUsage();
     await this.collectGraphMetrics();
+    if (this.isPppConcentrator) await this.collectPppSessions();
     if (this.modules.clients) await this.updateClients();
     if (this.modules.dnsCache && (this.device as unknown as { dns_resolver?: boolean }).dns_resolver) await this.collectDnsCache();
     // Radios of its own, whatever it was added as: an all-in-one router such
@@ -655,6 +659,7 @@ export class DeviceCollector {
     await this.collectWireGuardPeers();
     await this.collectRoutingPeers();
     await this.collectTunnels();
+    await this.collectPppUsers();
     await this.collectReverseProxy();
     await this.collectConnTrackSplit();
     await this.collectBans();
@@ -921,6 +926,59 @@ export class DeviceCollector {
     }
   }
 
+  private get isPppConcentrator(): boolean {
+    return Boolean((this.device as unknown as { ppp_concentrator?: boolean }).ppp_concentrator);
+  }
+
+  /**
+   * Is this router a PPP concentrator, and who is registered on it? One round
+   * trip each slow poll. Passwords aren't asked for. A menu the device doesn't
+   * have counts as empty; any other failure keeps what was stored.
+   */
+  async collectPppUsers(): Promise<void> {
+    const only = (props: string) => ({ '.proplist': props });
+    try {
+      const replies = await this.client.executeMany([
+        PPP_ACTIVE_READ,
+        { command: '/ppp/secret/print', params: only('name,service,profile,remote-address,disabled,comment,last-logged-out,last-caller-id,last-disconnect-reason') },
+        { command: '/interface/pppoe-server/server/print', params: only('service-name,interface,disabled') },
+        ...PPP_SERVICES.slice(1).map((s) => ({ command: `/interface/${s}-server/server/print` })),
+        ...PPP_SERVICES.map((s) => ({ command: `/interface/${s}-server/print`, params: only('name,user,dynamic'), queries: ['?dynamic=false'] })),
+      ]);
+      if (replies.some((r) => r.error && !isNoSuchCommand(r.error))) return;
+      const lists = replies.map((r) => r.rows ?? []);
+      const n = PPP_SERVICES.length;
+      const servers = serversFrom(lists.slice(2, 2 + n));
+      const users = usersFrom(lists[1]!, lists.slice(2 + n).flat());
+      // Once one, it stays one while it has users: a server switched off for a
+      // moment must not lose which clients are watched.
+      const serves = isConcentrator(servers, users, lists[0]!) || (this.isPppConcentrator && users.length > 0);
+      if (serves) await storePppUsers(this.device.id, servers, users);
+      else if (this.isPppConcentrator) await forgetConcentrator(this.device.id);
+      if (serves !== this.isPppConcentrator) {
+        await query(`UPDATE devices SET ppp_concentrator = $2 WHERE id = $1`, [this.device.id, serves]);
+        (this.device as unknown as { ppp_concentrator?: boolean }).ppp_concentrator = serves;
+      }
+    } catch (err) {
+      console.error(`[${this.device.name}] Failed to collect PPP users:`, (err as Error).message);
+    }
+  }
+
+  /**
+   * Who is connected to a concentrator, each fast poll. The traffic comes from
+   * the interface counters that poll already read. A failed read changes
+   * nothing: taken for an empty list it would end every session.
+   */
+  async collectPppSessions(): Promise<void> {
+    try {
+      const active = await this.client.execute(PPP_ACTIVE_READ.command, PPP_ACTIVE_READ.params);
+      const interfaces = await this.client.execute('/interface/print', { stats: '' });
+      await storePppSessions(this.device.id, active, interfaces);
+    } catch (err) {
+      console.error(`[${this.device.name}] Failed to collect PPP sessions:`, (err as Error).message);
+    }
+  }
+
   /**
    * Reverse proxy rules and the two services on port 443 (#358), in one round
    * trip. A device without the menu (older than 7.22, SMIPS) has nothing stored.
@@ -1097,6 +1155,7 @@ export class DeviceCollector {
     await this.collectWireGuardPeers();
     await this.collectRoutingPeers();
     await this.collectTunnels();
+    await this.collectPppUsers();
     await this.collectReverseProxy();
     await this.collectConnTrackSplit();
     await this.collectBans();

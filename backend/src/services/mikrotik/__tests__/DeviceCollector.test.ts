@@ -1036,6 +1036,40 @@ describe('checking for User Manager', () => {
 
 // ── Tunnels and PPP (#310) ────────────────────────────────────────────────────
 
+describe('PPP concentrators', () => {
+  const run = async (replies: Array<{ rows?: Record<string, string>[]; error?: Error }>, was = false) => {
+    const c = new DeviceCollector({ ...testDevice, id: 9400, ppp_concentrator: was } as unknown as DeviceRow);
+    const executeMany = jest.fn(async (reads: { command: string; params?: Record<string, string> }[]) => reads.map((_, i) => replies[i] ?? { rows: [] }));
+    (c as unknown as { client: { executeMany: typeof executeMany } }).client = { executeMany };
+    const q = query as jest.Mock;
+    q.mockReset();
+    q.mockResolvedValue([]);
+    await c.collectPppUsers();
+    const sql = q.mock.calls.map(([s]) => String(s));
+    q.mockReset();
+    return { sql, reads: executeMany.mock.calls[0]![0] };
+  };
+  const l2tpOn = (): Array<{ rows?: Record<string, string>[] }> => [{}, { rows: [{ name: 'joao', service: 'l2tp' }] }, {}, { rows: [{ enabled: 'true' }] }];
+
+  it('marks a router with an L2TP server and users, and asks for no password', async () => {
+    const { sql, reads } = await run(l2tpOn());
+    const secret = reads.find((r) => r.command === '/ppp/secret/print')!;
+    expect(secret.params!['.proplist'].split(',')).not.toContain('password');
+    expect(reads.every((r) => r.command.endsWith('/print'))).toBe(true);
+    expect(sql.some((s) => s.includes('UPDATE devices SET ppp_concentrator'))).toBe(true);
+  });
+  it('leaves a router without PPP alone', async () => {
+    expect((await run([])).sql).toEqual([]);
+  });
+  it('changes nothing when a read fails', async () => {
+    expect((await run([{ error: new Error('timeout') }], true)).sql).toEqual([]);
+  });
+  it('stays one while its server is off for a moment, and is forgotten without users', async () => {
+    expect((await run([{}, { rows: [{ name: 'joao' }] }], true)).sql.some((s) => s.includes('DELETE FROM ppp_concentrators'))).toBe(false);
+    expect((await run([], true)).sql.some((s) => s.includes('DELETE FROM ppp_concentrators'))).toBe(true);
+  });
+});
+
 describe('collecting tunnels', () => {
   const run = async (replies: Array<{ rows?: Record<string, string>[]; error?: Error }>) => {
     const c = new DeviceCollector({ ...testDevice, id: 9310 } as DeviceRow);

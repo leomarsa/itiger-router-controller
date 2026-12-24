@@ -24,6 +24,13 @@ Contribuição de **[Leomar Soares](https://github.com/leomarsa)** ao projeto or
 Todos os equipamentos no mapa, com o status ao vivo. Um clique mostra há quanto tempo o equipamento caiu,
 o endereço e o contato no local.
 
+### Concentrador PPPoE
+
+Clientes PPPoE, L2TP e de outros serviços PPP autenticados no próprio MikroTik: quem está conectado, velocidade,
+consumo e histórico, com aviso de queda em massa. Só lê o roteador. [Como funciona](docs/network-services.md#ppp-concentrator)
+
+<img src="docs/telas/concentrador-pppoe.webp" width="100%" alt="Concentrador PPPoE: clientes conectados, tráfego e lista de clientes" />
+
 ### Acesso remoto atrás de CGNAT
 
 O roteador abre um túnel WireGuard até o servidor e dispensa IP público. Winbox, WebFig, SSH e equipamentos da

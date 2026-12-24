@@ -15,7 +15,7 @@ whether to try it, the [project README](https://github.com/2GT-Media-Group-LLC/m
 | [Sessions](sessions.md) | One row per connection from NetFlow: client, server, NAT, bytes each way, how it ended |
 | [Wireless](wireless.md) | Radios and SSIDs, RF health, signal bands, rogue APs, guest WiFi |
 | [Antenna aligner](antenna-aligner.md) | Wireless Systems, live signal from both ends of a PTP link and alignment tone |
-| [Network services](network-services.md) | DHCP, DNS, NTP, WireGuard, routing, tunnels and PPP, MLAG, Netinstall, logging, discovery and SNMP |
+| [Network services](network-services.md) | DHCP, DNS, NTP, WireGuard, routing, tunnels and PPP, PPP concentrator, MLAG, Netinstall, logging, discovery and SNMP |
 | [Adopting devices](adoption.md) | Adding configured devices, and configuring factory-default ones so they can be managed |
 | [Sites](sites.md) | Grouping devices into sites, switching between them, and what each site scopes |
 | [Change Guard and Config Health](change-guard.md) | How the safety system works, its settings, and what to expect when it fires |

@@ -7,6 +7,9 @@ export const EVENTS: ReadonlyArray<{ type: string; label: string; emoji: string 
   { type: 'device_degraded', label: 'Problema de hardware', emoji: '🟠' },
   { type: 'device_health_restored', label: 'Hardware normalizado', emoji: '🟢' },
   { type: 'tunnel_down', label: 'Túnel fora do ar', emoji: '🚇' },
+  { type: 'ppp_mass_drop', label: 'Queda de clientes no concentrador', emoji: '📉' },
+  { type: 'ppp_user_down', label: 'Cliente PPP desconectado', emoji: '🔴' },
+  { type: 'ppp_user_up', label: 'Cliente PPP reconectado', emoji: '🟢' },
   { type: 'wireguard_stale', label: 'WireGuard sem resposta', emoji: '🔌' },
   { type: 'routing_peer_down', label: 'Vizinho BGP/OSPF fora', emoji: '🛣️' },
   { type: 'interface_errors', label: 'Erros na interface', emoji: '📉' },
@@ -55,6 +58,10 @@ const MESSAGES: Array<[RegExp, string]> = [
   [/^(.{1,200}) has a firmware update available: (.{1,100})$/, '$1 tem atualização de firmware disponível: $2'],
   [/^(.{1,200}) CPU has been at (\d+)% or more for (\d+) minutes \(alert at (\d+)%\)\.$/, 'CPU de $1 em $2% ou mais há $3 minutos (alerta em $4%).'],
   [/^(.{1,200}) memory has been at (\d+)% or more for (\d+) minutes \(alert at (\d+)%\)\.$/, 'Memória de $1 em $2% ou mais há $3 minutos (alerta em $4%).'],
+  [/^(\d+) of (\d+) PPP clients on (.{1,200}) disconnected within 10 minutes \((\d+)%\)\. (\d+) still connected\.$/,
+    '$1 de $2 clientes de $3 caíram em até 10 minutos ($4%). Continuam conectados: $5.'],
+  [/^PPP client (.{1,400}) on (.{1,200}) has been disconnected for (\d+) min\.$/, 'Cliente $1 em $2 está desconectado há $3 min.'],
+  [/^PPP client (.{1,400}) on (.{1,200}) is connected again\.$/, 'Cliente $1 em $2 voltou a conectar.'],
 ];
 
 export function translateMessage(message: string): string {

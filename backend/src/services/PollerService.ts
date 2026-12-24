@@ -29,6 +29,7 @@ import { checkOptics, purgeOpticReadings } from './opticLevels';
 import { checkWireGuardStale } from './wireguardStale';
 import { checkRoutingPeers } from './routingPeerAlerts';
 import { checkTunnels } from './tunnelAlerts';
+import { checkPpp } from './pppAlerts';
 import { checkMlag } from './mlag';
 import { isRestoring, scheduleTick as platformBackupTick } from './platformBackup/service';
 import { renewalTick as deviceCertRenewalTick } from './deviceCa';
@@ -641,6 +642,14 @@ export class PollerService {
         checkTunnels().catch((e) => console.error('[Poller] Tunnel check failed:', e));
       }
 
+      // PPP clients down, many at once or a watched one — every minute, from
+      // what the fast polls stored.
+      const pppKey = 'task:ppp_alerts';
+      if (now - (await this.getTimestamp(pppKey)) > 60_000) {
+        await this.setTimestamp(pppKey, now, 60_000);
+        checkPpp().catch((e) => console.error('[Poller] PPP check failed:', e));
+      }
+
       // MLAG degraded (#376) — every minute, from what the slow polls stored
       // and the MLAG log events. Nothing while the rule is off or without MLAG.
       const mlKey = 'task:mlag_degraded';
@@ -1026,6 +1035,8 @@ export class PollerService {
       { table: 'alert_history', where: 'sent_at < $1', setting: 'retention_alert_history_days', fallback: 180 },
       { table: 'audit_log', where: 'created_at < $1', setting: 'retention_audit_days', fallback: 365 },
       { table: 'device_availability', where: 'came_back_online_at IS NOT NULL AND came_back_online_at < $1', setting: 'retention_availability_days', fallback: 400 },
+      { table: 'ppp_sessions', where: 'ended_at < $1', setting: 'retention_ppp_days', fallback: 90 },
+      { table: 'ppp_samples', where: 'at < $1', setting: 'retention_ppp_days', fallback: 90 },
       // A busy router can write a session every few milliseconds, so this one
       // gets more room per run (#415).
       { table: 'netflow_sessions', where: 'ended_at < $1', setting: 'retention_sessions_days', fallback: 3, batches: 200 },

@@ -60,3 +60,12 @@ describe('renderAlert', () => {
     expect(EVENT_TYPES.size).toBe(EVENTS.length);
   });
 });
+
+describe('PPP client messages', () => {
+  it('go out in Portuguese', () => {
+    expect(translateMessage('6 of 10 PPP clients on core disconnected within 10 minutes (60%). 4 still connected.'))
+      .toBe('6 de 10 clientes de core caíram em até 10 minutos (60%). Continuam conectados: 4.');
+    expect(translateMessage('PPP client joao (João) on core has been disconnected for 5 min.')).toBe('Cliente joao (João) em core está desconectado há 5 min.');
+    expect(translateMessage('PPP client joao on core is connected again.')).toBe('Cliente joao em core voltou a conectar.');
+  });
+});

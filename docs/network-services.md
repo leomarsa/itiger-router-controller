@@ -178,6 +178,28 @@ a PPPoE server or PPP session row. Operators and admins can:
 User and server changes run under [Change Guard](change-guard.md) and can be reviewed first;
 every action is in the audit log. Passwords aren't read.
 
+## PPP concentrator
+
+**Concentrador PPPoE**, in the monitoring menu, watches the routers that authenticate clients
+themselves, with PPP users in `/ppp secret`, over PPPoE, L2TP, SSTP, PPTP or OpenVPN. It only
+reads: users are created, changed and disconnected elsewhere. A router appears on its own when it
+has PPP users and a PPP server turned on, or someone connected, and stays for as long as it has users.
+
+- **Who is connected** comes with the fast poll (30 seconds): address, caller, time connected,
+  current speed and traffic of the session. Speeds are as the client sees them, so download is
+  what the router sends.
+- **Registered users** come with the slow poll (5 minutes): service, profile, comment, whether
+  they are turned off, and the last disconnection the router recorded. Passwords aren't read.
+- **History** keeps the number of clients and their total traffic by the minute, and each ended
+  connection, for 90 days. It starts when the manager first reads the router. A connection
+  shorter than the fast poll can be missed.
+- Users authenticated by RADIUS appear while they are connected, as not registered on the router.
+- A user connected more than once at the same time has no speed of its own, because the router's
+  dynamic interfaces can't be told apart.
+
+The star marks a client to [be alerted about](alerting.md#alert-rules). The mark is kept in the
+manager, not on the router.
+
 ## MLAG
 
 **Network Services → MLAG** shows each MLAG pair (#376), and is in the sidebar only once a device

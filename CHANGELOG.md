@@ -6,6 +6,13 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.6.0 - 2026-12-24
+
+### Novidades
+- **Concentrador PPPoE**: painel para acompanhar os clientes autenticados no próprio MikroTik por PPPoE, L2TP e outros serviços PPP. Mostra quem está conectado, há quanto tempo, o endereço, a velocidade e o consumo de cada cliente, com histórico de conexões. Só lê o roteador, sem alterar nada nele.
+- **Alerta de queda em massa**: avisa quando muitos clientes de um concentrador desconectam em até 10 minutos.
+- **Clientes acompanhados**: marque um cliente com a estrela e receba um aviso quando ele cair e quando voltar.
+
 ## 2.5.0 - 2026-12-24
 
 ### Novidades

@@ -2234,6 +2234,72 @@ CREATE INDEX IF NOT EXISTS idx_revoked_sessions_user ON revoked_sessions(user_id
 ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_failures INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_failures_until TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_last_step BIGINT;
+
+-- PPP concentrators: routers that PPPoE, L2TP and other PPP clients log in to
+-- (utils/ppp.ts). Found by the slow poll; the flag has the fast poll read who
+-- is connected.
+ALTER TABLE devices ADD COLUMN IF NOT EXISTS ppp_concentrator BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS ppp_concentrators (
+  device_id        INTEGER PRIMARY KEY REFERENCES devices(id) ON DELETE CASCADE,
+  servers          JSONB NOT NULL DEFAULT '[]',
+  users_read_at    TIMESTAMPTZ,
+  sessions_read_at TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS ppp_users (
+  device_id              INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+  name                   VARCHAR(128) NOT NULL,
+  service                VARCHAR(16) NOT NULL,
+  profile                VARCHAR(128),
+  remote_address         VARCHAR(128),
+  comment                TEXT,
+  disabled               BOOLEAN NOT NULL DEFAULT FALSE,
+  -- FALSE: seen connected, but not in the router's own list (RADIUS).
+  registered             BOOLEAN NOT NULL DEFAULT TRUE,
+  bound_interface        VARCHAR(128),
+  last_caller_id         VARCHAR(128),
+  -- As the router writes it, in its own time.
+  last_logged_out        VARCHAR(32),
+  last_disconnect_reason VARCHAR(128),
+  seen_online            BOOLEAN NOT NULL DEFAULT FALSE,
+  offline_since          TIMESTAMPTZ,
+  -- Chosen in the panel: alert when it goes down.
+  watched                BOOLEAN NOT NULL DEFAULT FALSE,
+  down_alerted_at        TIMESTAMPTZ,
+  PRIMARY KEY (device_id, name)
+);
+CREATE TABLE IF NOT EXISTS ppp_sessions (
+  id             BIGSERIAL PRIMARY KEY,
+  device_id      INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+  session_key    TEXT NOT NULL,
+  name           VARCHAR(128) NOT NULL,
+  service        VARCHAR(16) NOT NULL,
+  caller_id      VARCHAR(128),
+  address        VARCHAR(64),
+  interface      VARCHAR(160),
+  radius         BOOLEAN NOT NULL DEFAULT FALSE,
+  started_at     TIMESTAMPTZ NOT NULL,
+  last_seen_at   TIMESTAMPTZ NOT NULL,
+  ended_at       TIMESTAMPTZ,
+  last_rx        BIGINT,
+  last_tx        BIGINT,
+  upload_bytes   BIGINT NOT NULL DEFAULT 0,
+  download_bytes BIGINT NOT NULL DEFAULT 0,
+  upload_bps     BIGINT,
+  download_bps   BIGINT
+);
+CREATE INDEX IF NOT EXISTS idx_ppp_sessions_open ON ppp_sessions(device_id, name) WHERE ended_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_ppp_sessions_ended ON ppp_sessions(device_id, ended_at);
+CREATE INDEX IF NOT EXISTS idx_ppp_sessions_name ON ppp_sessions(device_id, name, ended_at);
+CREATE TABLE IF NOT EXISTS ppp_samples (
+  device_id    INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+  at           TIMESTAMPTZ NOT NULL,
+  online       INTEGER NOT NULL,
+  pppoe        INTEGER NOT NULL,
+  l2tp         INTEGER NOT NULL,
+  upload_bps   BIGINT,
+  download_bps BIGINT,
+  PRIMARY KEY (device_id, at)
+);
 `;
 
 const DEFAULT_SETTINGS = [
@@ -2262,6 +2328,8 @@ const DEFAULT_SETTINGS = [
   { key: 'retention_alert_history_days', value: 180 },
   { key: 'retention_audit_days', value: 365 },
   { key: 'retention_availability_days', value: 400 },
+  // PPP sessions that ended, and the clients-online history.
+  { key: 'retention_ppp_days', value: 90 },
   { key: 'spectral_scan_enabled', value: false },
   { key: 'spectral_scan_interval_hours', value: 24 },
   { key: 'ap_scan_enabled', value: false },

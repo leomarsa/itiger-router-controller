@@ -52,6 +52,7 @@ export const WEBHOOK_EVENTS = [
   'interface_errors', 'interface_flapping', 'optic_degraded',
   'routing_peer_down',
   'tunnel_down',
+  'ppp_mass_drop', 'ppp_user_down', 'ppp_user_up',
   'mlag_degraded',
   'platform_backup_failed',
   'scheduled_command_failed',

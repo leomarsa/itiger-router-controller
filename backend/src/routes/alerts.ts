@@ -53,6 +53,13 @@ const DEFAULT_RULES = [
   // An IPsec peer, EoIP/GRE/IPIP tunnel or PPPoE client that was up has been
   // down for the threshold, in minutes (#310). Off by default; per tunnel.
   { event_type: 'tunnel_down', enabled: false, threshold: 5, cooldown_min: 60 },
+  // Many clients of a PPP concentrator gone within 10 minutes: the threshold is
+  // the percentage of them. On by default: it says nothing without one.
+  { event_type: 'ppp_mass_drop', enabled: true, threshold: 30, cooldown_min: 30 },
+  // A PPP client marked in the panel is off for this many minutes, and is back.
+  // On by default: nobody is marked until someone chooses to.
+  { event_type: 'ppp_user_down', enabled: true, threshold: 2, cooldown_min: 5 },
+  { event_type: 'ppp_user_up', enabled: true, threshold: null, cooldown_min: 5 },
   // A critical MLAG finding (#376): not connected, split brain, peer link down,
   // miswired bond, heartbeat storm. On by default: it says nothing without MLAG.
   { event_type: 'mlag_degraded', enabled: true, threshold: null, cooldown_min: 60 },

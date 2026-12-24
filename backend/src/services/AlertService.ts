@@ -32,6 +32,9 @@ export type AlertEventType =
   | 'optic_degraded'
   | 'routing_peer_down'
   | 'tunnel_down'
+  | 'ppp_mass_drop'
+  | 'ppp_user_down'
+  | 'ppp_user_up'
   | 'mlag_degraded'
   | 'platform_backup_failed'
   | 'scheduled_command_failed'
@@ -86,6 +89,9 @@ const EVENT_LABELS: Record<string, string> = {
   optic_degraded:           'Optic Light Level',
   routing_peer_down:        'Routing Peer Down (BGP/OSPF)',
   tunnel_down:              'Tunnel Down (IPsec/EoIP/GRE/IPIP/PPPoE)',
+  ppp_mass_drop:            'Many PPP Clients Disconnected',
+  ppp_user_down:            'Watched PPP Client Disconnected',
+  ppp_user_up:              'Watched PPP Client Connected Again',
   mlag_degraded:            'MLAG Degraded',
   platform_backup_failed:   'Platform Backup Failed',
   scheduled_command_failed: 'Scheduled Command Failed',
@@ -112,6 +118,9 @@ const EVENT_EMOJI: Record<string, string> = {
   optic_degraded:           '🔦',
   routing_peer_down:        '🛣️',
   tunnel_down:              '🚇',
+  ppp_mass_drop:            '📉',
+  ppp_user_down:            '🔴',
+  ppp_user_up:              '🟢',
   mlag_degraded:            '🔗',
   platform_backup_failed:   '💾',
   scheduled_command_failed: '⏰',

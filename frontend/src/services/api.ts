@@ -3600,6 +3600,37 @@ export const tunnelsApi = {
       { params: { deviceId } }),
 };
 
+// ─── PPP concentrators ───────────────────────────────────────────────────────
+export interface PppConcentrator {
+  device_id: number; device_name: string; ip_address: string; device_status: string;
+  servers: { service: string; name: string; interface: string | null; enabled: boolean }[];
+  sessions_read_at: string | null; users_read_at: string | null;
+  registered: number; disabled: number; offline: number; watched_down: number; online: number;
+  upload_bps: number | null; download_bps: number | null; drops_24h: number; peak_24h: number | null;
+}
+/** A user of a concentrator, with its session when it has one (a row per session). */
+export interface PppClient {
+  name: string; user_service: string; profile: string | null; remote_address: string | null; comment: string | null;
+  disabled: boolean; registered: boolean; watched: boolean; offline_since: string | null;
+  last_caller_id: string | null; last_logged_out: string | null; last_disconnect_reason: string | null;
+  session_id: number | null; service: string | null; caller_id: string | null; address: string | null; interface: string | null;
+  radius: boolean | null; started_at: string | null; upload_bytes: number | null; download_bytes: number | null;
+  upload_bps: number | null; download_bps: number | null;
+}
+export interface PppPastSession {
+  id: number; name: string; comment: string | null; service: string; caller_id: string | null; address: string | null;
+  started_at: string; ended_at: string; upload_bytes: number; download_bytes: number;
+}
+export type PppRange = '1h' | '6h' | '24h' | '7d' | '30d';
+export const pppApi = {
+  concentrators: () => api.get<PppConcentrator[]>('/ppp'),
+  clients: (deviceId: number) => api.get<PppClient[]>(`/ppp/${deviceId}/users`),
+  history: (deviceId: number, range: PppRange) =>
+    api.get<{ time: string; online: number; lowest: number; upload_bps: number | null; download_bps: number | null }[]>(`/ppp/${deviceId}/history`, { params: { range } }),
+  sessions: (deviceId: number, name?: string) => api.get<PppPastSession[]>(`/ppp/${deviceId}/sessions`, { params: name === undefined ? {} : { name } }),
+  watch: (deviceId: number, name: string, watched: boolean) => api.put(`/ppp/${deviceId}/watch`, { name, watched }),
+};
+
 /** Netinstall from RouterOS devices (#310). */
 export type NetinstallSupport = 'installed' | 'available' | 'too-old' | 'unsupported' | 'unknown';
 export interface NetinstallFleetDevice {

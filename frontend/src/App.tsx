@@ -6,6 +6,7 @@ import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import SitesPage from './pages/SitesPage';
 import GeoPanelPage from './pages/GeoPanelPage';
+import PppConcentratorPage from './pages/PppConcentratorPage';
 import VersionsPage from './pages/VersionsPage';
 import RemoteAccessPage from './pages/RemoteAccessPage';
 import SiteLanding from './components/SiteLanding';
@@ -84,6 +85,7 @@ export default function App() {
           <Route index element={<SiteLanding />} />
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="geo" element={<GeoPanelPage />} />
+          <Route path="ppp" element={<PppConcentratorPage />} />
           <Route path="versions" element={<VersionsPage />} />
           <Route path="devices" element={<DevicesPage />} />
           <Route path="devices/:id" element={<KeyedByParam param="id"><DeviceDetailPage /></KeyedByParam>} />

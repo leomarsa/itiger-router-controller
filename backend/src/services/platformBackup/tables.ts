@@ -75,14 +75,14 @@ export const STATE_TABLES = new Set([
   'device_reboots', 'device_availability', 'device_poll_stats', 'interface_error_events', 'lte_cell_history',
   'lte_data_cap_sends', 'firmware_rollouts', 'firmware_rollout_devices', 'firmware_mirror_files',
   'optic_readings', 'discovered_alerted', 'dhcp_pool_usage', 'client_traffic_daily', 'netflow_sessions',
-  'proxy_connections', 'proxy_usage_hourly',
+  'proxy_connections', 'proxy_usage_hourly', 'ppp_sessions', 'ppp_samples',
   // Logged-out sessions: this server's own, and expired within a day.
   'revoked_sessions',
   // Read from the devices, other sources and feeds; polling reads them again.
   'ap_scan_data', 'bridge_vlan_entries', 'capsman_configurations', 'capsman_provisioning', 'capsman_radios',
   'client_destinations', 'clients', 'device_bridges', 'device_certificates', 'device_config_findings',
   'device_configs', 'device_live_cache', 'device_tunnels', 'dns_answers', 'dns_cache_names', 'dns_name_counts',
-  'cgnat_access', 'firewall_bans', 'interfaces', 'lte_interfaces', 'lte_observed_bands', 'mlag_bonds', 'proxy_certs', 'proxy_sources',
+  'cgnat_access', 'firewall_bans', 'interfaces', 'lte_interfaces', 'lte_observed_bands', 'mlag_bonds', 'ppp_concentrators', 'ppp_users', 'proxy_certs', 'proxy_sources',
   'reverse_proxy_rules', 'reverse_proxy_service', 'ros_cve_details', 'ros_cves', 'ros_release_notes', 'routing_peers',
   'spectral_scan_data', 'topology_links', 'vlans', 'wireguard_peers', 'wireless_interfaces', 'wireless_security_profiles',
 ]);

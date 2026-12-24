@@ -32,6 +32,9 @@
     /* ── surfaces (warm-neutral light) ── */
     --bg:          #f8f7f4;
     --surface:     #ffffff;
+    /* ── download and upload in the PPP charts ── */
+    --ppp-down:    #257de0;
+    --ppp-up:      #f47230;
     --surface-2:   #f2f1ec;
     --surface-3:   #e8e6e0;
 
@@ -98,6 +101,8 @@
     /* ── surfaces (warm-neutral dark) ── */
     --bg:          #0e0f12;
     --surface:     #15171b;
+    --ppp-down:    #338ced;
+    --ppp-up:      #e76624;
     --surface-2:   #1c1f24;
     --surface-3:   #23262c;
 
