@@ -34,6 +34,7 @@
        <li><a href="#geo"><b>GEO panel</b>Every device on the map, live</a></li>
        <li><a href="#acesso"><b>Remote access</b>Winbox, WebFig and SSH without a public IP</a></li>
        <li><a href="#pppoe"><b>PPPoE concentrator</b>Connected clients, speed and usage</a></li>
+       <li><a href="#ptp"><b>PtP links</b>Signal, rate and drops of your radios</a></li>
        <li><a href="#whatsapp"><b>Alerts on WhatsApp</b>The right alert to the right person</a></li>
        <li><a href="#usuarios"><b>Users by site</b>Each person sees only their sites</a></li>
        <li><a href="#local"><b>Location and contact</b>Where it is and who to talk to</a></li>
@@ -76,6 +77,7 @@
    <img data-src="../pagina/tela-en-geo.webp" data-name="GEO panel" data-text="Every device on the map, live" alt="GEO panel" width="1640" height="1265">
    <img data-src="../pagina/tela-en-acesso.webp" data-name="Remote access" data-text="Winbox, WebFig and SSH without a public IP" alt="Remote access" width="1640" height="1265">
    <img data-src="../pagina/tela-en-pppoe.webp" data-name="PPPoE concentrator" data-text="Connected clients, speed and usage" alt="PPPoE concentrator" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-ptp.webp" data-name="PtP links" data-text="Signal, rate and drops of your radios" alt="PtP links" width="1640" height="1266">
    <img data-src="../pagina/tela-en-whatsapp.webp" data-name="Alerts on WhatsApp" data-text="The right alert to the right person" alt="Alerts on WhatsApp" width="1640" height="1265">
    <img data-src="../pagina/tela-en-usuarios.webp" data-name="Users by site" data-text="Each person sees only their sites" alt="Users by site" width="1640" height="1265">
    <img data-src="../pagina/tela-en-local.webp" data-name="Location and contact" data-text="Where it is and who to talk to" alt="Location and contact" width="1640" height="1265">
@@ -128,7 +130,15 @@
   <div class="shot"><img loading="lazy" src="../pagina/tela-en-pppoe.webp" width="1640" height="1265" alt="PPPoE concentrator: router health, 206 connected clients, client and traffic charts and the client list"></div>
  </article>
 
- <article class="mod flip" id="whatsapp">
+ <article class="mod flip" id="ptp">
+  <div>
+   <h3>PtP links</h3>
+   <p>The panel pairs the AP and the Station radio by itself and shows the signal and rate at both ends. The signal is compared with what is usual for that link. It only reads the radios.</p>
+   <ul><li>Link down, back up or with low signal</li><li>Alerts on WhatsApp too</li><li>Up to 30 days of history, with the drops</li></ul>
+  </div>
+  <div class="shot"><img loading="lazy" src="../pagina/tela-en-ptp.webp" width="1640" height="1266" alt="PtP links: status, signal and rate at each end, and drops in 24 hours"></div>
+ </article>
+ <article class="mod" id="whatsapp">
   <div>
    <h3>Alerts on WhatsApp</h3>
    <p>The alert reaches the right person or group through your own Evolution API. Each recipient gets alerts from every site or only from the ones you tick.</p>
@@ -136,7 +146,7 @@
   </div>
   <div class="shot"><img loading="lazy" src="../pagina/tela-en-whatsapp.webp" width="1564" height="1206" alt="WhatsApp: alert recipients and the sites each one follows"></div>
  </article>
- <article class="mod" id="usuarios">
+ <article class="mod flip" id="usuarios">
   <div>
    <h3>Users by site</h3>
    <p>Choose which sites each person can reach. A limited user only sees and manages the devices, clients and events of those sites.</p>
@@ -249,7 +259,7 @@
   <div class="wrap">
    <div class="cols">
     <div class="mark"><b>iTiger Router Controller</b><p>MikroTik network management on your own server.</p></div>
-    <div><h3>Modules</h3><ul class="two"><li><a href="#geo">GEO panel</a></li><li><a href="#acesso">Remote access</a></li><li><a href="#pppoe">PPPoE concentrator</a></li><li><a href="#whatsapp">Alerts on WhatsApp</a></li><li><a href="#usuarios">Users by site</a></li><li><a href="#local">Location and contact</a></li><li><a href="#organizacao">Organization</a></li><li><a href="#versoes">Versions and news</a></li></ul></div>
+    <div><h3>Modules</h3><ul class="two"><li><a href="#geo">GEO panel</a></li><li><a href="#acesso">Remote access</a></li><li><a href="#pppoe">PPPoE concentrator</a></li><li><a href="#ptp">PtP links</a></li><li><a href="#whatsapp">Alerts on WhatsApp</a></li><li><a href="#usuarios">Users by site</a></li><li><a href="#local">Location and contact</a></li><li><a href="#organizacao">Organization</a></li><li><a href="#versoes">Versions and news</a></li></ul></div>
     <div><h3>Project</h3><ul><li><a href="https://github.com/leomarsa/itiger-router-controller">Source code</a></li><li><a href="https://github.com/leomarsa/itiger-router-controller/tree/main/docs">Documentation</a></li><li><a href="https://github.com/leomarsa/itiger-router-controller/blob/main/CHANGELOG.en.md">What changed</a></li><li><a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">Original project</a></li></ul></div>
     <div><h3>Language</h3><ul class="tongues"><li><a href="../" hreflang="pt-BR" lang="pt-BR"><img src="../pagina/bandeira-br.svg" alt="" width="22" height="16">Português</a></li><li><a href="../en/" hreflang="en" lang="en" aria-current="page"><img src="../pagina/bandeira-us.svg" alt="" width="22" height="16">English</a></li><li><a href="../fr/" hreflang="fr" lang="fr"><img src="../pagina/bandeira-fr.svg" alt="" width="22" height="16">Français</a></li></ul></div>
    </div>

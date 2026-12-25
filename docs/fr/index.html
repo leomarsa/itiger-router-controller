@@ -34,6 +34,7 @@
        <li><a href="#geo"><b>Panneau GEO</b>Tous les équipements sur la carte, en direct</a></li>
        <li><a href="#acesso"><b>Accès à distance</b>Winbox, WebFig et SSH sans IP publique</a></li>
        <li><a href="#pppoe"><b>Concentrateur PPPoE</b>Clients connectés, débit et consommation</a></li>
+       <li><a href="#ptp"><b>Liaisons PtP</b>Signal, débit et coupures de vos radios</a></li>
        <li><a href="#whatsapp"><b>Alertes sur WhatsApp</b>La bonne alerte à la bonne personne</a></li>
        <li><a href="#usuarios"><b>Utilisateurs par site</b>Chacun ne voit que ses sites</a></li>
        <li><a href="#local"><b>Lieu et contact</b>Où il se trouve et qui contacter</a></li>
@@ -76,6 +77,7 @@
    <img data-src="../pagina/tela-en-geo.webp" data-name="Panneau GEO" data-text="Tous les équipements sur la carte, en direct" alt="Panneau GEO" width="1640" height="1265">
    <img data-src="../pagina/tela-en-acesso.webp" data-name="Accès à distance" data-text="Winbox, WebFig et SSH sans IP publique" alt="Accès à distance" width="1640" height="1265">
    <img data-src="../pagina/tela-en-pppoe.webp" data-name="Concentrateur PPPoE" data-text="Clients connectés, débit et consommation" alt="Concentrateur PPPoE" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-ptp.webp" data-name="Liaisons PtP" data-text="Signal, débit et coupures de vos radios" alt="Liaisons PtP" width="1640" height="1266">
    <img data-src="../pagina/tela-en-whatsapp.webp" data-name="Alertes sur WhatsApp" data-text="La bonne alerte à la bonne personne" alt="Alertes sur WhatsApp" width="1640" height="1265">
    <img data-src="../pagina/tela-en-usuarios.webp" data-name="Utilisateurs par site" data-text="Chacun ne voit que ses sites" alt="Utilisateurs par site" width="1640" height="1265">
    <img data-src="../pagina/tela-en-local.webp" data-name="Lieu et contact" data-text="Où il se trouve et qui contacter" alt="Lieu et contact" width="1640" height="1265">
@@ -128,7 +130,15 @@
   <div class="shot"><img loading="lazy" src="../pagina/tela-en-pppoe.webp" width="1640" height="1265" alt="Concentrateur PPPoE : état du routeur, 206 clients connectés, graphiques des clients et du trafic et liste des clients"></div>
  </article>
 
- <article class="mod flip" id="whatsapp">
+ <article class="mod flip" id="ptp">
+  <div>
+   <h3>Liaisons PtP</h3>
+   <p>Le panneau associe tout seul la radio AP et la radio Station et affiche le signal et le débit des deux côtés. Le signal est comparé au niveau habituel de cette liaison. Il ne fait que lire les radios.</p>
+   <ul><li>Liaison coupée, rétablie ou signal faible</li><li>Alertes aussi sur WhatsApp</li><li>Jusqu’à 30 jours d’historique, avec les coupures</li></ul>
+  </div>
+  <div class="shot"><img loading="lazy" src="../pagina/tela-en-ptp.webp" width="1640" height="1266" alt="Liaisons PtP : état, signal et débit de chaque côté, et coupures sur 24 heures"></div>
+ </article>
+ <article class="mod" id="whatsapp">
   <div>
    <h3>Alertes sur WhatsApp</h3>
    <p>L’alerte arrive à la bonne personne ou au bon groupe par votre propre Evolution API. Chaque destinataire reçoit les alertes de tous les sites ou seulement de ceux que vous cochez.</p>
@@ -136,7 +146,7 @@
   </div>
   <div class="shot"><img loading="lazy" src="../pagina/tela-en-whatsapp.webp" width="1564" height="1206" alt="WhatsApp : destinataires des alertes et sites suivis par chacun"></div>
  </article>
- <article class="mod" id="usuarios">
+ <article class="mod flip" id="usuarios">
   <div>
    <h3>Utilisateurs par site</h3>
    <p>Choisissez les sites auxquels chaque personne a accès. Un utilisateur limité ne voit et ne gère que les équipements, clients et événements de ces sites.</p>
@@ -249,7 +259,7 @@
   <div class="wrap">
    <div class="cols">
     <div class="mark"><b>iTiger Router Controller</b><p>Gestion de réseaux MikroTik sur votre propre serveur.</p></div>
-    <div><h3>Modules</h3><ul class="two"><li><a href="#geo">Panneau GEO</a></li><li><a href="#acesso">Accès à distance</a></li><li><a href="#pppoe">Concentrateur PPPoE</a></li><li><a href="#whatsapp">Alertes sur WhatsApp</a></li><li><a href="#usuarios">Utilisateurs par site</a></li><li><a href="#local">Lieu et contact</a></li><li><a href="#organizacao">Organisation</a></li><li><a href="#versoes">Versions et nouveautés</a></li></ul></div>
+    <div><h3>Modules</h3><ul class="two"><li><a href="#geo">Panneau GEO</a></li><li><a href="#acesso">Accès à distance</a></li><li><a href="#pppoe">Concentrateur PPPoE</a></li><li><a href="#ptp">Liaisons PtP</a></li><li><a href="#whatsapp">Alertes sur WhatsApp</a></li><li><a href="#usuarios">Utilisateurs par site</a></li><li><a href="#local">Lieu et contact</a></li><li><a href="#organizacao">Organisation</a></li><li><a href="#versoes">Versions et nouveautés</a></li></ul></div>
     <div><h3>Projet</h3><ul><li><a href="https://github.com/leomarsa/itiger-router-controller">Code source</a></li><li><a href="https://github.com/leomarsa/itiger-router-controller/tree/main/docs">Documentation</a></li><li><a href="https://github.com/leomarsa/itiger-router-controller/blob/main/CHANGELOG.en.md">Nouveautés (en anglais)</a></li><li><a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">Projet d’origine</a></li></ul></div>
     <div><h3>Langue</h3><ul class="tongues"><li><a href="../" hreflang="pt-BR" lang="pt-BR"><img src="../pagina/bandeira-br.svg" alt="" width="22" height="16">Português</a></li><li><a href="../en/" hreflang="en" lang="en"><img src="../pagina/bandeira-us.svg" alt="" width="22" height="16">English</a></li><li><a href="../fr/" hreflang="fr" lang="fr" aria-current="page"><img src="../pagina/bandeira-fr.svg" alt="" width="22" height="16">Français</a></li></ul></div>
    </div>
