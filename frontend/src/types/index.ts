@@ -4,6 +4,8 @@ export interface User {
   id: number;
   username: string;
   email?: string | null;
+  /** Digits with the country code. */
+  whatsapp?: string | null;
   role: UserRole;
   auth_provider?: 'local' | 'oidc';
   created_at?: string;

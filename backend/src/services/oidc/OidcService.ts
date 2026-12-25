@@ -261,9 +261,10 @@ async function resolveUser(claims: Record<string, unknown>, config: OidcConfig):
   if (config.auto_provision) {
     const role = mappedRole ?? config.default_role;
     const username = await uniqueUsername(deriveUsername(claims, config));
+    // An address already on another account stays there: it can be on only one, and that must not stop the sign-in.
     const created = await queryOne<{ id: number; username: string; role: AppRole }>(
       `INSERT INTO users (username, email, role, auth_provider, oidc_issuer, oidc_subject)
-       VALUES ($1, $2, $3, 'oidc', $4, $5)
+       VALUES ($1, CASE WHEN EXISTS (SELECT 1 FROM users WHERE lower(email) = lower($2::text)) THEN NULL ELSE $2::text END, $3, 'oidc', $4, $5)
        RETURNING id, username, role`,
       [username, email, role, issuer, sub]
     );

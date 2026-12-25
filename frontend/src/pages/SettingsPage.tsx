@@ -42,6 +42,8 @@ import AcmeCaBundleCard from '../components/settings/AcmeCaBundleCard';
 import AcmeAttemptStatus from '../components/settings/AcmeAttemptStatus';
 import { useIsSiteScoped } from '../hooks/useCanWrite';
 import SiteAccessDialog from '../components/settings/SiteAccessDialog';
+import UserContactFields from '../components/settings/UserContactFields';
+import { contactErrors, formatPhone } from '../utils/siteDetails';
 import SiteAccessPicker from '../components/settings/SiteAccessPicker';
 import { accessPayload, choiceOf, choiceReady, isLimited, NO_SITES, singleRole, type SiteChoice, type UserSiteRole, type UserGroupRole } from '../components/settings/siteAccess';
 
@@ -67,6 +69,11 @@ interface EditUserState {
   role: UserRole;
   password: string;
   confirmPassword: string;
+  whatsapp: string;
+  email: string;
+  /** Its email comes from SSO, which sets it again at each sign-in. */
+  sso: boolean;
+  contactChanged: boolean;
   sites: SiteChoice;
   /** Its role differs between sites today (set in the Site access dialog). */
   mixed: boolean;
@@ -154,7 +161,7 @@ export default function SettingsPage() {
     enabled: settingsReader,
   });
 
-  const [newUser, setNewUser] = useState({ username: '', password: '', role: 'viewer' as UserRole, sites: NO_SITES });
+  const [newUser, setNewUser] = useState({ username: '', password: '', role: 'viewer' as UserRole, sites: NO_SITES, whatsapp: '', email: '' });
   const [userError, setUserError] = useState('');
   const [userSuccess, setUserSuccess] = useState('');
   const [editUser, setEditUser] = useState<EditUserState | null>(null);
@@ -164,11 +171,12 @@ export default function SettingsPage() {
 
   const createUserMutation = useMutation({
     mutationFn: () => settingsApi.createUser({
-      username: newUser.username, password: newUser.password, role: newUser.role, ...accessPayload(newUser.role, newUser.sites),
+      username: newUser.username, password: newUser.password, role: newUser.role,
+      whatsapp: newUser.whatsapp, email: newUser.email, ...accessPayload(newUser.role, newUser.sites),
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['settings-users'] });
-      setNewUser({ username: '', password: '', role: 'viewer', sites: NO_SITES });
+      setNewUser({ username: '', password: '', role: 'viewer', sites: NO_SITES, whatsapp: '', email: '' });
       setUserSuccess('User created successfully');
       setUserError('');
       setTimeout(() => setUserSuccess(''), 3000);
@@ -210,7 +218,11 @@ export default function SettingsPage() {
       Object.assign(data, accessPayload(editUser.role, editUser.sites));
     }
     if (editUser.password) data.password = editUser.password;
-    if (!editUser.accessChanged && !data.password) {
+    if (editUser.contactChanged) {
+      data.whatsapp = editUser.whatsapp;
+      if (!editUser.sso) data.email = editUser.email;
+    }
+    if (!editUser.accessChanged && !editUser.contactChanged && !data.password) {
       setEditUser(null);
       return;
     }
@@ -1252,6 +1264,7 @@ export default function SettingsPage() {
               <thead>
                 <tr className="border-b border-gray-100 dark:border-slate-700">
                   <th className="table-header px-4 py-2.5 text-left">Username</th>
+                  <th className="table-header px-4 py-2.5 text-left">Contact</th>
                   <th className="table-header px-4 py-2.5 text-left">Role</th>
                   <th className="table-header px-4 py-2.5 text-left">Access</th>
                   <th className="table-header px-4 py-2.5 text-left">Created</th>
@@ -1271,9 +1284,13 @@ export default function SettingsPage() {
                           <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">SSO</span>
                         )}
                       </div>
-                      {u.email && (
-                        <div className="text-xs text-gray-400 dark:text-slate-500 font-normal">{u.email}</div>
+                    </td>
+                    <td className="px-4 py-2.5 text-xs text-gray-600 dark:text-slate-300">
+                      {u.whatsapp && (
+                        <a href={`https://wa.me/${u.whatsapp}`} target="_blank" rel="noreferrer" className="block whitespace-nowrap hover:underline">{formatPhone(u.whatsapp)}</a>
                       )}
+                      {u.email && <a href={`mailto:${u.email}`} className="block break-all hover:underline">{u.email}</a>}
+                      {!u.whatsapp && !u.email && '—'}
                     </td>
                     <td className="px-4 py-2.5">
                       {/* A site-limited account's roles are per site; its own role column doesn't apply (P1-7). */}
@@ -1301,6 +1318,10 @@ export default function SettingsPage() {
                                 role: singleRole(u) ?? u.role,
                                 password: '',
                                 confirmPassword: '',
+                                whatsapp: formatPhone(u.whatsapp),
+                                email: u.email ?? '',
+                                sso: u.auth_provider === 'oidc',
+                                contactChanged: false,
                                 sites: choiceOf(u),
                                 mixed: singleRole(u) === null,
                                 accessChanged: false,
@@ -1378,6 +1399,7 @@ export default function SettingsPage() {
                   autoComplete="new-password"
                 />
               </div>
+              <UserContactFields value={newUser} onChange={(c) => setNewUser((f) => ({ ...f, ...c }))} />
               <SiteAccessPicker role={newUser.role} value={newUser.sites} onChange={(sites) => setNewUser((f) => ({ ...f, sites }))} />
 
               {userError && (
@@ -1393,7 +1415,7 @@ export default function SettingsPage() {
 
               <button
                 onClick={() => createUserMutation.mutate()}
-                disabled={!newUser.username || !newUser.password || !choiceReady(newUser.role, newUser.sites) || createUserMutation.isPending}
+                disabled={!newUser.username || !newUser.password || !choiceReady(newUser.role, newUser.sites) || Object.keys(contactErrors(newUser)).length > 0 || createUserMutation.isPending}
                 className="btn-primary flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
@@ -1926,6 +1948,8 @@ export default function SettingsPage() {
                   <p className="text-xs text-gray-400 mt-1">Cannot change your own role</p>
                 )}
               </div>
+              <UserContactFields value={editUser} sso={editUser.sso}
+                onChange={(c) => setEditUser((s) => s && ({ ...s, ...c, contactChanged: true }))} />
               {editUser.id !== user?.id && (
                 <SiteAccessPicker role={editUser.role} value={editUser.sites}
                   onChange={(sites) => setEditUser((s) => s && ({ ...s, sites, accessChanged: true }))} />
@@ -1972,7 +1996,7 @@ export default function SettingsPage() {
                 <button onClick={() => setEditUser(null)} className="btn-secondary">Cancel</button>
                 <button
                   onClick={handleUpdateUser}
-                  disabled={updateUserMutation.isPending || (editUser.accessChanged && !choiceReady(editUser.role, editUser.sites))}
+                  disabled={updateUserMutation.isPending || (editUser.contactChanged && Object.keys(contactErrors(editUser)).length > 0) || (editUser.accessChanged && !choiceReady(editUser.role, editUser.sites))}
                   className="btn-primary"
                 >
                   Save Changes

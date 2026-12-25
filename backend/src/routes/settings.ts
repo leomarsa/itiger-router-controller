@@ -1,3 +1,4 @@
+import { parseSiteDetails, SiteDetailsError } from '../utils/siteDetails';
 import { Router } from 'express';
 import { encryptionStatus, reencryptAll } from '../services/encryptedData';
 import { encryptionKeyInfo, encryptionKeyMissing, rotateEncryptionKey, retireOldEncryptionKeys } from '../utils/secrets';
@@ -185,7 +186,25 @@ async function writeAccess(db: Db, userId: number, sites: SiteRoleInput[] | unde
 
 const ADMIN_ALL_SITES = 'Admins have access to every site. Choose Viewer or Operator to limit the account to particular sites.';
 
-const USER_COLUMNS = `u.id, u.username, u.email, u.role, u.auth_provider, u.created_at,
+/**
+ * The person's WhatsApp and email, both optional: undefined leaves one as it
+ * is, blank clears it. The same rules as a device's contact.
+ */
+function parseContact(body: { whatsapp?: unknown; email?: unknown }): { ok: true; whatsapp?: string | null; email?: string | null } | { ok: false; error: string } {
+  try {
+    const d = parseSiteDetails({ contact_whatsapp: body.whatsapp, contact_email: body.email });
+    return { ok: true, whatsapp: d.contact_whatsapp, email: d.contact_email };
+  } catch (err) {
+    if (err instanceof SiteDetailsError) return { ok: false, error: err.message };
+    throw err;
+  }
+}
+
+const emailTaken = async (email: string | null | undefined, exceptId: number): Promise<boolean> =>
+  !!email && !!(await queryOne(`SELECT 1 FROM users WHERE lower(email) = lower($1) AND id <> $2`, [email, exceptId]));
+const EMAIL_TAKEN = 'Este e-mail já está em outro usuário.';
+
+const USER_COLUMNS = `u.id, u.username, u.email, u.whatsapp, u.role, u.auth_provider, u.created_at,
   COALESCE(
     (SELECT json_agg(json_build_object('site_id', usr.site_id, 'site_name', s.name, 'role', usr.role) ORDER BY s.name)
        FROM user_site_roles usr JOIN sites s ON s.id = usr.site_id WHERE usr.user_id = u.id),
@@ -224,14 +243,18 @@ router.post('/users', requireAdmin, async (req, res) => {
     return res.status(400).json({ error: ADMIN_ALL_SITES });
   }
 
+  const contact = parseContact(req.body);
+  if (!contact.ok) return res.status(400).json({ error: contact.error });
+
   const existing = await queryOne(`SELECT id FROM users WHERE username = $1`, [username]);
   if (existing) return res.status(409).json({ error: 'Username already exists' });
+  if (await emailTaken(contact.email, 0)) return res.status(409).json({ error: EMAIL_TAKEN });
 
   const hash = await bcrypt.hash(password, 12);
   const userId = await transaction(async (client) => {
     const { rows } = await client.query<{ id: number }>(
-      `INSERT INTO users (username, password_hash, role) VALUES ($1,$2,$3) RETURNING id`,
-      [username, hash, role]
+      `INSERT INTO users (username, password_hash, role, whatsapp, email) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+      [username, hash, role, contact.whatsapp ?? null, contact.email ?? null]
     );
     await writeAccess(client, rows[0].id, siteRoles.value, groupRoles.value);
     return rows[0].id;
@@ -245,8 +268,8 @@ router.put('/users/:id', requireAdmin, async (req, res) => {
   const userId = parseInt(req.params.id);
   const { role, password } = req.body;
 
-  const existing = await queryOne<{ id: number; role: string }>(
-    `SELECT id, role FROM users WHERE id = $1`,
+  const existing = await queryOne<{ id: number; role: string; auth_provider: string }>(
+    `SELECT id, role, auth_provider FROM users WHERE id = $1`,
     [userId]
   );
   if (!existing) return res.status(404).json({ error: 'User not found' });
@@ -271,6 +294,12 @@ router.put('/users/:id', requireAdmin, async (req, res) => {
   if ((role || existing.role) === 'admin' && (siteRoles.value?.length || groupRoles.value?.length)) {
     return res.status(400).json({ error: ADMIN_ALL_SITES });
   }
+  const contact = parseContact(req.body);
+  if (!contact.ok) return res.status(400).json({ error: contact.error });
+  if (contact.email !== undefined && existing.auth_provider === 'oidc') {
+    return res.status(400).json({ error: 'O e-mail deste usuário vem do SSO e não pode ser mudado aqui.' });
+  }
+  if (await emailTaken(contact.email, userId)) return res.status(409).json({ error: EMAIL_TAKEN });
   // Made an admin: any limit it had goes.
   const promoted = role === 'admin' && existing.role !== 'admin';
 
@@ -285,6 +314,8 @@ router.put('/users/:id', requireAdmin, async (req, res) => {
   await transaction(async (client) => {
     if (role) await client.query(`UPDATE users SET role = $1 WHERE id = $2`, [role, userId]);
     if (pwHash) await client.query(`UPDATE users SET password_hash = $1 WHERE id = $2`, [pwHash, userId]);
+    if (contact.whatsapp !== undefined) await client.query(`UPDATE users SET whatsapp = $1 WHERE id = $2`, [contact.whatsapp, userId]);
+    if (contact.email !== undefined) await client.query(`UPDATE users SET email = $1 WHERE id = $2`, [contact.email, userId]);
     await writeAccess(client, userId, promoted ? [] : siteRoles.value, promoted ? [] : groupRoles.value);
   });
   // A new role or a reset password ends the account's existing sessions, so a

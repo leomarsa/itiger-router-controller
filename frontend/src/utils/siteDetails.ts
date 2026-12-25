@@ -37,8 +37,15 @@ export function formatPhone(digits: string | null | undefined): string {
 
 /** What to fix, by field; the server checks again. */
 export function siteDetailsErrors(f: SiteDetailsForm): Partial<Record<keyof SiteDetailsForm, string>> {
-  const out: Partial<Record<keyof SiteDetailsForm, string>> = {};
-  if (!parseCoords(f.coords)) out.coords = 'Use latitude e longitude, como -15.6010, -56.0974.';
+  return {
+    ...(parseCoords(f.coords) ? {} : { coords: 'Use latitude e longitude, como -15.6010, -56.0974.' }),
+    ...contactErrors(f),
+  };
+}
+
+/** The same for a WhatsApp and an email alone, as on a user. Both may be blank. */
+export function contactErrors(f: { whatsapp: string; email: string }): { whatsapp?: string; email?: string } {
+  const out: { whatsapp?: string; email?: string } = {};
   const phone = f.whatsapp.replace(/[\s().-]/g, '');
   if (phone && !/^\+?\d{10,15}$/.test(phone)) out.whatsapp = 'Use DDD e número, como 65 99999-1234.';
   const email = f.email.trim();

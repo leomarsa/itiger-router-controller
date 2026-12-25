@@ -55,6 +55,8 @@ const MESSAGES: ReadonlyArray<readonly [string, string]> = [
   ['Nome do técnico de suporte', "Support technician's name"],
   ['WhatsApp do técnico de suporte', "Support technician's WhatsApp"],
   ['Site inválido. Use o formato www.empresa.com.br.', 'Invalid website. Use the format www.company.com.'],
+  ['Este e-mail já está em outro usuário.', 'Another user already has this email.'],
+  ['O e-mail deste usuário vem do SSO e não pode ser mudado aqui.', 'This user\'s email comes from SSO and can\'t be changed here.'],
   ['E-mail inválido. Use o formato nome@empresa.com.br.', 'Invalid email. Use the format name@company.com.'],
   ['CNPJ ou CPF inválido. Confira os números.', 'Invalid CNPJ or CPF. Check the digits.'],
   ['Escolha o país.', 'Choose the country.'],

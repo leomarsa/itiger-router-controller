@@ -6,6 +6,11 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.10.0 - 2026-12-25
+
+### Novidades
+- **WhatsApp e e-mail do usuário**: em Configurações, Usuários e perfis, informe o WhatsApp e o e-mail ao criar ou editar um usuário. Os dois são opcionais e aparecem na lista, na nova coluna Contato. Cada e-mail só pode estar em um usuário. Por enquanto servem de cadastro: o sistema ainda não envia avisos para eles.
+
 ## 2.9.0 - 2026-12-25
 
 ### Novidades

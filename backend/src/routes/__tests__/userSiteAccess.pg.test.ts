@@ -155,6 +155,23 @@ suite('accounts limited to sites', () => {
     expect(await limitsOf(u.id)).toEqual({ [id.A]: 'viewer' });
   });
 
+  it('keeps a WhatsApp and an email, both optional, and one email per account', async () => {
+    const { body: u } = await create({ username: 'maria', role: 'viewer', whatsapp: '(65) 99999-1234', email: ' maria@example.com ' });
+    expect([u.whatsapp, u.email]).toEqual(['5565999991234', 'maria@example.com']);
+    expect((await create({ username: 'other', email: 'MARIA@example.com' })).status).toBe(409);
+    expect((await create({ username: 'other', email: 'not-an-email' })).status).toBe(400);
+    expect((await create({ username: 'other', whatsapp: '123' })).status).toBe(400);
+    expect(await db.query(`SELECT 1 FROM users WHERE username = 'other'`)).toHaveLength(0);
+    const { body: blank } = await create({ username: 'blank', whatsapp: '', email: '' });
+    expect([blank.whatsapp, blank.email]).toEqual([null, null]);
+    expect((await edit(blank.id, { email: 'maria@example.com' })).status).toBe(409);
+    // Left out stays, blank clears; saving its own address again is fine.
+    expect((await edit(u.id, { role: 'operator' })).body).toMatchObject({ whatsapp: '5565999991234', email: 'maria@example.com' });
+    expect((await edit(u.id, { whatsapp: '', email: 'maria@example.com' })).body).toMatchObject({ whatsapp: null, email: 'maria@example.com' });
+    await db.query(`UPDATE users SET auth_provider = 'oidc' WHERE id = $1`, [u.id]);
+    expect((await edit(u.id, { email: 'x@example.com' })).status).toBe(400);
+  });
+
   it('maintenance windows: only those that cover a device of the account', async () => {
     currentUser = { userId: 9, username: 'v', role: 'viewer', siteRoles: { [id.A]: 'viewer' } };
     const { body } = await request(app).get('/api/maintenance-windows');

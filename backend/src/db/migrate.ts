@@ -465,6 +465,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN NOT NULL DEFAULT
 -- OIDC / SSO identity mapping. Local users keep password_hash; SSO users are
 -- keyed by (oidc_issuer, oidc_subject) and have a null password_hash.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(255);
+-- The person's own number, digits with the country code. Optional.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(20);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS oidc_subject VARCHAR(255);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS oidc_issuer VARCHAR(255);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(20) NOT NULL DEFAULT 'local';

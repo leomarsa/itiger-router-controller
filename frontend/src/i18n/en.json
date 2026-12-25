@@ -333,5 +333,8 @@
   "Todos os sites, inclusive os novos": "All sites, including new ones",
   "Grupo inteiro": "Whole group",
   "Marque pelo menos um site.": "Tick at least one site.",
-  "Este usuário tem perfis diferentes por site. Se você mudar o perfil ou os sites aqui, o mesmo perfil passa a valer em todos eles.": "This user has different roles in different sites. If you change the role or the sites here, the same role applies in all of them."
+  "Este usuário tem perfis diferentes por site. Se você mudar o perfil ou os sites aqui, o mesmo perfil passa a valer em todos eles.": "This user has different roles in different sites. If you change the role or the sites here, the same role applies in all of them.",
+  "WhatsApp (opcional)": "WhatsApp (optional)",
+  "E-mail (opcional)": "Email (optional)",
+  "Vem do SSO.": "Comes from SSO."
 }
