@@ -1,91 +1,98 @@
-<p align="center"><img src="frontend/public/logo-light.svg" width="88" alt="" /></p>
-
 <h1 align="center">iTiger Router Controller</h1>
 
-<p align="center">Acesse, monitore e proteja cada MikroTik em um só painel, no seu próprio servidor.<br />Em português e inglês, livre e gratuito.</p>
+<p align="center"><a href="https://leomarsa.github.io/itiger-router-controller/"><img src="docs/pagina/capa.webp" width="100%" alt="Todos os seus MikroTik em um só painel, no seu próprio servidor. Conhecer a página do projeto" /></a></p>
+
+<h3 align="center"><a href="https://leomarsa.github.io/itiger-router-controller/">leomarsa.github.io/itiger-router-controller</a></h3>
 
 <p align="center">
-  <a href="https://leomarsa.github.io/itiger-router-controller/">Página do projeto</a>
-  (<a href="https://leomarsa.github.io/itiger-router-controller/en/">English</a>, <a href="https://leomarsa.github.io/itiger-router-controller/fr/">Français</a>) ·
-  <a href="#módulos-itiger">Módulos</a> ·
-  <a href="#requisitos">Requisitos</a> ·
-  <a href="#instalar">Instalar</a> ·
-  <a href="docs/README.md">Documentação</a> ·
-  <a href="#origem-e-licença">Licença</a>
+  <a href="https://leomarsa.github.io/itiger-router-controller/"><img src="docs/pagina/bandeira-br.svg" width="20" alt="" /> Português</a> &nbsp;&nbsp;
+  <a href="https://leomarsa.github.io/itiger-router-controller/en/"><img src="docs/pagina/bandeira-us.svg" width="20" alt="" /> English</a> &nbsp;&nbsp;
+  <a href="https://leomarsa.github.io/itiger-router-controller/fr/"><img src="docs/pagina/bandeira-fr.svg" width="20" alt="" /> Français</a>
 </p>
 
-<p align="center"><img src="docs/telas/painel-geo.webp" width="100%" alt="Painel GEO: mapa com o status de cada equipamento e o cartão de um ponto de acesso fora do ar" /></p>
+<p align="center">
+  <a href="#módulos-itiger">Módulos</a> ·
+  <a href="#instalar">Instalar</a> ·
+  <a href="#requisitos">Requisitos</a> ·
+  <a href="docs/README.md">Documentação</a> ·
+  <a href="#contato">Contato</a> ·
+  <a href="#origem-e-licença">Licença</a>
+</p>
 
 ## Módulos iTiger
 
 Contribuição de **[Leomar Soares](https://github.com/leomarsa)** ao projeto original, o
 [mikrotik-manager](https://github.com/2GT-Media-Group-LLC/mikrotik-manager).
 
-### Painel GEO
-
-Todos os equipamentos no mapa, com o status ao vivo. Um clique mostra há quanto tempo o equipamento caiu,
-o endereço e o contato no local.
-
-### Concentrador PPPoE
-
-Clientes PPPoE, L2TP e de outros serviços PPP autenticados no próprio MikroTik: quem está conectado, velocidade,
-consumo e histórico, com aviso de queda em massa e a saúde do roteador. Só lê o roteador. [Como funciona](docs/network-services.md#ppp-concentrator)
-
-<img src="docs/telas/concentrador-pppoe.webp" width="100%" alt="Concentrador PPPoE: saúde do roteador, clientes conectados, tráfego e lista de clientes" />
-
-### Acesso remoto atrás de CGNAT
-
-O roteador abre um túnel WireGuard até o servidor e dispensa IP público. Winbox, WebFig, SSH e equipamentos da
-rede local são liberados para um só IP, com prazo para fechar. [Como funciona](docs/cgnat.md)
-
-<img src="docs/telas/acesso-remoto.webp" width="100%" alt="Acesso remoto: acessos abertos com prazo e roteadores conectados pelo túnel" />
-
-### Alertas por WhatsApp
-
-Avisos para pessoas e grupos pela sua [Evolution API](https://github.com/EvolutionAPI/evolution-api), com textos
-editáveis, histórico e reenvio automático. Cada alerta sai pelos canais que você escolher.
-
 <table>
   <tr>
-    <td width="50%"><img src="docs/telas/whatsapp.webp" alt="WhatsApp: conexão com a Evolution API e destinatários" /></td>
-    <td width="50%"><img src="docs/telas/alertas.webp" alt="Alertas: regras com os canais de envio de cada uma" /></td>
+    <td width="50%" valign="top">
+      <img src="docs/pagina/tela-geo.webp" width="100%" alt="Painel GEO: mapa com o status de cada equipamento" />
+      <h3>Painel GEO</h3>
+      <p>Todos os equipamentos no mapa, ao vivo. Um clique mostra há quanto tempo o equipamento caiu, o endereço e o contato no local.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/pagina/tela-acesso.webp" width="100%" alt="Acesso remoto: acessos abertos com prazo e roteadores no túnel" />
+      <h3>Acesso remoto</h3>
+      <p>Winbox, WebFig, SSH e a rede local, mesmo atrás de CGNAT. O acesso vale para um só IP e tem hora para fechar. <a href="docs/cgnat.md">Como funciona</a></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/pagina/tela-pppoe.webp" width="100%" alt="Concentrador PPPoE: saúde do roteador, clientes conectados e tráfego" />
+      <h3>Concentrador PPPoE</h3>
+      <p>Clientes PPPoE e L2TP: quem está conectado, velocidade, consumo e aviso de queda em massa. Só lê o roteador. <a href="docs/network-services.md#ppp-concentrator">Como funciona</a></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/pagina/tela-whatsapp.webp" width="100%" alt="Alertas no WhatsApp: conexão com a Evolution API e destinatários" />
+      <h3>Alertas no WhatsApp</h3>
+      <p>Avisos para pessoas e grupos pela sua <a href="https://github.com/EvolutionAPI/evolution-api">Evolution API</a>. Cada alerta sai pelos canais que você escolher.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/pagina/tela-local.webp" width="100%" alt="Local e contato: dados físicos do equipamento e mapa" />
+      <h3>Local e contato</h3>
+      <p>Endereço, coordenadas, responsável, WhatsApp e e-mail do lugar onde cada equipamento está instalado.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/pagina/tela-organizacao.webp" width="100%" alt="Organização: contatos da empresa, coordenador e técnico de suporte" />
+      <h3>Organização</h3>
+      <p>O cadastro da sua empresa. O coordenador e o técnico de suporte são avisados quando um equipamento sai do ar. <a href="docs/organization.md">Como funciona</a></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/pagina/tela-versoes.webp" width="100%" alt="Versões e novidades: versão instalada e melhorias de cada versão" />
+      <h3>Versões e novidades</h3>
+      <p>O painel avisa quando sai uma versão nova e mostra o que muda antes de você atualizar. <a href="CHANGELOG.md">Ver a lista</a></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/pagina/tela-idioma.webp" width="100%" alt="Português e inglês: escolha do idioma pela bandeira" />
+      <h3>Português e inglês</h3>
+      <p>Cada usuário escolhe o seu idioma pela bandeira. A empresa define o das mensagens de WhatsApp. <a href="docs/language.md">Como funciona</a></p>
+    </td>
   </tr>
 </table>
 
-### Local e contato
-
-Endereço, coordenadas, responsável, WhatsApp e e-mail do lugar onde cada equipamento está instalado.
-
-<img src="docs/telas/local-e-contato.webp" width="100%" alt="Dados físicos do equipamento: endereço, contato no local e mapa" />
-
-### Organização
-
-Cadastro da empresa que usa o sistema, para qualquer país, com endereço pelo CEP no Brasil. O coordenador e o técnico
-de suporte são avisados no WhatsApp quando um equipamento fica offline. [Como funciona](docs/organization.md)
-
-<img src="docs/telas/organizacao.webp" width="100%" alt="Organização: endereço, contatos, coordenador e técnico de suporte" />
-
-### Versões e novidades
-
-As melhorias de cada versão, com a data. Quando sai uma versão nova, o painel avisa e mostra o que muda antes de
-você atualizar. A mesma lista está no [CHANGELOG.md](CHANGELOG.md).
-
-<img src="docs/telas/versoes.webp" width="100%" alt="Versões e novidades: versão instalada e melhorias de cada versão, com a data" />
-
-### E também
-
-- **Interface em português e inglês**: cada usuário escolhe o seu pela bandeira, em [Configurações](docs/language.md).
-  Algumas telas técnicas ainda aparecem em inglês no modo português.
-- **Alerta de CPU e memória altas**, depois de 5 minutos seguidos acima do limite.
-- **Instalação e atualização com um comando.**
+O sistema também avisa quando a CPU ou a memória fica alta por 5 minutos seguidos.
 
 ## Base do sistema
 
-<img src="docs/telas/painel.webp" width="100%" alt="Painel: disponibilidade, clientes conectados, equipamentos e atividade" />
+<img src="docs/pagina/tela-painel.webp" width="100%" alt="Painel: clientes conectados, equipamentos, maiores consumidores e atividade" />
 
 Do mikrotik-manager vêm o monitoramento, a topologia, os backups com histórico, os modelos e comandos em massa,
 a atualização do RouterOS em etapas, a verificação de versões vulneráveis e as mudanças que se desfazem sozinhas
 quando o roteador perde o contato.
+
+## Instalar
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/leomarsa/itiger-router-controller/main/install.sh | sudo bash
+```
+
+Abra `https://IP-da-máquina`, aceite o aviso do certificado, entre com `admin` / `admin` e defina uma nova senha.
+O mesmo comando atualiza o sistema e mantém os dados.
 
 ## Requisitos
 
@@ -104,14 +111,10 @@ O sistema já roda em um Celeron J1800, de 2 núcleos, com 4 GB de memória.
 - **Para o acesso atrás de CGNAT:** IP público ou domínio, com as portas UDP 51820 e TCP 20000 a 20049 abertas.
 - **Para o WhatsApp:** um servidor Evolution API com uma instância conectada.
 
-## Instalar
+## Contato
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/leomarsa/itiger-router-controller/main/install.sh | sudo bash
-```
-
-Abra `https://IP-da-máquina`, aceite o aviso do certificado, entre com `admin` / `admin` e defina uma nova senha.
-O mesmo comando atualiza o sistema e mantém os dados.
+Leomar Soares, LSA Tecnologia & Telecom, Cuiabá/MT. Para suporte, customização ou um equipamento com o iTiger já
+instalado, fale pelo [WhatsApp](https://wa.me/5565996760062) ou pelo [e-mail](mailto:leomarsa@gmail.com).
 
 ## Origem e licença
 
