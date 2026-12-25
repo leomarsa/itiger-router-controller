@@ -2,11 +2,12 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  AlertTriangle, Check, FileText, History, Link2, Pencil, Plus, QrCode, RefreshCw, RotateCcw, Send, Trash2, Users, type LucideIcon,
+  AlertTriangle, Check, FileText, History, Link2, MapPin, Pencil, Plus, QrCode, RefreshCw, RotateCcw, Send, Trash2, Users, type LucideIcon,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { whatsappApi, type WhatsAppRecipient, type WhatsAppSettingsData } from '../../services/api';
+import { settingsApi, siteGroupsApi, sitesApi, whatsappApi, type WhatsAppRecipient, type WhatsAppSettingsData } from '../../services/api';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
+import { followed, reachOf, type Account } from './recipientSites';
 import { EN } from '../../i18n/language';
 
 const errorText = (e: unknown, fallback: string) =>
@@ -151,33 +152,110 @@ function ConnectionSection({ data, isAdmin }: { data: WhatsAppSettingsData; isAd
 
 // ─── Recipients ──────────────────────────────────────────────────────────────
 
+/** What tells one recipient from another; an account may have no number. */
+const recipientKey = (r: WhatsAppRecipient) => (r.user_id ? `user-${r.user_id}` : r.number);
+
+const useSites = () => useQuery({ queryKey: ['sites'], queryFn: () => sitesApi.list().then((r) => r.data) }).data;
+
+function SiteChooser({ value, reach, onChange }: {
+  value: number[] | null; reach: number[] | null; onChange: (v: number[] | null) => void;
+}) {
+  const sites = (useSites() ?? []).filter((s) => reach === null || reach.includes(s.id));
+  return (
+    <fieldset className="min-w-0">
+      <legend className="label">Recebe alertas de</legend>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-900 dark:text-white">
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="radio" checked={value === null} onChange={() => onChange(null)} />
+          <span>{reach === null ? 'Todos os sites, inclusive os novos' : 'Todos os sites a que o usuário tem acesso'}</span>
+        </label>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="radio" checked={value !== null} onChange={() => onChange(value ?? [])} /> Só os sites marcados
+        </label>
+      </div>
+      {value !== null && (
+        <div className="mt-2 max-h-52 overflow-y-auto rounded-lg border border-gray-200 dark:border-slate-700 divide-y divide-gray-100 dark:divide-slate-700/50">
+          {sites.map((s) => (
+            <label key={s.id} className="flex items-center gap-2 px-3 py-1.5 text-sm cursor-pointer text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-slate-700/30">
+              <input type="checkbox" checked={value.includes(s.id)} onChange={() => onChange(value.includes(s.id) ? value.filter((x) => x !== s.id) : [...value, s.id])} />
+              <span className="min-w-0 truncate">{s.name}</span>
+            </label>
+          ))}
+        </div>
+      )}
+      {value !== null && !sites.some((s) => value.includes(s.id)) && <p className="text-xs text-amber-600 mt-1">Marque pelo menos um site.</p>}
+      {(value !== null || reach !== null) && <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">Avisos gerais do sistema, como falha no backup do painel, só vão para quem recebe de todos os sites.</p>}
+    </fieldset>
+  );
+}
+
 function RecipientForm({ initial, others, onClose }: {
   initial?: WhatsAppRecipient; others: WhatsAppRecipient[]; onClose: () => void;
 }) {
-  const [form, setForm] = useState<WhatsAppRecipient>(initial ?? { name: '', number: '', enabled: true });
+  const [form, setForm] = useState<WhatsAppRecipient>(initial ?? { name: '', number: '', enabled: true, site_ids: null });
+  const [account, setAccount] = useState(initial?.user_id !== undefined);
   const [picking, setPicking] = useState(false);
   const save = useSave(onClose);
+  const sites = useSites() ?? [];
+  const { data: groupsOfSites } = useQuery({ queryKey: ['site-groups'], queryFn: () => siteGroupsApi.list().then((r) => r.data) });
+  const { data: users = [] } = useQuery({ queryKey: ['settings-users'], queryFn: () => settingsApi.getUsers().then((r) => r.data as Account[]) });
   const groups = useQuery({
     queryKey: ['whatsapp', 'groups'], queryFn: () => whatsappApi.groups().then((r) => r.data),
     enabled: picking, staleTime: 5 * 60_000, retry: false,
   });
+  const chosen = account ? users.find((u) => u.id === form.user_id) : undefined;
+  const reach = reachOf(chosen, groupsOfSites ?? []);
+  const taken = new Set(others.flatMap((r) => (r === initial ? [] : r.user_id ?? [])));
+  const ready = (account ? !!chosen?.whatsapp && !!groupsOfSites : !!form.number.trim())
+    && (form.site_ids === null || (followed(form.site_ids, reach, sites)?.length ?? 0) > 0);
+  const switchTo = (toAccount: boolean) => {
+    if (toAccount === account) return;
+    setAccount(toAccount);
+    setPicking(false);
+    setForm({ name: '', number: '', enabled: form.enabled, site_ids: form.site_ids });
+  };
+  const store = () => {
+    // Leaves out ticked sites that were deleted or that this account can't see.
+    const site_ids = form.site_ids && (followed(form.site_ids, reach, sites) ?? []).map((s) => s.id);
+    const next = { ...form, site_ids };
+    save.mutate({ recipients: initial ? others.map((r) => (r === initial ? next : r)) : [...others, next] });
+  };
 
   return (
     <div className="rounded-lg border border-dashed border-gray-300 dark:border-slate-600 p-3 space-y-3">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-900 dark:text-white">
+        <label className="flex items-center gap-2 cursor-pointer"><input type="radio" checked={account} onChange={() => switchTo(true)} /> Usuário cadastrado</label>
+        <label className="flex items-center gap-2 cursor-pointer"><input type="radio" checked={!account} onChange={() => switchTo(false)} /> Contato avulso ou grupo</label>
+      </div>
+      {account ? (
         <div>
-          <label className="label" htmlFor="wa-name">Name</label>
-          <input id="wa-name" className="input w-full" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        </div>
-        <div>
-          <label className="label" htmlFor="wa-number">WhatsApp number</label>
-          <input id="wa-number" className="input w-full" value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} placeholder="65 99999-1234" />
-          <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">Outside Brazil, start with + and the country code.{' '}
-            <button type="button" className="text-blue-600 dark:text-blue-400 underline" onClick={() => setPicking(true)}>Choose a group</button>
+          <label className="label" htmlFor="wa-user">Usuário</label>
+          <select id="wa-user" className="input w-full sm:w-96" value={form.user_id ?? ''} onChange={(e) => setForm({ ...form, user_id: Number(e.target.value) || undefined })}>
+            <option value="">Escolha um usuário</option>
+            {users.filter((u) => !taken.has(u.id)).map((u) => (
+              <option key={u.id} value={u.id} disabled={!u.whatsapp}>{u.whatsapp ? `${u.username} · +${u.whatsapp}` : `${u.username} (sem WhatsApp no cadastro)`}</option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">O número vem do cadastro do usuário e acompanha as mudanças feitas lá.{' '}
+            <Link className="text-blue-600 dark:text-blue-400 underline" to="/settings?tab=users">Abrir usuários</Link>
           </p>
         </div>
-      </div>
-      {picking && (groups.isLoading ? <p className="text-xs text-gray-500 dark:text-slate-400">Loading the groups. With many groups this takes up to a minute.</p>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="label" htmlFor="wa-name">Name</label>
+            <input id="wa-name" className="input w-full" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          </div>
+          <div>
+            <label className="label" htmlFor="wa-number">WhatsApp number</label>
+            <input id="wa-number" className="input w-full" value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} placeholder="65 99999-1234" />
+            <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">Outside Brazil, start with + and the country code.{' '}
+              <button type="button" className="text-blue-600 dark:text-blue-400 underline" onClick={() => setPicking(true)}>Choose a group</button>
+            </p>
+          </div>
+        </div>
+      )}
+      {picking && !account && (groups.isLoading ? <p className="text-xs text-gray-500 dark:text-slate-400">Loading the groups. With many groups this takes up to a minute.</p>
         : groups.error ? <Failure error={groups.error} />
         : (
           <select className="input w-full" aria-label="WhatsApp group" value={groups.data?.some((g) => g.id === form.number) ? form.number : ''}
@@ -186,15 +264,25 @@ function RecipientForm({ initial, others, onClose }: {
             {groups.data?.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
         ))}
+      <SiteChooser value={form.site_ids} reach={reach} onChange={(site_ids) => setForm({ ...form, site_ids })} />
       {save.error && <Failure error={save.error} />}
       <div className="flex justify-end gap-2">
         <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-        <button type="button" className="btn-primary" disabled={!form.number.trim() || save.isPending}
-          onClick={() => save.mutate({ recipients: initial ? others.map((r) => (r === initial ? form : r)) : [...others, form] })}>
-          {save.isPending ? 'Saving…' : 'Save'}
-        </button>
+        <button type="button" className="btn-primary" disabled={!ready || save.isPending} onClick={store}>{save.isPending ? 'Saving…' : 'Save'}</button>
       </div>
     </div>
+  );
+}
+
+function SitesLine({ r }: { r: WhatsAppRecipient }) {
+  const sites = useSites();
+  if (!sites) return null;
+  const list = followed(r.site_ids, r.access_site_ids ?? null, sites);
+  if (list?.length === 0) return <p className="text-xs text-amber-700 dark:text-amber-400">Sem nenhum site: não recebe alertas. Edite para escolher.</p>;
+  return (
+    <p className="text-xs text-gray-500 dark:text-slate-400 flex items-start gap-1.5">
+      <MapPin className="w-3.5 h-3.5 flex-shrink-0 mt-px" /><span>{list ? list.map((s) => s.name).join(', ') : 'Todos os sites'}</span>
+    </p>
   );
 }
 
@@ -208,36 +296,41 @@ function RecipientsSection({ data, isAdmin }: { data: WhatsAppSettingsData; isAd
     onSettled: () => qc.invalidateQueries({ queryKey: ['whatsapp', 'messages'] }),
   });
   const list = data.recipients;
+  // An active recipient gets what was chosen here, so only the other contacts are told apart.
+  const contacts = data.organization_contacts.filter((c) => !list.some((r) => r.enabled && r.number === c.number));
 
   return (
     <Section icon={Users} title="Recipients" hint="people and groups that get the alerts" action={isAdmin && editing === null && (
       <button type="button" className="btn-primary text-xs flex items-center gap-1" onClick={() => setEditing('new')}><Plus className="w-3.5 h-3.5" />Add</button>
     )}>
-      {list.length === 0 && editing === null && <p className="text-sm text-gray-500 dark:text-slate-400">Nobody receives alerts yet. Add a number or a group.</p>}
-      {list.map((r) => editing === r.number ? <RecipientForm key={r.number} initial={r} others={list} onClose={() => setEditing(null)} /> : (
-        <div key={r.number} className="rounded-lg border border-gray-200 dark:border-slate-700 p-3 space-y-1.5">
+      {list.length === 0 && editing === null && <p className="text-sm text-gray-500 dark:text-slate-400">Ninguém recebe alertas ainda. Adicione um usuário, um número ou um grupo.</p>}
+      {list.map((r) => editing === recipientKey(r) ? <RecipientForm key={recipientKey(r)} initial={r} others={list} onClose={() => setEditing(null)} /> : (
+        <div key={recipientKey(r)} className="rounded-lg border border-gray-200 dark:border-slate-700 p-3 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <input type="checkbox" className="rounded" aria-label={`Send to ${r.name}`} checked={r.enabled} disabled={!isAdmin || change.isPending}
               onChange={(e) => change.mutate({ recipients: list.map((x) => (x === r ? { ...r, enabled: e.target.checked } : x)) })} />
             <span className={clsx('text-sm font-medium', r.enabled ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-slate-500')}>{r.name}</span>
-            <span className="text-xs text-gray-500 dark:text-slate-400">{r.number.endsWith('@g.us') ? 'group' : `+${r.number}`}</span>
+            <span className="text-xs text-gray-500 dark:text-slate-400">{r.number.endsWith('@g.us') ? 'group' : r.number && `+${r.number}`}</span>
+            {r.user_id !== undefined && <span className="text-xs px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">Usuário</span>}
             {isAdmin && (
               <div className="ml-auto flex items-center gap-1">
-                <button type="button" className="btn-secondary text-xs flex items-center gap-1.5" disabled={test.isPending} onClick={() => test.mutate(r)}>
+                <button type="button" className="btn-secondary text-xs flex items-center gap-1.5" disabled={test.isPending || !r.number} onClick={() => test.mutate(r)}>
                   <Send className="w-3.5 h-3.5" />{test.isPending && test.variables === r ? 'Sending…' : 'Send test'}
                 </button>
-                <button type="button" className="p-1.5 text-gray-400 hover:text-blue-600" title="Edit" onClick={() => setEditing(r.number)}><Pencil className="w-4 h-4" /></button>
+                <button type="button" className="p-1.5 text-gray-400 hover:text-blue-600" title="Edit" onClick={() => setEditing(recipientKey(r))}><Pencil className="w-4 h-4" /></button>
                 <button type="button" className="p-1.5 text-gray-400 hover:text-red-600" title="Remove" onClick={() => { if (confirm(`Stop sending alerts to ${r.name}?`)) change.mutate({ recipients: list.filter((x) => x !== r) }); }}><Trash2 className="w-4 h-4" /></button>
               </div>
             )}
           </div>
+          <SitesLine r={r} />
+          {!r.number && <p className="text-xs text-amber-700 dark:text-amber-400">Este usuário está sem WhatsApp no cadastro: não recebe alertas.</p>}
           {test.variables?.number === r.number && test.isSuccess && <p className="text-xs text-green-700 dark:text-green-400 flex items-center gap-1.5"><Check className="w-3.5 h-3.5" />Test sent. Check WhatsApp.</p>}
           {test.variables?.number === r.number && test.error && <Failure error={test.error} />}
         </div>
       ))}
-      {data.organization_contacts.length > 0 && (
+      {contacts.length > 0 && (
         <p className="text-xs text-gray-500 dark:text-slate-400">
-          Quando um equipamento fica offline ou volta, também avisa {data.organization_contacts.map((c) => c.name).join(EN ? ' and ' : ' e ')}.{' '}
+          Quando um equipamento de qualquer site fica offline ou volta, também avisa {contacts.map((c) => c.name).join(EN ? ' and ' : ' e ')}.{' '}
           <Link className="text-blue-600 dark:text-blue-400 underline" to="/settings?tab=organization">Mudar em Organização</Link>
         </p>
       )}
@@ -372,7 +465,11 @@ function HistorySection({ data, isAdmin }: { data: WhatsAppSettingsData; isAdmin
 
 /** WhatsApp alerts through the operator's own Evolution API server. */
 export default function WhatsAppSettings({ isAdmin, onOpenAlerting }: { isAdmin: boolean; onOpenAlerting: () => void }) {
-  const { data, error } = useQuery({ queryKey: ['whatsapp', 'settings'], queryFn: () => whatsappApi.get().then((r) => r.data) });
+  const { data, error } = useQuery({
+    queryKey: ['whatsapp', 'settings'], queryFn: () => whatsappApi.get().then((r) => r.data),
+    // Numbers and sites also change on the users page.
+    refetchOnMount: 'always',
+  });
   if (error) return <div className="card p-5"><Failure error={error} /></div>;
   if (!data) return <div className="card p-5 text-sm text-gray-500 dark:text-slate-400">Loading…</div>;
   return (

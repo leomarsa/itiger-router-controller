@@ -285,8 +285,14 @@ Sends through your own [Evolution API](https://doc.evolution-api.com) server (ch
 | **Instance name** | As named in Evolution API |
 | **API key** | The instance's key, or the server's global one. Stored encrypted, sent in the `apikey` header |
 
-- **Recipients** are numbers or groups. 10 or 11 digits are read as Brazilian and get `55` in
-  front; start with `+` for another country.
+- **Recipients** are users of the panel, other people's numbers, or groups. A user's number is read
+  from the account each time, so it is changed there. 10 or 11 digits are read as Brazilian and get
+  `55` in front; start with `+` for another country.
+- **Sites**: each recipient gets the alerts of every site, or only of the sites ticked for them. A
+  user limited to some [sites](sites.md#per-site-access) never gets another site's alerts. Alerts
+  about no single site (a failed platform backup, a failed scheduled command, CVEs in the fleet) go
+  only to recipients of every site. This works together with **Send by**: that decides whether an
+  alert goes to WhatsApp at all, the site decides who gets it.
 - **Messages** are in Portuguese and can be edited, one standard text and one per alert. The
   technical detail of less common alerts stays in English. Times use the timezone set in General.
 - **Connect phone** shows the QR code when the instance isn't connected.

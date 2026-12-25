@@ -6,6 +6,17 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.11.0 - 2026-12-25
+
+### Novidades
+- **Destinatários por site**: em Configurações, WhatsApp, cada destinatário recebe os alertas de todos os sites, que é o padrão, ou só dos sites marcados. Assim cada pessoa pode acompanhar os seus sites.
+- **Usuário como destinatário**: escolha um usuário cadastrado, com o WhatsApp do cadastro dele, ou um contato avulso ou grupo. Se o número mudar no cadastro, os alertas acompanham. Um usuário limitado a alguns sites nunca recebe alertas dos outros.
+
+### Melhorias
+- O coordenador e o técnico de suporte da Organização continuam avisados de equipamento offline em todos os sites. Se um deles também for destinatário ativo com o mesmo número, vale o que foi escolhido em Destinatários.
+- Avisos gerais do sistema, como falha no backup do painel, vão só para quem recebe de todos os sites.
+- Os destinatários que já existem continuam recebendo de todos os sites.
+
 ## 2.10.0 - 2026-12-25
 
 ### Novidades

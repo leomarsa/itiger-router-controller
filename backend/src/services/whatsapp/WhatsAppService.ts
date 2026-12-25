@@ -2,6 +2,7 @@ import { query, queryOne } from '../../config/database';
 import { openConfig, sealConfig } from '../../utils/alertChannelSecrets';
 import { readConfig, WhatsAppInputError, type WhatsAppConfig } from './config';
 import { EvolutionError, requireOpen, sendText } from './evolutionClient';
+import { receives, resolveRecipients, siteOf, type AlertPlace } from './recipients';
 import { renderAlert, testMessage } from './messages';
 import { companyLanguage, type Language } from '../../utils/language';
 import { OFFLINE_EVENTS, offlineContacts, ORGANIZATION_KEY, type Organization } from '../../utils/organization';
@@ -83,18 +84,24 @@ export class WhatsAppService {
   }
 
   /**
-   * Queue an alert for every recipient, and a device going offline or coming
-   * back for the organization's contacts too. False when there are none.
+   * Queue an alert for the recipients who follow its site, and a device going
+   * offline or coming back for the organization's contacts too. False when
+   * there are none. A contact who is also an active recipient gets only what
+   * was chosen there, or leaving a site out would have no effect for them.
    * Which alerts come here is chosen on the rule.
    */
   async enqueue(
-    rawConfig: Record<string, unknown>, eventType: string, message: string, ctx: { deviceName?: string; details?: string },
+    rawConfig: Record<string, unknown>, eventType: string, message: string, ctx: { deviceName?: string; details?: string } & AlertPlace,
   ): Promise<boolean> {
     const config = readConfig(rawConfig);
     const language = await companyLanguage();
-    const to: { name: string; number: string }[] = config.recipients.filter((r) => r.enabled);
+    const active = (await resolveRecipients(config.recipients)).filter((r) => r.enabled && r.number);
+    const siteId = await siteOf(ctx);
+    // Someone can be listed both as an account and by number.
+    const to: { name: string; number: string }[] = active.filter((r) => receives(r, siteId))
+      .filter((r, i, all) => all.findIndex((x) => x.number === r.number) === i);
     if (OFFLINE_EVENTS.has(eventType)) {
-      to.push(...(await organizationContacts(language)).filter((c) => !to.some((r) => r.number === c.number)));
+      to.push(...(await organizationContacts(language)).filter((c) => !active.some((r) => r.number === c.number)));
     }
     if (to.length === 0) return false;
     const text = renderAlert(config.templates, { eventType, message, ...ctx, at: new Date(), timeZone: await appTimeZone() }, language);

@@ -23,7 +23,8 @@ Para desligar, use **Configurações → Modo sem internet → Consulta de CEP**
 ## Avisos de equipamento offline
 
 O coordenador e o técnico recebem um WhatsApp quando um equipamento fica offline e quando ele volta, sem precisar
-entrar na lista de destinatários do WhatsApp. Quem está nos dois lugares recebe uma vez só. Para isso:
+entrar na lista de destinatários do WhatsApp. Eles são avisados de todos os sites. Quem também é
+destinatário ativo recebe só o que foi escolhido lá, com os sites marcados. Para isso:
 
 - a Evolution API precisa estar conectada em **Configurações → WhatsApp**;
 - os alertas de equipamento offline e de volta precisam estar ligados para o WhatsApp em **Configurações → Alertas**.

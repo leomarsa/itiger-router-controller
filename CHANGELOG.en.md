@@ -6,6 +6,17 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.11.0 - 2026-12-25
+
+### What's new
+- **Recipients per site**: under Settings, WhatsApp, each recipient gets the alerts of every site, which is the default, or only of the ticked sites. That way each person can follow their own sites.
+- **Users as recipients**: choose a registered user, with the WhatsApp on their account, or another contact or group. If the number changes on the account, the alerts follow. A user limited to some sites never gets alerts from the others.
+
+### Improvements
+- The Organization's coordinator and support technician are still told about offline devices at every site. If one of them is also an active recipient with the same number, what was chosen under Recipients applies.
+- General system alerts, such as a failed panel backup, only go to those who get every site.
+- Existing recipients keep getting alerts from every site.
+
 ## 2.10.0 - 2026-12-25
 
 ### What's new

@@ -289,7 +289,7 @@ async function recordHostKeyMismatch(row: JumpHostRow, fp: string): Promise<void
   // Loaded when needed: the alert service pulls in the whole route tree.
   const { alertService } = await import('./AlertService');
   void alertService.dispatch('device_identity_changed', message, {
-    deviceName: row.name, cooldownKey: `jump_host_key_changed:${row.id}:${fp}`,
+    deviceName: row.name, siteId: row.site_id, cooldownKey: `jump_host_key_changed:${row.id}:${fp}`,
   });
 }
 

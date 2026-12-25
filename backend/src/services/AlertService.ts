@@ -43,6 +43,8 @@ export type AlertEventType =
 export interface AlertContext {
   deviceId?: number;
   deviceName?: string;
+  /** The site it is about, when there is no single device. */
+  siteId?: number | null;
   details?: string;
   /** Override the per-alert cooldown key (default: `${eventType}:${deviceId|'global'}`). */
   cooldownKey?: string;

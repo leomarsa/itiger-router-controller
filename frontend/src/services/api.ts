@@ -2375,7 +2375,15 @@ export const organizationApi = {
 };
 
 // ─── WhatsApp (Evolution API) ────────────────────────────────────────────────
-export interface WhatsAppRecipient { name: string; number: string; enabled: boolean }
+export interface WhatsAppRecipient {
+  /** For a panel account, both come from the account; `number` is empty when it has none. */
+  name: string; number: string; enabled: boolean;
+  user_id?: number;
+  /** The sites whose alerts it gets; null is every site. */
+  site_ids: number[] | null;
+  /** The sites a limited account may see. Sent by the server only. */
+  access_site_ids?: number[] | null;
+}
 export interface WhatsAppEvent { type: string; label: string; emoji: string }
 export interface WhatsAppSettingsData {
   configured: boolean; enabled: boolean; server_url: string; instance: string; api_key: string;

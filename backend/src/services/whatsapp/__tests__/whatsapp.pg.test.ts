@@ -55,9 +55,9 @@ suite('WhatsApp queue', () => {
     config = {
       server_url: await evo.listen(), instance: 'itiger', api_key: 'key-1', templates: {},
       recipients: [
-        { name: 'Ana', number: '5565999991234', enabled: true },
-        { name: 'Bia', number: '5565988884321', enabled: true },
-        { name: 'Caio', number: '5565977774321', enabled: false },
+        { name: 'Ana', number: '5565999991234', enabled: true, site_ids: null },
+        { name: 'Bia', number: '5565988884321', enabled: true, site_ids: null },
+        { name: 'Caio', number: '5565977774321', enabled: false, site_ids: null },
       ],
     };
     await alerts.upsertRule('device_offline', { enabled: true, cooldown_min: 0 });
@@ -110,6 +110,76 @@ suite('WhatsApp queue', () => {
     } finally {
       await db.query(`DELETE FROM app_settings WHERE key = 'organization'`);
     }
+  });
+
+  describe('by site', () => {
+    let site: { a: number; b: number };
+    let device: number;
+    const user = async (name: string, whatsapp: string | null) => (await db.query<{ id: number }>(
+      `INSERT INTO users (username, password_hash, role, whatsapp) VALUES ($1, 'x', 'viewer', $2) RETURNING id`, [name, whatsapp]))[0].id;
+    const sentTo = async (recipients: object[], event: string, ctx: object) => {
+      await db.query(`DELETE FROM whatsapp_messages`);
+      await service.enqueue({ ...config, recipients: recipients as typeof config.recipients }, event, 'x', ctx);
+      return (await rows()).map((r) => r.number);
+    };
+    const ana = (site_ids: number[] | null) => ({ name: 'Ana', number: '5565999991234', enabled: true, site_ids });
+
+    beforeAll(async () => {
+      const [a, b] = await db.query<{ id: number }>(`INSERT INTO sites (name) VALUES ('A'), ('B') RETURNING id`);
+      site = { a: a.id, b: b.id };
+      device = (await db.query<{ id: number }>(
+        `INSERT INTO devices (name, ip_address, api_username, api_password_encrypted, site_id) VALUES ('RB', '192.0.2.1', 'u', 'x', $1) RETURNING id`, [site.a]))[0].id;
+    });
+
+    it('sends an alert only to those who follow its site', async () => {
+      expect(await sentTo([ana([site.a])], 'high_cpu', { deviceId: device })).toHaveLength(1);
+      expect(await sentTo([ana([site.b])], 'high_cpu', { deviceId: device })).toHaveLength(0);
+      expect(await sentTo([ana([])], 'high_cpu', { deviceId: device })).toHaveLength(0);
+      expect(await sentTo([ana([site.b])], 'device_offline', { siteId: site.b })).toHaveLength(1);
+      // About the whole system: only those who get every site.
+      expect(await sentTo([ana([site.a, site.b])], 'platform_backup_failed', {})).toHaveLength(0);
+      expect(await sentTo([ana(null)], 'platform_backup_failed', {})).toHaveLength(1);
+    });
+
+    it('reads an account when sending: its number, and the sites it may see', async () => {
+      const id = await user('bia', '5565988884321');
+      const bia = (site_ids: number[] | null) => ({ user_id: id, name: '', number: '', enabled: true, site_ids });
+      expect(await sentTo([bia(null)], 'high_cpu', { deviceId: device })).toEqual(['5565988884321']);
+      await db.query(`UPDATE users SET whatsapp = '5565911112222' WHERE id = $1`, [id]);
+      expect(await sentTo([bia([site.a])], 'high_cpu', { deviceId: device })).toEqual(['5565911112222']);
+      // Listed by number too: one message.
+      expect(await sentTo([bia(null), { ...ana(null), number: '5565911112222' }], 'high_cpu', { deviceId: device })).toHaveLength(1);
+
+      await db.query(`INSERT INTO user_site_roles (user_id, site_id, role) VALUES ($1, $2, 'viewer')`, [id, site.b]);
+      expect(await sentTo([bia(null)], 'high_cpu', { deviceId: device })).toHaveLength(0);
+      expect(await sentTo([bia([site.a])], 'high_cpu', { deviceId: device })).toHaveLength(0);
+      expect(await sentTo([bia(null)], 'platform_backup_failed', {})).toHaveLength(0);
+      expect(await sentTo([bia(null)], 'high_cpu', { siteId: site.b })).toHaveLength(1);
+
+      // A group reaches its sites too.
+      const [group] = await db.query<{ id: number }>(`INSERT INTO site_groups (name) VALUES ('G') RETURNING id`);
+      await db.query(`UPDATE sites SET group_id = $1 WHERE id = $2`, [group.id, site.a]);
+      await db.query(`INSERT INTO user_group_roles (user_id, group_id, role) VALUES ($1, $2, 'viewer')`, [id, group.id]);
+      expect(await sentTo([bia(null)], 'high_cpu', { deviceId: device })).toHaveLength(1);
+
+      await db.query(`UPDATE users SET whatsapp = NULL WHERE id = $1`, [id]);
+      expect(await sentTo([bia(null)], 'high_cpu', { siteId: site.b })).toHaveLength(0);
+      await db.query(`DELETE FROM users WHERE id = $1`, [id]);
+      expect(await sentTo([bia(null)], 'high_cpu', { siteId: site.b })).toHaveLength(0);
+    });
+
+    it('lets the choice made here win over the organization’s contacts', async () => {
+      await db.query(`INSERT INTO app_settings (key, value) VALUES ('organization', $1)`, [JSON.stringify({
+        offline_alerts: true, coordinator_name: 'Ana', coordinator_whatsapp: '5565999991234',
+      })]);
+      try {
+        expect(await sentTo([ana([site.b])], 'device_offline', { deviceId: device })).toHaveLength(0);
+        expect(await sentTo([{ ...ana([site.b]), enabled: false }], 'device_offline', { deviceId: device })).toHaveLength(1);
+        expect(await sentTo([], 'device_offline', { deviceId: device })).toHaveLength(1);
+      } finally {
+        await db.query(`DELETE FROM app_settings WHERE key = 'organization'`);
+      }
+    });
   });
 
   it('keeps messages while the phone is disconnected, without using up tries', async () => {

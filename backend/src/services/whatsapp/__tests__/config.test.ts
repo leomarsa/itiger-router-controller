@@ -1,4 +1,4 @@
-import { normalizeNumber, parseRecipients, parseServerUrl, parseTemplates } from '../config';
+import { normalizeNumber, parseRecipients, parseServerUrl, parseTemplates, readConfig } from '../config';
 import { EVENTS, EVENT_TYPES, localTime, renderAlert, translateMessage } from '../messages';
 
 describe('normalizeNumber', () => {
@@ -24,8 +24,18 @@ describe('settings', () => {
     }
   });
   it('names a recipient by the number when there is no name, and refuses the same number twice', () => {
-    expect(parseRecipients([{ number: '65 99999-1234' }])).toEqual([{ name: '5565999991234', number: '5565999991234', enabled: true }]);
+    expect(parseRecipients([{ number: '65 99999-1234' }])).toEqual([{ name: '5565999991234', number: '5565999991234', enabled: true, site_ids: null }]);
     expect(() => parseRecipients([{ number: '65999991234' }, { number: '+5565999991234' }])).toThrow(/repetido/);
+  });
+  it('takes an account by its id alone, once, and the sites chosen for a recipient', () => {
+    expect(parseRecipients([{ user_id: 3, name: 'x', number: 'x', site_ids: [2, 2, 5] }])).toEqual([{ user_id: 3, name: '', number: '', enabled: true, site_ids: [2, 5] }]);
+    expect(() => parseRecipients([{ user_id: 3 }, { user_id: 3 }])).toThrow(/repetido/);
+    expect(() => parseRecipients([{ user_id: '3 OR 1=1' }])).toThrow(/usuário/);
+    for (const site_ids of ['1', [0], ['1'], [1.5]]) expect(() => parseRecipients([{ number: '65999991234', site_ids }])).toThrow(/sites/);
+  });
+  it('never turns an empty list of sites into every site', () => {
+    expect(parseRecipients([{ number: '65999991234', site_ids: [] }])[0].site_ids).toEqual([]);
+    expect(readConfig({ recipients: [{ name: 'A', number: '1', enabled: true }] }).recipients[0].site_ids).toBeNull();
   });
   it('drops empty and unknown texts', () => {
     expect(parseTemplates({ default: 'a', device_offline: ' ', nope: 'x' }, EVENT_TYPES)).toEqual({ default: 'a' });

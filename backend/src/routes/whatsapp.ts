@@ -7,6 +7,7 @@ import { organizationContacts, whatsAppService } from '../services/whatsapp/What
 import {
   normalizeNumber, parseRecipients, parseServerUrl, parseTemplates, readConfig, WhatsAppInputError, type WhatsAppConfig,
 } from '../services/whatsapp/config';
+import { resolveRecipients } from '../services/whatsapp/recipients';
 import { connectedAccount, connectionState, EvolutionError, listGroups, pairingQr } from '../services/whatsapp/evolutionClient';
 import { companyLanguage, fieldLanguage, requestLanguage } from '../utils/language';
 import { defaultTemplate, EVENT_TYPES, eventNames, renderAlert, VARIABLES } from '../services/whatsapp/messages';
@@ -44,6 +45,7 @@ router.get('/', requireSettingsRead, handle(async (req, res) => {
     configured: channel !== null,
     enabled: channel?.enabled ?? true,
     ...config,
+    recipients: await resolveRecipients(config.recipients),
     api_key: config.api_key ? MASK : '',
     organization_contacts: await organizationContacts(language),
     events: eventNames(language),

@@ -1543,6 +1543,7 @@ export class PollerService {
         queryOne<{ name: string }>(`SELECT name FROM sites WHERE id = $1`, [d.site_id ?? null])
           .catch(() => null)
           .then((site) => alertService.dispatch('device_online', siteRecoveryMessage(site?.name ?? null), {
+            siteId: d.site_id ?? null,
             cooldownKey: `device_online:site:${d.site_id ?? 'none'}`,
           }))
           .catch(() => {});
@@ -1846,6 +1847,7 @@ export class PollerService {
           `Unmanaged device discovered: ${nb.neighbor_identity || nb.neighbor_address} (${nb.neighbor_address})`,
           {
             details: nb.neighbor_identity || undefined,
+            siteId: siteId || null,
             // Per site: the same address at two customers is two devices (P2-19).
             cooldownKey: `device_discovered:${siteId}:${nb.neighbor_address}`,
           }
@@ -2023,6 +2025,7 @@ export class PollerService {
         if (site) {
           await setAlert('site');
           alertService.dispatch('device_offline', siteOutageMessage(site.name, site.failing, site.total), {
+            siteId: d?.site_id ?? null,
             cooldownKey: `device_offline:site:${d?.site_id ?? 'none'}`,
           }).catch(() => {});
           return;

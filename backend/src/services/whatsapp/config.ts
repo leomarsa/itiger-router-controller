@@ -12,6 +12,10 @@ export interface Recipient {
   /** Digits with the country code, or a group id (`...@g.us`). */
   number: string;
   enabled: boolean;
+  /** A panel account. Its name and number are read from the account when used, so they are empty here. */
+  user_id?: number;
+  /** The sites whose alerts this one gets; null is every site, including ones added later. */
+  site_ids: number[] | null;
 }
 
 export interface WhatsAppConfig {
@@ -62,17 +66,34 @@ export function parseServerUrl(raw: unknown): string {
   return server;
 }
 
+const isId = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= 2_147_483_647;
+
+/** An empty list is kept: it is what is left when a recipient's only site is deleted, and it must not become "every site". */
+function parseSiteIds(raw: unknown): number[] | null {
+  if (raw === undefined || raw === null) return null;
+  if (!Array.isArray(raw) || raw.length > 10_000 || !raw.every(isId)) throw new WhatsAppInputError('A lista de sites do destinatário é inválida.');
+  return [...new Set(raw)];
+}
+
 export function parseRecipients(raw: unknown): Recipient[] {
   if (!Array.isArray(raw)) throw new WhatsAppInputError('A lista de destinatários é inválida.');
   if (raw.length > MAX_RECIPIENTS) throw new WhatsAppInputError(`São no máximo ${MAX_RECIPIENTS} destinatários.`);
-  const seen = new Set<string>();
+  const seen = new Set<string | number>();
   return raw.map((entry: unknown) => {
     const r = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+    const common = { enabled: r.enabled !== false, site_ids: parseSiteIds(r.site_ids) };
+    if (r.user_id !== undefined && r.user_id !== null) {
+      const id = r.user_id;
+      if (!isId(id)) throw new WhatsAppInputError('O usuário escolhido é inválido.');
+      if (seen.has(id)) throw new WhatsAppInputError('Um usuário está repetido na lista.');
+      seen.add(id);
+      return { name: '', number: '', user_id: id, ...common };
+    }
     const number = normalizeNumber(typeof r.number === 'string' ? r.number : '');
     if (seen.has(number)) throw new WhatsAppInputError(`O número ${number} está repetido.`);
     seen.add(number);
     const name = typeof r.name === 'string' ? r.name.trim().slice(0, 100) : '';
-    return { name: name || number, number, enabled: r.enabled !== false };
+    return { name: name || number, number, ...common };
   });
 }
 
@@ -94,7 +115,9 @@ export function readConfig(raw: Record<string, unknown>): WhatsAppConfig {
     server_url: text(raw.server_url),
     instance: text(raw.instance),
     api_key: text(raw.api_key),
-    recipients: Array.isArray(raw.recipients) ? (raw.recipients as Recipient[]) : [],
+    recipients: Array.isArray(raw.recipients)
+      // Saved before sites could be chosen: every site.
+      ? (raw.recipients as Recipient[]).map((r) => ({ ...r, site_ids: r.site_ids ?? null })) : [],
     templates: raw.templates && typeof raw.templates === 'object' ? (raw.templates as Record<string, string>) : {},
   };
 }
