@@ -6,6 +6,11 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.13.1 - 2026-12-25
+
+### Melhorias
+- **Desenvolvedor desta versão**: em Configurações, Organização, cartão mais limpo, com o nome completo e um QR code. Aponte a câmera do celular para salvar o contato.
+
 ## 2.13.0 - 2026-12-25
 
 ### Novidades

@@ -1,14 +1,14 @@
 import { useId, useMemo, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, BellRing, Building2, Check, Code2, ExternalLink, Globe, Loader2, Mail, MapPin, MessageCircle, Phone, type LucideIcon } from 'lucide-react';
-import clsx from 'clsx';
+import { AlertTriangle, BellRing, Building2, Check, Code2, Loader2, Mail, MapPin, MessageCircle, Phone, type LucideIcon } from 'lucide-react';
 import { AUTHOR_URL, BRAND, DEVELOPER } from '../../brand';
 import { organizationApi, type Organization, type OrganizationData } from '../../services/api';
 import {
   BRAZIL_STATES, completeCep, countries, countryLabels, organizationForm, withCepAddress,
 } from '../../utils/organization';
 import { formatPhone } from '../../utils/siteDetails';
+import { contactQrSvg, developerVCard } from '../../utils/contactCard';
 
 const errorText = (e: unknown, fallback: string) =>
   (e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
@@ -206,35 +206,37 @@ const SUBJECT = `Suporte ou customização do ${BRAND}`;
 const WHATSAPP_URL = `https://wa.me/${DEVELOPER.whatsapp}?text=${encodeURIComponent(`Olá! Quero falar sobre suporte ou customização do ${BRAND}.`)}`;
 const EMAIL_URL = `mailto:${DEVELOPER.email}?subject=${encodeURIComponent(SUBJECT)}`;
 
-function Out({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
-  return <a href={href} target="_blank" rel="noopener noreferrer" className={clsx('inline-flex items-center gap-1.5', className)}>{children}</a>;
+function ContactLink({ href, icon: Icon, children }: { href: string; icon: LucideIcon; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer"
+      className="w-fit max-w-full inline-flex items-center gap-2.5 text-sm text-gray-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400">
+      <Icon className="w-4 h-4 flex-shrink-0 text-gray-400 dark:text-slate-500" /><span className="break-all">{children}</span>
+    </a>
+  );
 }
 
 function DeveloperCard() {
-  const link = 'text-sm text-blue-600 dark:text-blue-400 hover:underline';
+  const qr = useMemo(() => contactQrSvg(developerVCard()), []);
   return (
-    <section className="card p-5 space-y-4">
-      <div>
-        <h3 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2"><Code2 className="w-4 h-4 text-blue-500" />Desenvolvedor desta versão</h3>
-        <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
-          Fale com ele para contratar suporte ou customização, ou para tirar dúvidas sobre o sistema.
-        </p>
+    <section className="card p-6 flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-10">
+      <div className="flex-1 min-w-0">
+        <p className="text-xs text-gray-500 dark:text-slate-400">Desenvolvedor desta versão</p>
+        <h3 className="mt-1 text-xl font-semibold tracking-tight text-gray-900 dark:text-white">{DEVELOPER.name}</h3>
+        <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">{DEVELOPER.role}</p>
+        <p className="text-sm text-gray-600 dark:text-slate-300">{DEVELOPER.company} · {DEVELOPER.place}</p>
+        <div className="mt-5 flex flex-col gap-2.5">
+          <ContactLink href={WHATSAPP_URL} icon={MessageCircle}>{formatPhone(DEVELOPER.whatsapp)}</ContactLink>
+          <ContactLink href={EMAIL_URL} icon={Mail}>{DEVELOPER.email}</ContactLink>
+          <ContactLink href={AUTHOR_URL} icon={Code2}>{AUTHOR_URL.replace('https://', '')}</ContactLink>
+        </div>
+        <p className="mt-5 text-xs text-gray-500 dark:text-slate-400">Suporte, customização e dúvidas sobre o sistema.</p>
       </div>
-      <div>
-        <div className="font-medium text-gray-900 dark:text-white">{DEVELOPER.name}</div>
-        <div className="text-sm text-gray-600 dark:text-slate-300">{DEVELOPER.role}</div>
-        <div className="text-sm text-gray-600 dark:text-slate-300">{DEVELOPER.company} · {DEVELOPER.place}</div>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Out href={WHATSAPP_URL} className="btn-primary text-sm"><MessageCircle className="w-4 h-4" />WhatsApp {formatPhone(DEVELOPER.whatsapp)}</Out>
-        <Out href={EMAIL_URL} className="btn-secondary text-sm"><Mail className="w-4 h-4" />{DEVELOPER.email}</Out>
-        <Out href={AUTHOR_URL} className="btn-secondary text-sm"><Code2 className="w-4 h-4" />Perfil no GitHub</Out>
-      </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1">
-        {DEVELOPER.websites.map((url) => (
-          <Out key={url} href={url} className={link}><Globe className="w-3.5 h-3.5" />{new URL(url).hostname}<ExternalLink className="w-3 h-3 opacity-60" /></Out>
-        ))}
-      </div>
+      <figure className="flex-shrink-0 w-44 self-center">
+        {/* Always dark on white: many phones don't read a QR code with the colors the other way round. */}
+        <div role="img" aria-label="QR code com o contato do desenvolvedor" className="w-44 h-44 rounded-xl border border-gray-200 dark:border-transparent bg-white overflow-hidden [&_svg]:w-full [&_svg]:h-full"
+          dangerouslySetInnerHTML={{ __html: qr }} />
+        <figcaption className="mt-2 px-2 text-xs text-center text-gray-500 dark:text-slate-400">Aponte a câmera para salvar o contato</figcaption>
+      </figure>
     </section>
   );
 }
