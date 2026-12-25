@@ -123,6 +123,19 @@
   });
 }
 
+// The tiger comes up from behind the contact card when it is scrolled into view
+{
+  const host = document.querySelector('.host');
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    host.classList.add('hide');
+    new IntersectionObserver(([e], seen) => {
+      if (!e.isIntersecting) return;
+      host.classList.remove('hide');
+      seen.disconnect();
+    }, { threshold: 0.45 }).observe(host);
+  }
+}
+
 // The tiger in the footer follows the pointer with its eyes
 {
   const tiger = document.querySelector('.tiger'), eyes = tiger.querySelector('.eyes');

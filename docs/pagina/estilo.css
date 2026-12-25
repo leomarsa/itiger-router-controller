@@ -105,6 +105,21 @@ details.lang{border:0}
 .trio h3{font-size:22px;margin-top:22px}
 .trio p{margin-top:8px;color:var(--soft);font-size:16px}
 
+.shift{padding-bottom:0}
+.shift table{width:100%;margin-top:48px;border-collapse:collapse;table-layout:fixed;text-align:left}
+.shift th{padding:0 32px 14px 0;font-weight:620;font-size:17px;border-bottom:2px solid var(--ink)}
+.shift td{padding:20px 32px 20px 0;vertical-align:top;border-bottom:1px solid var(--line);line-height:1.5}
+.shift td:first-child,.shift th:first-child{color:var(--soft);font-weight:400}
+.shift td+td{font-weight:550}
+
+.trust{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px clamp(28px,6vw,88px);margin-top:48px}
+.trust h3{font-size:22px}
+.trust ul{list-style:none;padding:0;margin-top:16px;border-top:2px solid var(--ink)}
+.trust li{padding-block:14px;border-bottom:1px solid var(--line);font-size:17px}
+.who{padding-top:0}
+.who .steps{margin-top:40px}
+.who .steps div{border-top:2px solid var(--tiger);padding-top:20px}
+
 .path{background:var(--paper)}
 .path svg{display:block;width:100%;height:auto;margin-top:56px}
 .path .tall{display:none}
@@ -147,11 +162,35 @@ details[open] summary::after{content:"\2212"}
 details p{padding-bottom:24px;color:var(--soft);max-width:42em}
 
 footer{background:var(--tiger);overflow:hidden}
-.call{display:flex;align-items:end;justify-content:space-between;gap:40px;padding-top:clamp(56px,7vw,96px)}
-.call>div{padding-bottom:clamp(56px,7vw,96px)}
-.call h2{font-size:clamp(36px,5vw,64px);letter-spacing:-.04em;line-height:1}
-.call p{margin-top:18px;font-size:18px;font-weight:450}
-.tiger{flex:none;display:block;width:clamp(230px,33vw,430px);overflow:visible;position:relative;z-index:1}
+.call{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);align-items:end;gap:56px clamp(40px,7vw,104px);padding-block:clamp(64px,8vw,112px)}
+.call h2{font-size:clamp(36px,4.6vw,60px);letter-spacing:-.04em;line-height:1}
+.talk>p{margin-top:20px;max-width:31em;font-size:18px;font-weight:450}
+.ways{list-style:none;margin-top:clamp(30px,4vw,44px);padding:0;border-top:1.5px solid var(--ink)}
+.ways li{border-bottom:1.5px solid var(--ink)}
+.ways a{position:relative;isolation:isolate;display:grid;grid-template-columns:104px minmax(0,1fr) 14px;align-items:center;gap:12px;min-height:68px;padding:10px 24px 10px 20px;color:var(--ink);text-decoration:none;transition:color .25s}
+.ways a::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--ink);transform:scaleX(0);transform-origin:0 0;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.ways a::after{content:"";width:10px;height:10px;border:solid;border-width:2px 2px 0 0;transform:rotate(45deg);transition:transform .3s}
+.ways span{font-size:16px;font-weight:500}
+.ways b{font-size:clamp(18px,1.7vw,21px);font-weight:620;letter-spacing:-.015em;overflow-wrap:anywhere}
+/* The dark fill rests on WhatsApp and goes to the row being pointed at. */
+.ways .main,.ways a:hover,.ways a:focus-visible{color:#fff}
+.ways .main::before,.ways a:hover::before,.ways a:focus-visible::before{transform:none}
+.ways a:hover::after{transform:translateX(5px) rotate(45deg)}
+.ways:has(a:not(.main):is(:hover,:focus-visible)) .main:not(:hover,:focus-visible){color:var(--ink)}
+.ways:has(a:not(.main):is(:hover,:focus-visible)) .main:not(:hover,:focus-visible)::before{transform:scaleX(0)}
+.host{display:flex;flex-direction:column;align-items:center}
+.card{width:100%;padding:34px 30px 30px;border-radius:20px;background:#fff}
+.card h3{font-size:26px}
+.card p{margin-top:10px;font-size:16px;line-height:1.5;color:var(--soft)}
+.save{display:flex;align-items:center;gap:14px;margin-top:24px;padding-top:24px;border-top:1px solid var(--line)}
+.save img{flex:none;margin:-8px 0 -8px -8px}
+.save p{margin:0 0 14px}
+.save .btn{min-height:44px;padding-inline:18px}
+.tiger{display:block;width:min(270px,70%);overflow:visible;position:relative;z-index:1}
+.head{transition:transform .9s cubic-bezier(.2,.9,.25,1.12) .15s}
+.paws{transition:opacity .25s,transform .35s}
+.hide .head{transform:translateY(46px)}
+.hide .paws{opacity:0;transform:translateY(4px)}
 .eyes{transition:transform .18s ease-out}
 .eyes circle{transform-box:fill-box;transform-origin:center;animation:blink 6.5s infinite}
 @keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
@@ -195,20 +234,28 @@ footer{background:var(--tiger);overflow:hidden}
  .stage{width:auto;margin-right:calc(var(--pad)*-1);max-height:none}
  .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
  .facts,.req{grid-template-columns:repeat(2,minmax(0,1fr))}
- .mod,.mod.flip,.base,.faq,.offer{grid-template-columns:minmax(0,1fr)}
+ .mod,.mod.flip,.base,.faq,.offer,.trust,.call{grid-template-columns:minmax(0,1fr)}
  .mod.flip>div:first-child{order:0}
  .trio,.steps{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:600px){
+ .shift thead{position:absolute;clip-path:inset(50%)}
+ .shift table,.shift tbody,.shift tr,.shift td{display:block}
+ .shift tr{border-bottom:1px solid var(--line);padding-block:18px}
+ .shift td{border:0;padding:0}
+ .shift td+td{margin-top:6px}
  .base ul{grid-template-columns:minmax(0,1fr)}
  .path .wide{display:none}.path .tall{display:block;max-width:340px;margin-inline:auto}
  .cmd{flex-direction:column;align-items:stretch;padding:12px 16px 16px}
  .acts .btn{flex:1 1 auto;justify-content:center;padding-inline:14px}
  .bar .cta{display:none}
  .panel{grid-template-columns:1fr}
- .call{flex-direction:column;align-items:stretch;gap:0}
- .call>div{padding-bottom:36px}
- .tiger{width:250px;align-self:center}
+ .ways a{grid-template-columns:minmax(0,1fr) 12px;gap:0 12px;padding:12px 20px 12px 16px}
+ .ways b{grid-row:2;line-height:1.35}
+ .ways a::after{grid-area:1/2/3/3}
+ .card{padding:30px 22px 24px}
+ .save img,.save p{display:none}
+ .save>div,.save .btn{flex:1;width:100%;justify-content:center}
  .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
  .mark,.cols>:nth-child(2){grid-column:1/-1}
  .legal{flex-direction:column;align-items:start}
