@@ -6,6 +6,11 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.14.0 - 2026-12-25
+
+### What's new
+- **Health of the link's radios**: the link window shows CPU, memory, temperature, voltage and uptime of the AP and the Station, with a warning when CPU, memory or temperature is high. Only what each radio reports is shown; many models have no temperature or voltage sensor.
+
 ## 2.13.1 - 2026-12-25
 
 ### Improvements

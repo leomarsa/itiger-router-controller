@@ -3628,7 +3628,7 @@ export interface PppConcentrator {
 export interface PppHealth {
   status: string; ros_version: string | null; firmware_version: string | null; boot_at: string | null; read_at: string | null;
   cpu: number | null; memory_used: number | null; memory_total: number | null;
-  temperatures: { sensor: string; value: number }[]; temperature_limit: number; has_sensor: boolean | null;
+  temperatures: { sensor: string; value: number }[]; temperature_limit: number; has_sensor: boolean | null; voltage: number | null;
 }
 /** A user of a concentrator, with its session when it has one (a row per session). */
 export interface PppClient {
@@ -3674,6 +3674,8 @@ export const ptpApi = {
   links: () => api.get<{ links: PtpLink[]; problems: { device_id: number; device_name: string; problem: string }[] }>('/ptp'),
   history: (id: number, range: PtpRange) => api.get<PtpPoint[]>(`/ptp/${id}/history`, { params: { range } }),
   outages: (id: number) => api.get<{ id: number; started_at: string; ended_at: string | null }[]>(`/ptp/${id}/outages`),
+  /** Of the radio at each end; null when it isn't in reach. */
+  health: (id: number) => api.get<Record<'ap' | 'station', PppHealth | null>>(`/ptp/${id}/health`),
   watch: (id: number, watched: boolean) => api.put(`/ptp/${id}/watch`, { watched }),
   rename: (id: number, nickname: string | null) => api.put(`/ptp/${id}/nickname`, { nickname }),
   forget: (id: number) => api.delete(`/ptp/${id}`),

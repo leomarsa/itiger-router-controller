@@ -2,6 +2,7 @@ import { Router, type Request, type Response, type NextFunction } from 'express'
 import { query, queryOne } from '../config/database';
 import { requireAuth, requireWrite } from '../middleware/auth';
 import { activeSite } from '../middleware/site';
+import { deviceHealthNow } from '../services/deviceHealthNow';
 import { siteScopeDevices } from '../utils/siteScope';
 import { guardIdParams, resourceSiteAccess } from '../utils/siteAccess';
 import type { EndReading, Side, UsualBySide } from '../utils/ptp';
@@ -85,7 +86,8 @@ async function visibleLink(req: Request, res: Response, next: NextFunction): Pro
     res.status(404).json({ error: 'Link not found' });
     return;
   }
-  res.locals.sides = (['ap', 'station'] as const).filter((side) => endOf(req, row, side).device_id !== null);
+  res.locals.ends = { ap: endOf(req, row, 'ap').device_id, station: endOf(req, row, 'station').device_id };
+  res.locals.sides = (['ap', 'station'] as const).filter((side) => res.locals.ends[side] !== null);
   next();
 }
 
@@ -98,6 +100,17 @@ router.get('/:id/history', visibleLink, async (req, res) => {
             MIN(signal_dbm)::float8 AS lowest_signal, ROUND(AVG(tx_ccq))::float8 AS ccq, ROUND(AVG(tx_rate_mbps), 1)::float8 AS tx_rate
        FROM ptp_samples WHERE link_id = $1 AND at > NOW() - make_interval(hours => $2) AND side = ANY($4::text[])
       GROUP BY 1, 2 ORDER BY 1, 2`, [Number(req.params.id), range.hours, range.step, res.locals.sides]));
+});
+
+// GET /api/ptp/:id/health — CPU, memory, uptime, temperature and voltage of the radio at each end in reach.
+router.get('/:id/health', visibleLink, async (_req, res) => {
+  const of = (id: number | null) => (id === null ? null : deviceHealthNow(id));
+  try {
+    const [ap, station] = await Promise.all([of(res.locals.ends.ap), of(res.locals.ends.station)]);
+    return res.json({ ap, station });
+  } catch {
+    return res.status(503).json({ error: 'The metrics database could not be read, so this data is unavailable right now.' });
+  }
 });
 
 // GET /api/ptp/:id/outages — when it was down, newest first.

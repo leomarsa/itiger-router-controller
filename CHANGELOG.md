@@ -6,6 +6,11 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.14.0 - 2026-12-25
+
+### Novidades
+- **Saúde dos rádios do enlace**: a janela do enlace mostra CPU, memória, temperatura, tensão e tempo ligado do AP e do Station, com aviso quando a CPU, a memória ou a temperatura está alta. Aparece só o que cada rádio informa; muitos modelos não têm sensor de temperatura ou de tensão.
+
 ## 2.13.1 - 2026-12-25
 
 ### Melhorias

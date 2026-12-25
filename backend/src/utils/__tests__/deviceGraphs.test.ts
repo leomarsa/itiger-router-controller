@@ -1,5 +1,5 @@
 import {
-  conntrackActive, conntrackFields, dropRules, dropRates, chainField, coreLoads, temperatures, linkSpeedBps,
+  conntrackActive, conntrackFields, dropRules, dropRates, chainField, coreLoads, temperatures, supplyVoltage, linkSpeedBps,
   pickBusiest, ifaceSpeed, ifaceOrder, busiestFilter, type GraphIface,
 } from '../deviceGraphs';
 
@@ -52,6 +52,14 @@ describe('device graphs (#402)', () => {
     // RouterOS 6 answers with one row, a key per reading.
     expect(temperatures([{ voltage: '24.1', temperature: '38', 'cpu-temperature': '51', 'fan1-speed': '3000' }]))
       .toEqual({ temperature: 38, cpu_temperature: 51 });
+  });
+
+  it('reads the supply voltage', () => {
+    expect(supplyVoltage([{ name: 'voltage', value: '23.6', type: 'V' }, { name: 'psu1-voltage', value: '48', type: 'V' }])).toBe(23.6);
+    expect(supplyVoltage([{ voltage: '24.1', temperature: '38' }])).toBe(24.1);
+    // A supply that isn't connected reads 0.
+    expect(supplyVoltage([{ name: 'psu1-voltage', value: '0', type: 'V' }, { name: 'psu2-voltage', value: '12.1', type: 'V' }])).toBe(12.1);
+    expect(supplyVoltage([{ name: 'cpu-temperature', value: '57', type: 'C' }])).toBeNull();
   });
 
   it('reads link speeds', () => {

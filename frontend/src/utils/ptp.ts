@@ -1,5 +1,6 @@
-import type { PtpEnd, PtpLink, PtpPoint } from '../services/api';
+import type { PppHealth, PtpEnd, PtpLink, PtpPoint } from '../services/api';
 import { LOCALE } from '../i18n/language';
+import { heatLevel, mainTemperature, since } from './ppp';
 
 /** What the Enlaces PtP page shows. Its texts are ours, so they are written in Portuguese. */
 export type Side = PtpPoint['side'];
@@ -117,4 +118,22 @@ export function rateTicks(rows: ChartRow[]): number[] {
   const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000, 2000].find((n) => (high < 1000 || n >= 100) && (high - low) / n <= 4) ?? 5000;
   const first = Math.floor(low / step);
   return Array.from({ length: Math.ceil(high / step) - first + 1 }, (_, i) => (first + i) * step);
+}
+
+export interface HealthFact { of: 'cpu' | 'memory' | 'temperature' | 'voltage' | 'uptime'; name: string; value: string; high: boolean }
+/** From here on, in percent, CPU and memory are marked, as on the device's own page. */
+const BUSY = 80;
+
+/** What a radio tells about itself; what it doesn't tell is left out. */
+export function healthFacts(h: PppHealth): HealthFact[] {
+  const memory = h.memory_used !== null && h.memory_total ? (h.memory_used / h.memory_total) * 100 : null;
+  const heat = mainTemperature(h);
+  const facts: (Omit<HealthFact, 'value'> & { value: string | null })[] = [
+    { of: 'cpu', name: 'CPU', value: percent(h.cpu), high: (h.cpu ?? 0) > BUSY },
+    { of: 'memory', name: 'Memória', value: percent(memory), high: (memory ?? 0) > BUSY },
+    { of: 'temperature', name: 'Temperatura', value: heat && `${Math.round(heat.value)} °C`, high: heat !== null && heatLevel(heat.value, h.temperature_limit) !== 'ok' },
+    { of: 'voltage', name: 'Tensão', value: h.voltage === null ? null : `${h.voltage.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} V`, high: false },
+    { of: 'uptime', name: 'Ligado há', value: h.status === 'online' && h.boot_at ? since(h.boot_at) : null, high: false },
+  ];
+  return facts.filter((f): f is HealthFact => f.value !== null);
 }

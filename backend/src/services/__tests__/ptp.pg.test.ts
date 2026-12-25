@@ -14,6 +14,9 @@ jest.mock('../../middleware/auth', () => ({
   },
 }));
 
+const vitals = jest.fn();
+jest.mock('../latestMetrics', () => ({ ...jest.requireActual('../latestMetrics'), deviceVitals: (id: number) => vitals(id) }));
+
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -154,6 +157,19 @@ suite('point-to-point links', () => {
     expect((await name(' ')).body).toEqual({ id, nickname: null });
     currentUser = { userId: 2, role: 'viewer', siteRoles: { [siteA]: 'viewer' } };
     expect((await name('outro')).status).toBe(403);
+  });
+
+  it('shows the health of the radios in reach', async () => {
+    vitals.mockImplementation((id: number) => Promise.resolve({ cpu: id === a.id ? 7 : 9, memory_used: 1, memory_total: 4, read_at: at(5).toISOString(), temperatures: [], voltage: 24.1 }));
+    await stSees(at(0), peer(AP));
+    const id = (await list()).links[0]!.id;
+    const health = () => request(app).get(`/ptp/${id}/health`);
+    expect((await health()).body).toEqual({ ap: expect.objectContaining({ cpu: 7, voltage: 24.1, status: 'online' }), station: expect.objectContaining({ cpu: 9 }) });
+    await db.query(`UPDATE devices SET site_id = $2 WHERE id = $1`, [b.id, siteB]);
+    currentUser = { userId: 2, role: 'viewer', siteRoles: { [siteA]: 'viewer' } };
+    expect((await health()).body).toEqual({ ap: expect.objectContaining({ cpu: 7 }), station: null });
+    vitals.mockRejectedValue(new Error('down'));
+    expect((await health()).status).toBe(503);
   });
 
   it('says nothing about a link set not to alert, or in maintenance', async () => {

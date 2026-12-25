@@ -85,11 +85,13 @@ export interface DeviceVitals {
   read_at: string | null;
   /** In °C, by sensor. Read with the slow poll, so an hour back still counts. */
   temperatures: { sensor: string; value: number }[];
+  /** Supply voltage, read together with the temperatures. */
+  voltage: number | null;
 }
 
-/** One device's CPU, memory and temperatures now. Throws if Influx cannot be read. */
+/** One device's CPU, memory, temperatures and voltage now. Throws if Influx cannot be read. */
 export async function deviceVitals(deviceId: number): Promise<DeviceVitals> {
-  const out: DeviceVitals = { cpu: null, memory_used: null, memory_total: null, read_at: null, temperatures: [] };
+  const out: DeviceVitals = { cpu: null, memory_used: null, memory_total: null, read_at: null, temperatures: [], voltage: null };
   const series = (range: string, measurement: string) => `
     from(bucket: ${fluxString(bucket)})
       |> range(start: ${range})
@@ -111,6 +113,11 @@ export async function deviceVitals(deviceId: number): Promise<DeviceVitals> {
       |> last()`, (o) => {
       const val = Number(o['_value']);
       if (Number.isFinite(val)) out.temperatures.push({ sensor: String(o['_field'] ?? ''), value: val });
+    }),
+    run(`${series('-1h', 'health_voltage')}
+      |> last()`, (o) => {
+      const val = Number(o['_value']);
+      if (Number.isFinite(val)) out.voltage = val;
     }),
   ]);
   return out;

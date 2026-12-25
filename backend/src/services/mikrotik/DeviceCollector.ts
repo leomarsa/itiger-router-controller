@@ -10,7 +10,7 @@ import { isStation } from '../../utils/ptp';
 import { rulesFrom, serviceFrom } from '../../utils/reverseProxy';
 import { unifiedDiff, capText, normalizeExport } from '../../utils/configDiff';
 import {
-  conntrackActive, conntrackFields, dropRules, dropRates, chainField, coreLoads, temperatures, CONNTRACK_SPLIT_LIMIT, NEW_CONN_COMMENT,
+  conntrackActive, conntrackFields, dropRules, dropRates, chainField, coreLoads, temperatures, supplyVoltage, CONNTRACK_SPLIT_LIMIT, NEW_CONN_COMMENT,
   type DropSample,
 } from '../../utils/deviceGraphs';
 import { PartialApplyError, stepFailure } from '../changeGuard/partialApply';
@@ -3170,6 +3170,10 @@ export class DeviceCollector {
       const p = new Point('health_temps').tag('device_id', String(this.device.id)).timestamp(new Date());
       for (const [k, v] of Object.entries(temps)) p.floatField(k, v);
       getWriteApi().writePoint(p);
+    }
+    const volts = supplyVoltage(rows);
+    if (volts !== null) {
+      getWriteApi().writePoint(new Point('health_voltage').tag('device_id', String(this.device.id)).floatField('voltage', volts).timestamp(new Date()));
     }
     await query(
       `UPDATE devices SET health_status = $2, health_issues = $3, health_checked_at = NOW() WHERE id = $1`,

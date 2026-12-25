@@ -1,9 +1,9 @@
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Crosshair, Equal, RadioTower, TriangleAlert } from 'lucide-react';
-import type { PtpEnd } from '../../services/api';
+import type { PppHealth, PtpEnd } from '../../services/api';
 import { lasted, secondsSince } from '../../utils/ppp';
-import { dbm, endName, gaugeOf, isFresh, packageName, percent, rate, SIDE_COLORS, SIDE_NAMES, SIDE_TEXT, signalLoss, WEAK_DB, type Side } from '../../utils/ptp';
+import { dbm, endName, gaugeOf, healthFacts, isFresh, packageName, percent, rate, SIDE_COLORS, SIDE_NAMES, SIDE_TEXT, signalLoss, WEAK_DB, type Side } from '../../utils/ptp';
 
 /** The registered name of an end, leading to its device when there is one. */
 export const EndLink = ({ end, className }: { end: PtpEnd; className?: string }) => (end.device_id === null
@@ -65,8 +65,32 @@ export function LinkAntenna({ side, end }: { side: Side; end: PtpEnd }) {
   );
 }
 
+/** How the radio itself is: only what it reports. The first of each row has no line before it. */
+function Health({ of }: { of: PppHealth }) {
+  const facts = healthFacts(of);
+  return (
+    <div className="mt-4 pt-4 border-t" style={{ borderColor: 'var(--line)' }}>
+      <h4 className="text-xs font-semibold text-ink-2">Saúde do equipamento</h4>
+      {facts.length === 0 ? <p className="mt-2 text-xs text-ink-3">Sem leitura recente.</p> : (
+        <div className="mt-2 overflow-hidden">
+          <dl className="-ml-[13px] grid grid-cols-3 lg:grid-cols-[repeat(5,auto)] gap-y-3">
+            {facts.map((f) => (
+              <div key={f.of} className="min-w-0 px-3 border-l" style={{ borderColor: 'var(--line)' }}>
+                <dt className="text-xs text-ink-3">{f.name}</dt>
+                <dd className="mt-0.5 text-sm font-semibold tabular-nums whitespace-nowrap inline-flex items-center gap-1" style={{ color: f.high ? 'var(--warn)' : 'var(--ink)' }}>
+                  {f.value}{f.high && <TriangleAlert className="w-3.5 h-3.5" role="img" aria-label="Alta" />}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** The rest of what one end says, and why it says nothing when it doesn't. */
-export function LinkFacts({ side, end, named }: { side: Side; end: PtpEnd; named: boolean }) {
+export function LinkFacts({ side, end, named, health }: { side: Side; end: PtpEnd; named: boolean; health: PppHealth | null }) {
   const r = end.reading;
   const gauge = gaugeOf(end)?.of;
   const missing = end.other_site ? 'Seu usuário não tem acesso ao site deste lado.'
@@ -105,6 +129,7 @@ export function LinkFacts({ side, end, named }: { side: Side; end: PtpEnd; named
           ))}
         </dl>
       )}
+      {health && <Health of={health} />}
     </section>
   );
 }

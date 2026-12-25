@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PtpEnd, PtpLink } from '../services/api';
-import { chartRows, dropsWithin, gaugeOf, listLinks, rateParts, rateTicks, signalLevel, signalLoss, stateOf } from './ptp';
+import { chartRows, dropsWithin, gaugeOf, healthFacts, listLinks, rateParts, rateTicks, signalLevel, signalLoss, stateOf } from './ptp';
 
 const now = Date.parse('2026-12-25T12:00:00Z');
 const end = (signal: number | null, over: Partial<PtpEnd> = {}, agoSec = 30): PtpEnd => ({
@@ -66,4 +66,14 @@ it('spaces the marks of a rate axis evenly around a rate that stays still', () =
   expect(rateTicks(rows(650, 650))).toEqual([575, 600, 625, 650, 675, 700]);
   expect(rateTicks(rows(2300))).toEqual([2000, 2100, 2200, 2300, 2400, 2500]);
   expect(rateTicks([])).toEqual([]);
+});
+
+it('shows what a radio tells about itself, and marks what is high', () => {
+  const read = { status: 'online', ros_version: null, firmware_version: null, boot_at: new Date(Date.now() - 100 * 3_600_000).toISOString(), read_at: null, cpu: 7, memory_used: 90,
+    memory_total: 100, temperatures: [{ sensor: 'temperature', value: 41 }], temperature_limit: 85, has_sensor: true, voltage: 24.13 };
+  expect(healthFacts(read).map((f) => [f.name, f.value, f.high])).toEqual([
+    ['CPU', '7%', false], ['Memória', '90%', true], ['Temperatura', '41 °C', false], ['Tensão', '24,1 V', false], ['Ligado há', '4 d 4 h', false]]);
+  expect(healthFacts({ ...read, temperatures: [{ sensor: 'temperature', value: 78 }] })[2]).toMatchObject({ high: true });
+  // Switched off or not read: nothing stands in for a number.
+  expect(healthFacts({ ...read, status: 'offline', cpu: null, memory_used: null, temperatures: [], voltage: null })).toEqual([]);
 });

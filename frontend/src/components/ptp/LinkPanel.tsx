@@ -38,6 +38,7 @@ export default function LinkPanel({ link, state, canChange, busy, error, refresh
   }, [onClose]);
   const history = useQuery({ queryKey: ['ptp-history', link.id, range], queryFn: () => ptpApi.history(link.id, range).then((r) => r.data), refetchInterval: 60_000 });
   const outages = useQuery({ queryKey: ['ptp-outages', link.id], queryFn: () => ptpApi.outages(link.id).then((r) => r.data), refetchInterval: 60_000 });
+  const health = useQuery({ queryKey: ['ptp-health', link.id], queryFn: () => ptpApi.health(link.id).then((r) => r.data), refetchInterval: 30_000 });
   const down = history.data && outages.data ? dropsWithin(history.data, outages.data) : [];
   const read = Math.max(0, ...[link.ap, link.station].map((e) => (e.reading ? new Date(e.reading.at).getTime() : 0)));
   const lasting = link.changed_at && state !== 'stale' ? since(link.changed_at) : null;
@@ -71,8 +72,9 @@ export default function LinkPanel({ link, state, canChange, busy, error, refresh
             <div className="max-md:justify-self-end"><LinkAntenna side="station" end={link.station} /></div>
           </div>
           <div className="mt-5 pt-5 border-t grid md:grid-cols-2 gap-x-12 gap-y-5" style={{ borderColor: 'var(--line)' }}>
-            <LinkFacts side="ap" end={link.ap} named={!!link.nickname} /><LinkFacts side="station" end={link.station} named={!!link.nickname} />
+            {(['ap', 'station'] as const).map((side) => <LinkFacts key={side} side={side} end={link[side]} named={!!link.nickname} health={health.data?.[side] ?? null} />)}
           </div>
+          {health.isError && !health.data && <p className="mt-4 text-xs text-ink-3">Não foi possível ler a saúde dos equipamentos agora.</p>}
         </div>
 
         <section className="space-y-3">

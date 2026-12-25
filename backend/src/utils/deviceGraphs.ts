@@ -123,6 +123,16 @@ export function temperatures(rows: Ros[]): Record<string, number> | null {
   return Object.keys(out).length ? out : null;
 }
 
+/**
+ * What the board is fed with, in volts, from the same rows: its own reading,
+ * or the highest of its power supplies.
+ */
+export function supplyVoltage(rows: Ros[]): number | null {
+  const volts = (name: RegExp) => normalizeHealth(rows).filter((r) => name.test(r.name)).map((r) => parseFloat(r.value)).filter((v) => v > 0);
+  const [own] = volts(/^voltage$/);
+  return own ?? volts(/^psu\d*-voltage$/).sort((a, b) => b - a)[0] ?? null;
+}
+
 // ─── Interfaces ──────────────────────────────────────────────────────────────
 
 /** "10Gbps", "100Mbps", "2.5Gbps" → bits per second, or null. */

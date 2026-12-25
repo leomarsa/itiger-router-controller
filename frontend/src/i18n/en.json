@@ -1,4 +1,9 @@
 {
+  "Tensão": "Voltage",
+  "Ligado há": "Uptime",
+  "Saúde do equipamento": "Device health",
+  "Sem leitura recente.": "No recent reading.",
+  "Não foi possível ler a saúde dos equipamentos agora.": "The devices' health can't be read right now.",
   "DevOps Engineer · Eletrotécnico · CRT 01": "DevOps Engineer · Electrical technician · CRT 01",
   "Cuiabá/MT, Brasil": "Cuiabá, Brazil",
   "Cadastre sua organização:": "Register your organization:",
