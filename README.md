@@ -44,9 +44,9 @@ Contribuição de **[Leomar Soares](https://github.com/leomarsa)** ao projeto or
       <p>Clientes PPPoE e L2TP: quem está conectado, velocidade, consumo e aviso de queda em massa. Só lê o roteador. <a href="docs/network-services.md#ppp-concentrator">Como funciona</a></p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/pagina/tela-ptp.webp" width="100%" alt="Enlaces PtP: situação, sinal e taxa de cada lado e quedas em 24 horas" />
+      <img src="docs/pagina/tela-ptp.webp" width="100%" alt="Janela de um enlace PtP: qualidade, sinal e taxa dos dois lados, gráficos de 24 horas e quedas" />
       <h3>Enlaces PtP</h3>
-      <p>Rádios ponto a ponto: sinal e taxa dos dois lados, histórico de até 30 dias e aviso de queda ou sinal baixo. Só lê os rádios. <a href="docs/wireless.md#point-to-point-links">Como funciona</a></p>
+      <p>Rádios ponto a ponto: qualidade, sinal e taxa dos dois lados, histórico de até 30 dias e aviso de queda ou sinal baixo. Só lê os rádios. <a href="docs/wireless.md#point-to-point-links">Como funciona</a></p>
     </td>
   </tr>
   <tr>
