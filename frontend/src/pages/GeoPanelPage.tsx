@@ -21,6 +21,7 @@ import {
   clusterPins, geoCounts, GEO_STATE_NAMES, latestReading, matches, pinOf, positionOf, ringGradient, worstFirst,
   type GeoFilter, type GeoPin,
 } from '../utils/geoPanel';
+import { EN } from '../i18n/language';
 
 const FILTERS: { id: GeoFilter; name: string; color?: string }[] = [
   { id: 'all', name: 'Todos' },
@@ -51,7 +52,7 @@ function pinHtml(p: GeoPin): string {
     `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape}</svg></div>`;
 }
 
-const since = (iso: string) => formatDistanceToNowStrict(new Date(iso), { locale: ptBR });
+const since = (iso: string) => formatDistanceToNowStrict(new Date(iso), { locale: EN ? undefined : ptBR });
 
 /** What the open card is about: a device, or the devices at one spot. */
 type Selection = { ids: number[]; device: number | null; lat: number; lng: number };

@@ -79,6 +79,7 @@ nav:
       - Polling and scaling: scaling.md
       - Alerting: alerting.md
       - Organização: organization.md
+      - Idioma: language.md
       - SSH keys: ssh-keys.md
       - Jump hosts: jump-hosts.md
       - Bulk commands: commands.md

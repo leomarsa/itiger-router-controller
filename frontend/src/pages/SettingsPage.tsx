@@ -10,6 +10,7 @@ import { Building2, MessageCircle,
 import { settingsApi, authApi, certApi, alertsApi, auditLogApi, tagsApi } from '../services/api';
 import { docsUrl } from '../version';
 import MaintenanceWindowsCard from '../components/settings/MaintenanceWindowsCard';
+import LanguageSetting from '../components/settings/LanguageSetting';
 import TimeFormatSetting from '../components/settings/TimeFormatSetting';
 import type { CertInfo, AlertRule, AlertChannel } from '../services/api';
 import PollerHealthCard from '../components/system/PollerHealthCard';
@@ -613,13 +614,14 @@ export default function SettingsPage() {
 
       {/* ── General ── */}
       {activeTab === 'general' && (!settingsReader ? (
-        <div className="max-w-2xl"><TimeFormatSetting /></div>
+        <div className="max-w-2xl space-y-4"><LanguageSetting /><TimeFormatSetting /></div>
       ) : (
         // Two flowing columns on wide screens. A single 512px column of eight
         // cards left most of a monitor empty and made this the longest scroll in
         // the app. Columns rather than a grid, so a short card such as
         // Appearance does not leave a hole the height of its taller neighbour.
         <div className="max-w-6xl xl:columns-2 xl:gap-4 [&>*]:mb-4 [&>*]:break-inside-avoid">
+          <LanguageSetting />
           <TimeFormatSetting />
           <fieldset disabled={!isAdmin} className="min-w-0"><EncryptionKeyCard /></fieldset>
           <AppearanceCard />

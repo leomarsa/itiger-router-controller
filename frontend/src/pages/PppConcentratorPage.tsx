@@ -15,6 +15,7 @@ import { OnlineChart, TrafficChart } from '../components/ppp/PppCharts';
 import {
   bitRate, filterClients, isStale, lasted, pageOf, routerTime, serviceName, since, sortClients, stateOf, volume, type ClientFilter, type SortKey,
 } from '../utils/ppp';
+import { LOCALE } from '../i18n/language';
 
 /** The fast poll's own pace: asking more often shows nothing new. */
 const REFRESH = 30_000;
@@ -50,7 +51,7 @@ function Pager({ view, total, size, onPage, onSize }: {
   );
   return (
     <nav className="p-3 px-4 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-3" aria-label="Páginas da lista de clientes">
-      <span className="tabular-nums">{view.from} a {view.to} de {total.toLocaleString('pt-BR')}</span>
+      <span className="tabular-nums">{`${view.from} a ${view.to} de ${total.toLocaleString(LOCALE)}`}</span>
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 whitespace-nowrap">Por página
           <select className="input text-xs py-1 !w-auto" value={size} onChange={(e) => onSize(Number(e.target.value))}>
@@ -60,7 +61,7 @@ function Pager({ view, total, size, onPage, onSize }: {
         <div className="flex items-center gap-1">
           {arrow('Primeira página', 1, view.page === 1, ChevronsLeft)}
           {arrow('Página anterior', view.page - 1, view.page === 1, ChevronLeft)}
-          <span className="px-2 text-ink-2 tabular-nums whitespace-nowrap" aria-live="polite">{view.page} de {view.pages}</span>
+          <span className="px-2 text-ink-2 tabular-nums whitespace-nowrap" aria-live="polite">{`pág. ${view.page} de ${view.pages}`}</span>
           {arrow('Próxima página', view.page + 1, view.page === view.pages, ChevronRight)}
           {arrow('Última página', view.pages, view.page === view.pages, ChevronsRight)}
         </div>
@@ -264,10 +265,10 @@ function Concentrator({ c }: { c: PppConcentrator }) {
       <RouterHealth deviceId={c.device_id} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Tile name="Conectados" value={c.online.toLocaleString('pt-BR')} color="var(--good)" note={c.peak_24h === null ? undefined : `Pico em 24 h: ${c.peak_24h.toLocaleString('pt-BR')}`} />
-        <Tile name="Desconectados" value={c.offline.toLocaleString('pt-BR')}
-          note={`${c.registered.toLocaleString('pt-BR')} cadastrados, ${c.disabled.toLocaleString('pt-BR')} ${c.disabled === 1 ? 'desativado' : 'desativados'}`} />
-        <Tile name="Desconexões em 24 h" value={c.drops_24h.toLocaleString('pt-BR')} note={c.watched_down ? `${c.watched_down} acompanhado(s) fora agora` : undefined} />
+        <Tile name="Conectados" value={c.online.toLocaleString(LOCALE)} color="var(--good)" note={c.peak_24h === null ? undefined : `Pico em 24 h: ${c.peak_24h.toLocaleString(LOCALE)}`} />
+        <Tile name="Desconectados" value={c.offline.toLocaleString(LOCALE)}
+          note={`${c.registered.toLocaleString(LOCALE)} cadastrados, ${c.disabled.toLocaleString(LOCALE)} ${c.disabled === 1 ? 'desativado' : 'desativados'}`} />
+        <Tile name="Desconexões em 24 h" value={c.drops_24h.toLocaleString(LOCALE)} note={c.watched_down ? `${c.watched_down} acompanhado(s) fora agora` : undefined} />
         <div className="card p-4 min-w-0">
           <div className="text-xs text-ink-3">Tráfego dos clientes</div>
           <div className="mt-1 text-sm font-semibold text-ink tabular-nums space-y-0.5">

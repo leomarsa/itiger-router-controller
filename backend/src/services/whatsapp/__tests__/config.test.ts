@@ -40,6 +40,11 @@ describe('renderAlert', () => {
       '🔴 *Equipamento fora do ar*\nEquipamento: RB\nRB está fora do ar. Motivo: timeout\nHorário: 24/12/2026, 16:00\n_iTiger Router Controller_');
     expect(renderAlert({}, { ...alert, deviceName: undefined })).not.toContain('Equipamento:');
   });
+  it('writes the standard text in English for a company in English, and keeps an edited one', () => {
+    expect(renderAlert({}, alert, 'en')).toBe(
+      '🔴 *Device offline*\nDevice: RB\nRB is offline: timeout\nTime: 24/12/2026, 16:00\n_iTiger Router Controller_');
+    expect(renderAlert({ default: 'Aviso: {alerta}' }, alert, 'en')).toBe('Aviso: Device offline');
+  });
   it('prefers the text of the alert type, then the standard one', () => {
     expect(renderAlert({ default: 'D', device_offline: 'O {equipamento} {outra}' }, alert)).toBe('O RB {outra}');
     expect(renderAlert({ default: 'D' }, alert)).toBe('D');

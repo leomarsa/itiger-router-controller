@@ -123,6 +123,13 @@ describe('GET /api/system/changelog', () => {
     expect(fetchMock).toHaveBeenLastCalledWith(SOURCE.replace('frontend/package.json', 'CHANGELOG.md'), expect.anything());
   });
 
+  it('gives a panel in English the English one', async () => {
+    fetchMock.mockResolvedValue({ ok: true, text: async () => '# Versions' });
+    const res = await request(makeApp()).get('/api/system/changelog').set('X-Language', 'en');
+    expect(res.body).toEqual({ text: '# Versions' });
+    expect(fetchMock).toHaveBeenLastCalledWith(SOURCE.replace('frontend/package.json', 'CHANGELOG.en.md'), expect.anything());
+  });
+
   it("doesn't contact GitHub when the update check is off", async () => {
     off = true;
     expect(await get()).toEqual({ text: null });

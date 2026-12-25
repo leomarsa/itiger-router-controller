@@ -1,10 +1,19 @@
 # Versões do iTiger Router Controller
 
-O que mudou em cada versão, da mais nova para a mais antiga. O painel mostra esta mesma lista em **Versões**.
+O que mudou em cada versão, da mais nova para a mais antiga. O painel mostra esta mesma lista em **Versões**. In English: [CHANGELOG.en.md](CHANGELOG.en.md).
 
 A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0 a 2.4.0 receberam número depois de
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
+
+## 2.8.0 - 2026-12-24
+
+### Novidades
+- **Português e inglês**: escolha o idioma pela bandeira em Configurações, Geral. Cada usuário tem o seu, guardado na conta, e a troca é na hora. Quem não mexer continua em português. Algumas telas técnicas ainda aparecem em inglês no modo português.
+- **Idioma da empresa**: o administrador define o idioma das mensagens de WhatsApp e das contas que ainda não escolheram um. Textos de mensagem editados por você ficam como estão.
+
+### Melhorias
+- As datas seguem o idioma do painel, mesmo que o navegador esteja em outro.
 
 ## 2.7.0 - 2026-12-24
 

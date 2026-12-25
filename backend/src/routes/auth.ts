@@ -11,6 +11,7 @@ import { loginRateLimit, rateLimitRedis } from '../middleware/rateLimitRedis';
 import { validatePassword } from '../utils/passwordPolicy';
 import { sessionResponse } from '../utils/sessionResponse';
 import { passwordLoginEnabled } from '../utils/passwordLogin';
+import { companyLanguage } from '../utils/language';
 import { totpLockedOut, recordTotpFailure, claimTotpStep } from '../utils/totpGuard';
 
 const router = Router();
@@ -76,7 +77,9 @@ router.get('/login-hints', async (_req, res) => {
   ).catch(() => null);
   // password_login: false hides the username/password form for SSO-only
   // installs (#226).
-  return res.json({ default_credentials: parseInt(row?.n ?? '0', 10) > 0, password_login: await passwordLoginEnabled() });
+  return res.json({ default_credentials: parseInt(row?.n ?? '0', 10) > 0, password_login: await passwordLoginEnabled(),
+    // So a new browser's login page opens in the company's language.
+    language: await companyLanguage().catch(() => 'pt-BR' as const) });
 });
 
 /** Refuse a password-based action while password sign-in is off (#226). */

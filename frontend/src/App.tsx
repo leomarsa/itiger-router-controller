@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
+import { useAccountLanguage } from './hooks/useAccountLanguage';
 import AppLayout from './components/layout/AppLayout';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
@@ -68,6 +69,7 @@ function KeyedByParam({ param, children }: { param: string; children: React.Reac
 }
 
 export default function App() {
+  useAccountLanguage();
   return (
     <BrowserRouter>
       <Routes>

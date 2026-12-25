@@ -1,5 +1,6 @@
 import type { Organization } from '../services/api';
 import { formatPhone } from './siteDetails';
+import { LOCALE } from '../i18n/language';
 
 /** ISO 3166-1 alpha-2, as in backend/src/utils/organization.ts. */
 const COUNTRY_CODES = (
@@ -9,11 +10,11 @@ const COUNTRY_CODES = (
   + 'OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ '
   + 'UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW').split(' ');
 
-/** Every country with its name in Portuguese, in that order. */
+/** Every country with its name in the panel's language, in that order. */
 export function countries(): { code: string; name: string }[] {
-  const names = new Intl.DisplayNames(['pt-BR'], { type: 'region' });
+  const names = new Intl.DisplayNames([LOCALE], { type: 'region' });
   return COUNTRY_CODES.map((code) => ({ code, name: names.of(code) ?? code }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    .sort((a, b) => a.name.localeCompare(b.name, LOCALE));
 }
 
 export const BRAZIL_STATES = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');

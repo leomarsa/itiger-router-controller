@@ -2,7 +2,8 @@ import { query, queryOne } from '../../config/database';
 import { openConfig, sealConfig } from '../../utils/alertChannelSecrets';
 import { readConfig, WhatsAppInputError, type WhatsAppConfig } from './config';
 import { EvolutionError, requireOpen, sendText } from './evolutionClient';
-import { renderAlert } from './messages';
+import { renderAlert, testMessage } from './messages';
+import { companyLanguage, type Language } from '../../utils/language';
 import { OFFLINE_EVENTS, offlineContacts, ORGANIZATION_KEY, type Organization } from '../../utils/organization';
 
 export interface WhatsAppChannel { id: number; enabled: boolean; config: WhatsAppConfig }
@@ -24,9 +25,9 @@ async function appTimeZone(): Promise<string> {
 }
 
 /** The coordinator and the support technician from Settings → Organization. */
-export async function organizationContacts(): Promise<{ name: string; number: string }[]> {
+export async function organizationContacts(language: Language): Promise<{ name: string; number: string }[]> {
   const row = await queryOne<{ value: Organization }>(`SELECT value FROM app_settings WHERE key = $1`, [ORGANIZATION_KEY]);
-  return offlineContacts(row?.value ?? null);
+  return offlineContacts(row?.value ?? null, language);
 }
 
 const sleep = (ms: number) => new Promise((done) => { setTimeout(done, ms); });
@@ -90,12 +91,13 @@ export class WhatsAppService {
     rawConfig: Record<string, unknown>, eventType: string, message: string, ctx: { deviceName?: string; details?: string },
   ): Promise<boolean> {
     const config = readConfig(rawConfig);
+    const language = await companyLanguage();
     const to: { name: string; number: string }[] = config.recipients.filter((r) => r.enabled);
     if (OFFLINE_EVENTS.has(eventType)) {
-      to.push(...(await organizationContacts()).filter((c) => !to.some((r) => r.number === c.number)));
+      to.push(...(await organizationContacts(language)).filter((c) => !to.some((r) => r.number === c.number)));
     }
     if (to.length === 0) return false;
-    const text = renderAlert(config.templates, { eventType, message, ...ctx, at: new Date(), timeZone: await appTimeZone() });
+    const text = renderAlert(config.templates, { eventType, message, ...ctx, at: new Date(), timeZone: await appTimeZone() }, language);
     await query(
       `INSERT INTO whatsapp_messages (event_type, device_name, recipient_name, number, text)
        SELECT $1, $2, r.name, r.number, $5 FROM unnest($3::text[], $4::text[]) AS r(name, number)`,
@@ -108,7 +110,7 @@ export class WhatsAppService {
   async sendTest(number: string, recipientName: string): Promise<void> {
     const channel = await this.channel();
     if (!channel) throw new WhatsAppInputError('Salve a conexão com a Evolution API antes de testar.');
-    const text = '✅ *Teste do iTiger Router Controller*\nOs alertas dos seus equipamentos vão chegar por aqui.';
+    const text = testMessage(await companyLanguage());
     let error: string | null = null;
     try {
       await requireOpen(channel.config);

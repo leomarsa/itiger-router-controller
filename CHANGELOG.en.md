@@ -1,0 +1,87 @@
+# iTiger Router Controller versions
+
+What changed in each version, newest first. The panel shows this same list under **Versions**. In Portuguese:
+[CHANGELOG.md](CHANGELOG.md).
+
+The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
+were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
+
+## 2.8.0 - 2026-12-24
+
+### What's new
+- **Portuguese and English**: pick the language by its flag in Settings, General. Each user has their own, kept in the account, and it switches right away. Whoever changes nothing stays in Portuguese. Some technical screens still show in English in Portuguese mode.
+- **Company language**: the administrator sets the language of WhatsApp messages and of accounts that haven't chosen one yet. Message texts you edited stay as they are.
+
+### Improvements
+- Dates follow the panel's language, even when the browser is in another.
+
+## 2.7.0 - 2026-12-24
+
+### What's new
+- **Router health in the PPPoE Concentrator**: CPU, memory, uptime, temperature and version at the top of the page, in the same cards as the device page. On models without a sensor, the temperature card says that the model doesn't report it.
+
+### Improvements
+- The concentrator's client list has pages of 20, 50 or 100 clients. Search, filters and sorting still cover all of them.
+- The device temperature chart now works with RouterOS 6 too.
+
+### Fixes
+- Uptime showed in English on the device page.
+
+## 2.6.0 - 2026-12-24
+
+### What's new
+- **PPPoE Concentrator**: a panel to follow the clients authenticated on the MikroTik itself over PPPoE, L2TP and other PPP services. It shows who is connected, for how long, and each client's address, speed and usage, with a connection history. It only reads the router and changes nothing on it.
+- **Mass drop alert**: tells you when many clients of a concentrator disconnect within 10 minutes.
+- **Watched clients**: mark a client with the star and get an alert when it drops and when it comes back.
+
+## 2.5.0 - 2026-12-24
+
+### What's new
+- **Versions and what's new**: a page with the improvements in each version and their dates. When there is a new version, it shows what changes before you update, and the command to do it. A blue dot in the menu lets you know.
+- **Check now**: looks for a new version right away, without waiting for the daily check.
+
+### Improvements
+- The system now has its own version numbers, starting at 2.0.0.
+
+### Fixes
+- When GitHub answers with an error, the system no longer concludes that it is already on the newest version.
+
+## 2.4.0 - 2026-12-24
+
+### What's new
+- **Organization**: the details of the company using the system, for any country, with the address looked up from the CEP in Brazil. The system asks for them on first access.
+- **Alerts to the coordinator and the support technician** on WhatsApp when a device goes offline or comes back.
+- The developer's contacts, for support and customization.
+
+## 2.3.0 - 2026-12-24
+
+### What's new
+- **GEO Panel**: every device on the map, with live status. One click shows how long a device has been down, its address and the on-site contact.
+
+## 2.2.0 - 2026-12-24
+
+### What's new
+- **Place and contact**: address, coordinates, person in charge, WhatsApp and email of the place where each device is installed. Every field is optional.
+
+### Improvements
+- The license and credits are in the footer of the pages.
+
+## 2.1.0 - 2026-12-24
+
+### What's new
+- **WhatsApp alerts**: messages to people and groups through your own Evolution API, with editable texts, history and automatic resending.
+- **Channels per alert**: each alert goes out only through the channels you choose.
+
+### Improvements
+- Settings and alert names in Portuguese.
+
+### Fixes
+- The high CPU and memory alerts could be turned on but never fired. They now warn after 5 minutes in a row above the limit.
+
+## 2.0.0 - 2026-12-24
+
+### What's new
+- **Remote access behind CGNAT**: the router opens a WireGuard tunnel to the server and needs no public IP. Winbox, WebFig, SSH and devices on the local network are opened with a time limit.
+- **Interface in Portuguese** on the main screens.
+- **Install and update with one command** on Debian and Ubuntu.
+- iTiger Router Controller name and logo, with the source code open on GitHub.

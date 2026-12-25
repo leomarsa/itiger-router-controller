@@ -8,12 +8,14 @@ import {
   normalizeNumber, parseRecipients, parseServerUrl, parseTemplates, readConfig, WhatsAppInputError, type WhatsAppConfig,
 } from '../services/whatsapp/config';
 import { connectedAccount, connectionState, EvolutionError, listGroups, pairingQr } from '../services/whatsapp/evolutionClient';
-import { DEFAULT_TEMPLATE, EVENTS, EVENT_TYPES, renderAlert, VARIABLES } from '../services/whatsapp/messages';
+import { companyLanguage, fieldLanguage, requestLanguage } from '../utils/language';
+import { defaultTemplate, EVENT_TYPES, eventNames, renderAlert, VARIABLES } from '../services/whatsapp/messages';
 
 const router = Router();
 router.use(requireAuth);
 // The numbers and the message log cover the whole fleet.
 router.use(fleetOnly);
+router.use(fieldLanguage('last_error'));
 
 const MASK = '••••••••';
 
@@ -34,7 +36,8 @@ async function savedConfig(): Promise<WhatsAppConfig> {
 }
 
 /** GET /api/whatsapp: the settings, and what the page needs to edit them */
-router.get('/', requireSettingsRead, handle(async (_req, res) => {
+router.get('/', requireSettingsRead, handle(async (req, res) => {
+  const language = requestLanguage(req);
   const channel = await whatsAppService.channel();
   const config = channel?.config ?? readConfig({});
   res.json({
@@ -42,9 +45,10 @@ router.get('/', requireSettingsRead, handle(async (_req, res) => {
     enabled: channel?.enabled ?? true,
     ...config,
     api_key: config.api_key ? MASK : '',
-    organization_contacts: await organizationContacts(),
-    events: EVENTS,
-    default_template: DEFAULT_TEMPLATE,
+    organization_contacts: await organizationContacts(language),
+    events: eventNames(language),
+    // What goes out, so in the company's language and not the reader's.
+    default_template: defaultTemplate(await companyLanguage()),
     variables: VARIABLES,
   });
 }));
@@ -118,12 +122,13 @@ router.post('/test', requireAdmin, handle(async (req, res) => {
 router.post('/preview', requireSettingsRead, handle(async (req, res) => {
   const eventType = String(req.body?.event_type ?? 'default');
   const templates = parseTemplates({ default: req.body?.template }, EVENT_TYPES);
+  const language = await companyLanguage();
   res.json({
     text: renderAlert(templates, {
       eventType: EVENT_TYPES.has(eventType) ? eventType : 'device_offline',
-      message: EVENT_TYPES.has(eventType) && eventType !== 'device_offline' ? 'Descrição do que aconteceu.' : 'RB-Centro is offline: timeout',
+      message: EVENT_TYPES.has(eventType) && eventType !== 'device_offline' ? (language === 'en' ? 'What happened.' : 'Descrição do que aconteceu.') : 'RB-Centro is offline: timeout',
       deviceName: 'RB-Centro', at: new Date(), timeZone: 'America/Sao_Paulo',
-    }),
+    }, language),
   });
 }));
 

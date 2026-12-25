@@ -1,3 +1,5 @@
+import type { Language } from './language';
+
 /**
  * The organization that runs this install: who it is, where it is and how to
  * reach it, filled in under Settings → Organization.
@@ -42,11 +44,12 @@ export interface Organization {
 export const OFFLINE_EVENTS: ReadonlySet<string> = new Set(['device_offline', 'device_online']);
 
 /** The people in the record who get those alerts, each number once. */
-export function offlineContacts(org: Partial<Organization> | null): { name: string; number: string }[] {
+export function offlineContacts(org: Partial<Organization> | null, language: Language = 'pt-BR'): { name: string; number: string }[] {
   if (!org?.offline_alerts) return [];
+  const en = language === 'en';
   const people = [
-    { name: `${org.coordinator_name} (coordenador)`, number: org.coordinator_whatsapp },
-    { name: org.support_name ? `${org.support_name} (suporte)` : 'Suporte técnico', number: org.support_whatsapp },
+    { name: `${org.coordinator_name} (${en ? 'coordinator' : 'coordenador'})`, number: org.coordinator_whatsapp },
+    { name: org.support_name ? `${org.support_name} (${en ? 'support' : 'suporte'})` : en ? 'Support technician' : 'Suporte técnico', number: org.support_whatsapp },
   ];
   return people.flatMap(({ name, number }, i) =>
     (number && people.findIndex((p) => p.number === number) === i ? [{ name, number }] : []));

@@ -1,6 +1,7 @@
 import axios, { AxiosError } from 'axios';
 import { useAuthStore } from '../store/authStore';
 import { useSiteStore } from '../store/siteStore';
+import { LANGUAGE, type Language } from '../i18n/language';
 import type { AlignmentSnapshot } from '../types/antennaAlignment';
 import type { TimeFormatPreference, TimeFormatPreferences } from '../types/timeFormat';
 import type {
@@ -118,6 +119,8 @@ api.interceptors.request.use((config) => {
   }
   const token = useAuthStore.getState().token;
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  // Our own modules' messages from the server come in the panel's language.
+  config.headers['X-Language'] = LANGUAGE;
   // Active site travels with every request (issue #130). Injecting it here
   // rather than threading it through ~160 query keys means a new query is
   // scoped correctly by default and cannot be forgotten. null is the all-sites
@@ -168,6 +171,9 @@ export async function signOut(): Promise<void> {
   useAuthStore.getState().logout();
 }
 
+/** `language` is null until the account chooses one; it follows the company's meanwhile. */
+export interface LanguagePreference { language: Language | null; company_language: Language }
+
 export const authApi = {
   login: (username: string, password: string) =>
     api.post<{ token?: string; user?: import('../types').User; requires_totp?: boolean; totp_token?: string }>(
@@ -188,10 +194,12 @@ export const authApi = {
   timeFormat: () => api.get<TimeFormatPreferences>('/auth/time-format'),
   setTimeFormat: (preference: TimeFormatPreference) =>
     api.put<TimeFormatPreferences>('/auth/time-format', { preference }),
+  language: () => api.get<LanguagePreference>('/auth/language'),
+  setLanguage: (language: Language) => api.put<LanguagePreference>('/auth/language', { language }),
   changePassword: (currentPassword: string, newPassword: string) =>
     api.put<{ message: string; token?: string; user?: import('../types').User }>('/auth/password', { currentPassword, newPassword }),
   /** Public: whether the login page should still show the default credentials. */
-  loginHints: () => api.get<{ default_credentials: boolean; password_login?: boolean }>('/auth/login-hints'),
+  loginHints: () => api.get<{ default_credentials: boolean; password_login?: boolean; language?: Language }>('/auth/login-hints'),
   securityStatus: () =>
     api.get<{ warnings: string[] }>('/auth/security-status'),
   oidcStatus: () =>

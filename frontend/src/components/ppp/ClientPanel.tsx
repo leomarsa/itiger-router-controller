@@ -103,8 +103,8 @@ export default function ClientPanel({ deviceId, client, canWatch, onWatch, onClo
                         <span>durou {lasted(new Date(s.ended_at).getTime() - new Date(s.started_at).getTime())}</span>
                       </div>
                       <div className="flex justify-between gap-3 text-ink-3">
-                        <span className="font-mono">{[s.address, s.caller_id].filter(Boolean).join(' de ')}</span>
-                        <span>{volume(s.download_bytes)} baixados, {volume(s.upload_bytes)} enviados</span>
+                        <span className="font-mono">{s.address && s.caller_id ? `${s.address} de ${s.caller_id}` : s.address ?? s.caller_id}</span>
+                        <span>{`${volume(s.download_bytes)} baixados, ${volume(s.upload_bytes)} enviados`}</span>
                       </div>
                     </li>
                   ))}

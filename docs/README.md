@@ -22,6 +22,7 @@ whether to try it, the [project README](https://github.com/2GT-Media-Group-LLC/m
 | [Security page](security.md) | Firewall posture, certificates, and known vulnerabilities (CVEs) in the fleet's RouterOS versions |
 | [Alerting](alerting.md) | Alert rules, delivery channels, webhooks, scheduled reports, maintenance windows |
 | [Organização](organization.md) | Os dados da empresa, a consulta de CEP e quem é avisado quando um equipamento fica offline |
+| [Idioma](language.md) | Português ou inglês para cada usuário, e o idioma das mensagens da empresa |
 | [Single sign-on (OIDC)](sso-oidc.md) | Identity provider setup, group-to-role mapping, break-glass behaviour |
 | [CAPsMAN](capsman.md) | How centrally provisioned access points are modelled, and current limits |
 | [User Manager](user-manager.md) | RouterOS's RADIUS server: sessions, users, groups and their attributes, and clearing a stuck session |

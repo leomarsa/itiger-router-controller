@@ -1,32 +1,34 @@
-/** The alert types in Portuguese, in the order the settings page lists them. */
-export const EVENTS: ReadonlyArray<{ type: string; label: string; emoji: string }> = [
-  { type: 'device_offline', label: 'Equipamento fora do ar', emoji: '🔴' },
-  { type: 'device_online', label: 'Equipamento voltou', emoji: '🟢' },
-  { type: 'high_cpu', label: 'CPU alta', emoji: '🔥' },
-  { type: 'high_memory', label: 'Memória alta', emoji: '🔥' },
-  { type: 'device_degraded', label: 'Problema de hardware', emoji: '🟠' },
-  { type: 'device_health_restored', label: 'Hardware normalizado', emoji: '🟢' },
-  { type: 'tunnel_down', label: 'Túnel fora do ar', emoji: '🚇' },
-  { type: 'ppp_mass_drop', label: 'Queda de clientes no concentrador', emoji: '📉' },
-  { type: 'ppp_user_down', label: 'Cliente PPP desconectado', emoji: '🔴' },
-  { type: 'ppp_user_up', label: 'Cliente PPP reconectado', emoji: '🟢' },
-  { type: 'wireguard_stale', label: 'WireGuard sem resposta', emoji: '🔌' },
-  { type: 'routing_peer_down', label: 'Vizinho BGP/OSPF fora', emoji: '🛣️' },
-  { type: 'interface_errors', label: 'Erros na interface', emoji: '📉' },
-  { type: 'interface_flapping', label: 'Interface oscilando', emoji: '🔁' },
-  { type: 'optic_degraded', label: 'Nível de luz da fibra', emoji: '🔦' },
-  { type: 'mlag_degraded', label: 'MLAG com problema', emoji: '🔗' },
-  { type: 'cve_active', label: 'Vulnerabilidade no RouterOS', emoji: '🛡️' },
-  { type: 'device_identity_changed', label: 'Identidade do equipamento mudou', emoji: '🛑' },
-  { type: 'firmware_update_available', label: 'Atualização de firmware disponível', emoji: '🔄' },
-  { type: 'config_drift', label: 'Configuração alterada', emoji: '📝' },
-  { type: 'device_discovered', label: 'Novo equipamento encontrado', emoji: '🔍' },
-  { type: 'log_error', label: 'Erro no log', emoji: '❌' },
-  { type: 'log_warning', label: 'Aviso no log', emoji: '⚠️' },
-  { type: 'cert_expiry', label: 'Certificado perto de vencer', emoji: '🔐' },
-  { type: 'device_cert_renewal_failed', label: 'Falha ao renovar certificado', emoji: '🔐' },
-  { type: 'platform_backup_failed', label: 'Falha no backup do painel', emoji: '💾' },
-  { type: 'scheduled_command_failed', label: 'Falha em comando agendado', emoji: '⏰' },
+import type { Language } from '../../utils/language';
+
+/** The alert types, in the order the settings page lists them. */
+export const EVENTS: ReadonlyArray<{ type: string; label: string; en: string; emoji: string }> = [
+  { type: 'device_offline', label: 'Equipamento fora do ar', en: 'Device offline', emoji: '🔴' },
+  { type: 'device_online', label: 'Equipamento voltou', en: 'Device back online', emoji: '🟢' },
+  { type: 'high_cpu', label: 'CPU alta', en: 'High CPU', emoji: '🔥' },
+  { type: 'high_memory', label: 'Memória alta', en: 'High memory', emoji: '🔥' },
+  { type: 'device_degraded', label: 'Problema de hardware', en: 'Hardware problem', emoji: '🟠' },
+  { type: 'device_health_restored', label: 'Hardware normalizado', en: 'Hardware back to normal', emoji: '🟢' },
+  { type: 'tunnel_down', label: 'Túnel fora do ar', en: 'Tunnel down', emoji: '🚇' },
+  { type: 'ppp_mass_drop', label: 'Queda de clientes no concentrador', en: 'Clients dropped on the concentrator', emoji: '📉' },
+  { type: 'ppp_user_down', label: 'Cliente PPP desconectado', en: 'PPP client disconnected', emoji: '🔴' },
+  { type: 'ppp_user_up', label: 'Cliente PPP reconectado', en: 'PPP client reconnected', emoji: '🟢' },
+  { type: 'wireguard_stale', label: 'WireGuard sem resposta', en: 'WireGuard not answering', emoji: '🔌' },
+  { type: 'routing_peer_down', label: 'Vizinho BGP/OSPF fora', en: 'BGP/OSPF neighbor down', emoji: '🛣️' },
+  { type: 'interface_errors', label: 'Erros na interface', en: 'Interface errors', emoji: '📉' },
+  { type: 'interface_flapping', label: 'Interface oscilando', en: 'Interface flapping', emoji: '🔁' },
+  { type: 'optic_degraded', label: 'Nível de luz da fibra', en: 'Fiber light level', emoji: '🔦' },
+  { type: 'mlag_degraded', label: 'MLAG com problema', en: 'MLAG problem', emoji: '🔗' },
+  { type: 'cve_active', label: 'Vulnerabilidade no RouterOS', en: 'RouterOS vulnerability', emoji: '🛡️' },
+  { type: 'device_identity_changed', label: 'Identidade do equipamento mudou', en: 'Device identity changed', emoji: '🛑' },
+  { type: 'firmware_update_available', label: 'Atualização de firmware disponível', en: 'Firmware update available', emoji: '🔄' },
+  { type: 'config_drift', label: 'Configuração alterada', en: 'Configuration changed', emoji: '📝' },
+  { type: 'device_discovered', label: 'Novo equipamento encontrado', en: 'New device found', emoji: '🔍' },
+  { type: 'log_error', label: 'Erro no log', en: 'Log error', emoji: '❌' },
+  { type: 'log_warning', label: 'Aviso no log', en: 'Log warning', emoji: '⚠️' },
+  { type: 'cert_expiry', label: 'Certificado perto de vencer', en: 'Certificate about to expire', emoji: '🔐' },
+  { type: 'device_cert_renewal_failed', label: 'Falha ao renovar certificado', en: 'Certificate renewal failed', emoji: '🔐' },
+  { type: 'platform_backup_failed', label: 'Falha no backup do painel', en: 'Panel backup failed', emoji: '💾' },
+  { type: 'scheduled_command_failed', label: 'Falha em comando agendado', en: 'Scheduled command failed', emoji: '⏰' },
 ];
 
 const BY_TYPE = new Map(EVENTS.map((e) => [e.type, e]));
@@ -34,7 +36,10 @@ export const EVENT_TYPES: ReadonlySet<string> = new Set(BY_TYPE.keys());
 
 export const VARIABLES = ['icone', 'alerta', 'equipamento', 'mensagem', 'detalhes', 'horario'] as const;
 
-export const DEFAULT_TEMPLATE = [
+/** What the settings page lists. */
+export const eventNames = (language: Language) => EVENTS.map((e) => ({ type: e.type, label: language === 'en' ? e.en : e.label, emoji: e.emoji }));
+
+const DEFAULT_TEMPLATE_PT = [
   '{icone} *{alerta}*',
   'Equipamento: {equipamento}',
   '{mensagem}',
@@ -42,6 +47,13 @@ export const DEFAULT_TEMPLATE = [
   'Horário: {horario}',
   '_iTiger Router Controller_',
 ].join('\n');
+const DEFAULT_TEMPLATE_EN = DEFAULT_TEMPLATE_PT.replace('Equipamento:', 'Device:').replace('Horário:', 'Time:');
+/** The variables keep their names in both: saved texts have them. */
+export const defaultTemplate = (language: Language) => (language === 'en' ? DEFAULT_TEMPLATE_EN : DEFAULT_TEMPLATE_PT);
+
+export const testMessage = (language: Language) => (language === 'en'
+  ? "✅ *iTiger Router Controller test*\nYour devices' alerts will arrive here."
+  : '✅ *Teste do iTiger Router Controller*\nOs alertas dos seus equipamentos vão chegar por aqui.');
 
 /**
  * The everyday messages, which the services write in English. The rest go out
@@ -77,8 +89,9 @@ const plain = (text: string) => text.replace(/[*_~`]/g, (c) => `${c}\u200b`);
 /** WhatsApp accepts far more, but a diff that long is unreadable on a phone. */
 const MAX_DETAILS = 1500;
 
-export function localTime(at: Date, timeZone: string): string {
-  const format = (tz: string) => new Intl.DateTimeFormat('pt-BR', { timeZone: tz, dateStyle: 'short', timeStyle: 'short' }).format(at);
+/** Day before month in both languages. */
+export function localTime(at: Date, timeZone: string, language: Language = 'pt-BR'): string {
+  const format = (tz: string) => new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'pt-BR', { timeZone: tz, dateStyle: 'short', timeStyle: 'short' }).format(at);
   try {
     return timeZone === 'UTC' ? `${format('UTC')} UTC` : format(timeZone);
   } catch {
@@ -99,18 +112,18 @@ export interface AlertText {
  * Fills a template. A line whose variables are all empty is left out, so
  * "Equipamento: {equipamento}" disappears from an alert about no device.
  */
-export function renderAlert(templates: Record<string, string>, alert: AlertText): string {
+export function renderAlert(templates: Record<string, string>, alert: AlertText, language: Language = 'pt-BR'): string {
   const own = new Map(Object.entries(templates));
-  const template = own.get(alert.eventType) || own.get('default') || DEFAULT_TEMPLATE;
+  const template = own.get(alert.eventType) || own.get('default') || defaultTemplate(language);
   const event = BY_TYPE.get(alert.eventType);
   const details = alert.details && alert.details !== alert.message ? alert.details : '';
   const values = new Map<string, string>([
     ['icone', event?.emoji ?? '🔔'],
-    ['alerta', event?.label ?? alert.eventType],
+    ['alerta', (language === 'en' ? event?.en : event?.label) ?? alert.eventType],
     ['equipamento', plain(alert.deviceName ?? '')],
-    ['mensagem', plain(translateMessage(alert.message))],
+    ['mensagem', plain(language === 'en' ? alert.message : translateMessage(alert.message))],
     ['detalhes', plain(details.length > MAX_DETAILS ? `${details.slice(0, MAX_DETAILS)}…` : details)],
-    ['horario', localTime(alert.at, alert.timeZone)],
+    ['horario', localTime(alert.at, alert.timeZone, language)],
   ]);
   return template.split('\n').flatMap((line) => {
     const used = [...line.matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]).filter((name) => values.has(name));

@@ -3,6 +3,7 @@ import { Area, AreaChart, CartesianGrid, Legend, Line, LineChart, ResponsiveCont
 import { chartTooltip, inDeclaredOrder } from '../common/chartTooltip';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
 import { bitRate } from '../../utils/ppp';
+import { LOCALE } from '../../i18n/language';
 
 const AXIS = { fontSize: 11, fill: 'var(--ink-3)' };
 
@@ -10,7 +11,7 @@ function useTimeAxis(times: number[]) {
   const { formatTime, formatDateTime } = useDateTimeFormat();
   const days = times.length > 1 && times[times.length - 1]! - times[0]! > 26 * 3_600_000;
   return {
-    tick: (t: number) => (days ? new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : formatTime(t)),
+    tick: (t: number) => (days ? new Date(t).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit' }) : formatTime(t)),
     label: (t: unknown) => formatDateTime(Number(t)),
   };
 }

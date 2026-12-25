@@ -1,4 +1,4 @@
-import { Router, type Response } from 'express';
+import { Router, type Request, type Response } from 'express';
 import { isIP } from 'net';
 import { query, queryOne } from '../config/database';
 import { requireAdmin, requireAuth, requireWrite, isSiteScoped } from '../middleware/auth';
@@ -6,12 +6,14 @@ import { activeSite, targetSite } from '../middleware/site';
 import { rateLimitRedis } from '../middleware/rateLimitRedis';
 import { roleAtLeast, roleInSite, roleOnDevice, strictId } from '../utils/siteAccess';
 import { siteScopeByDevice } from '../utils/siteScope';
+import { fieldLanguage, requestLanguage } from '../utils/language';
 import { cgnatService, CgnatError, HANDSHAKE_FRESH_S, TUNNEL_PORT } from '../services/cgnat/service';
-import { REMOVE_SCRIPT, parseLanTarget, parsePublicHost } from '../services/cgnat/plan';
+import { REMOVE_SCRIPT, englishScript, parseLanTarget, parsePublicHost } from '../services/cgnat/plan';
 
 /** Routers behind CGNAT and temporary access to them (iTiger). */
 const router = Router();
 router.use(requireAuth);
+router.use(fieldLanguage('last_error', 'problem'));
 
 const enrollLimiter = rateLimitRedis({ windowSec: 60, max: 20, keyPrefix: 'cgnat-enroll' });
 const accessLimiter = rateLimitRedis({ windowSec: 60, max: 20, keyPrefix: 'cgnat-access' });
@@ -54,6 +56,9 @@ router.put('/settings', requireAdmin, async (req, res) => {
   res.json({ public_host: host });
 });
 
+const inLanguage = <T extends { script: string }>(req: Request, made: T): T =>
+  (requestLanguage(req) === 'en' ? { ...made, script: englishScript(made.script) } : made);
+
 // POST /api/cgnat/peers
 router.post('/peers', requireWrite, enrollLimiter, async (req, res) => {
   const name = String((req.body as { name?: unknown }).name ?? '').trim();
@@ -62,7 +67,7 @@ router.post('/peers', requireWrite, enrollLimiter, async (req, res) => {
   if (!site.ok) return res.status(site.status).json({ error: site.error });
   try {
     const siteId = site.siteId ?? (await queryOne<{ id: number }>(`SELECT id FROM sites WHERE is_default ORDER BY id LIMIT 1`))?.id ?? null;
-    res.status(201).json(await cgnatService.enroll({ name, siteId }));
+    res.status(201).json(inLanguage(req, await cgnatService.enroll({ name, siteId })));
   } catch (err) { fail(res, err); }
 });
 
@@ -81,7 +86,7 @@ async function peerFor(req: Parameters<typeof targetSite>[0], res: Response): Pr
 router.post('/peers/:id/script', requireWrite, enrollLimiter, async (req, res) => {
   const id = await peerFor(req, res);
   if (id === null) return;
-  try { res.json(await cgnatService.enroll({ id })); } catch (err) { fail(res, err); }
+  try { res.json(inLanguage(req, await cgnatService.enroll({ id }))); } catch (err) { fail(res, err); }
 });
 
 // DELETE /api/cgnat/peers/:id — only one that never became a device; otherwise the device is deleted

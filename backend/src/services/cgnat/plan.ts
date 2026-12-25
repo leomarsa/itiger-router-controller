@@ -112,6 +112,11 @@ export function adoptionScript(i: ScriptInput): string {
 `;
 }
 
+/** The script with what it tells the technician in English. */
+export const englishScript = (script: string) => script
+  .replace(':put "iTiger: configurando..."', ':put "iTiger: setting up..."')
+  .replace(':put "iTiger: pronto. O roteador aparece no painel em alguns segundos."', ':put "iTiger: done. The router shows in the panel in a few seconds."');
+
 /** Undoes adoptionScript on the router. */
 export const REMOVE_SCRIPT = `{
 /ip firewall filter remove [find comment~"^iTiger"]

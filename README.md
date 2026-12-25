@@ -2,7 +2,7 @@
 
 <h1 align="center">iTiger Router Controller</h1>
 
-<p align="center">Acesse, monitore e proteja cada MikroTik em um só painel, no seu próprio servidor.<br />Em português, livre e gratuito.</p>
+<p align="center">Acesse, monitore e proteja cada MikroTik em um só painel, no seu próprio servidor.<br />Em português e inglês, livre e gratuito.</p>
 
 <p align="center">
   <a href="https://leomarsa.github.io/itiger-router-controller/">Página do projeto</a>
@@ -74,7 +74,8 @@ você atualizar. A mesma lista está no [CHANGELOG.md](CHANGELOG.md).
 
 ### E também
 
-- **Interface em português**, com as telas técnicas ainda em tradução.
+- **Interface em português e inglês**: cada usuário escolhe o seu pela bandeira, em [Configurações](docs/language.md).
+  Algumas telas técnicas ainda aparecem em inglês no modo português.
 - **Alerta de CPU e memória altas**, depois de 5 minutos seguidos acima do limite.
 - **Instalação e atualização com um comando.**
 

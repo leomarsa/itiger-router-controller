@@ -26,6 +26,15 @@ word as the protocol. Found by the fuzz tests.
 docs: add commit message conventions (#563)
 ```
 
+## Languages
+
+The panel comes in Portuguese (Brazil) and English, and only those two. Upstream's source stays in
+English and our own modules in Portuguese; the build adds the other language from a dictionary:
+
+- Text written in English needs an entry in `frontend/src/i18n/pt-BR.json`.
+- Text written in Portuguese in the frontend needs an entry in `frontend/src/i18n/en.json`.
+- Portuguese messages from the backend need an entry in `backend/src/utils/englishMessages.ts`.
+
 ## Versions and changelog
 
 Every change to `main` that a user of the panel can notice gets a version, in the same push:
@@ -33,7 +42,8 @@ Every change to `main` that a user of the panel can notice gets a version, in th
 1. Add it at the top of [CHANGELOG.md](CHANGELOG.md), in Portuguese, for the person using the panel:
    `## 2.5.0 - 2027-01-31`, then `### Novidades`, `### Melhorias` or `### Correções`, then one line
    per item (`- **Name**: what it does`). Use the date in America/Cuiaba. The panel's **Versões**
-   page is made from this file.
+   page is made from this file. Add the same entry in English to [CHANGELOG.en.md](CHANGELOG.en.md),
+   which the panel shows in English.
 2. Run `node scripts/set-version.mjs 2.5.0`. New module or feature: raise the middle number. Only
    fixes or small improvements: raise the last one. Never go down: the update notice and restoring
    a platform backup compare versions.

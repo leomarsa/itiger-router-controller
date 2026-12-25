@@ -4,6 +4,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { requireAuth, requireAdmin, fleetOnly } from '../middleware/auth';
 import { query } from '../config/database';
+import { fieldLanguage, requestLanguage, type Language } from '../utils/language';
 import { DARK_SITE_FEATURES, DARK_SITE_KEYS, internetAllowed } from '../utils/darkSite';
 import type { PollerService } from '../services/PollerService';
 import { globalSettings } from '../services/pollSettings';
@@ -121,7 +122,7 @@ router.post('/poller/drain', requireAdmin, fleetOnly, async (_req, res) => {
  * Served from the backend so the settings screen and the gates read one list;
  * a second copy in the frontend would be the next thing to fall out of date.
  */
-router.get('/dark-site', async (_req, res) => {
+router.get('/dark-site', fieldLanguage('label', 'cost'), async (_req, res) => {
   const rows = await query<{ key: string; value: unknown }>(
     `SELECT key, value FROM app_settings WHERE key = ANY($1::text[])`, [DARK_SITE_KEYS]
   ).catch(() => []);
@@ -150,15 +151,18 @@ async function fetchFromGitHub(url: string): Promise<Response> {
  * can say what an update brings before it is installed. Null when it can't be
  * fetched or the update check is off.
  */
-let changelogCache: { text: string; at: number } | null = null;
-router.get('/changelog', async (_req, res) => {
+const changelogCache = new Map<Language, { text: string; at: number }>();
+router.get('/changelog', async (req, res) => {
+  const language = requestLanguage(req);
   if (await updateCheckOff()) return res.json({ text: null });
   try {
-    if (!changelogCache || Date.now() - changelogCache.at > 10 * 60_000) {
-      const text = await (await fetchFromGitHub(CHANGELOG_URL)).text();
-      changelogCache = { text, at: Date.now() };
+    let known = changelogCache.get(language);
+    if (!known || Date.now() - known.at > 10 * 60_000) {
+      const url = language === 'en' ? CHANGELOG_URL.replace('CHANGELOG.md', 'CHANGELOG.en.md') : CHANGELOG_URL;
+      known = { text: await (await fetchFromGitHub(url)).text(), at: Date.now() };
+      changelogCache.set(language, known);
     }
-    return res.json({ text: changelogCache.text });
+    return res.json({ text: known.text });
   } catch {
     return res.json({ text: null });
   }

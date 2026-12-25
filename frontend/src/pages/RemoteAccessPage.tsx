@@ -5,6 +5,7 @@ import { AlertTriangle, Check, Copy, ExternalLink, FileCode, Loader2, PlugZap, P
 import { cgnatApi, type CgnatPeer, type RemoteAccessInput } from '../services/api';
 import { useCanWrite, useIsFleetAdmin } from '../hooks/useCanWrite';
 import { accessTarget, timeLeft } from '../utils/remoteAccess';
+import { LOCALE } from '../i18n/language';
 
 const SERVICES: Record<string, string> = { winbox: 'Winbox', webfig: 'WebFig', ssh: 'SSH', lan: 'Rede local', lanweb: 'Rede local (web)' };
 
@@ -274,7 +275,7 @@ export default function RemoteAccessPage() {
                       <span className={`w-2 h-2 rounded-full ${p.connected ? 'bg-green-500' : p.last_handshake ? 'bg-red-500' : 'bg-amber-500'}`} />
                       {p.connected ? 'Conectado' : p.last_handshake ? 'Sem contato' : 'Aguardando o script'}
                     </span>
-                    {!p.connected && p.last_handshake && <span className="block text-xs text-ink-3">último: {new Date(p.last_handshake).toLocaleString('pt-BR')}</span>}
+                    {!p.connected && p.last_handshake && <span className="block text-xs text-ink-3">último: {new Date(p.last_handshake).toLocaleString(LOCALE)}</span>}
                   </td>
                   <td className="px-4 py-2 text-ink-2">{p.ros_version ?? '-'}</td>
                   <td className="px-4 py-2 font-mono text-xs text-ink-2">{p.address}</td>

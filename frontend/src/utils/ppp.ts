@@ -1,4 +1,5 @@
 import type { PppClient, PppConcentrator, PppHealth } from '../services/api';
+import { EN, LOCALE } from '../i18n/language';
 
 /** What the Concentrador PPPoE page shows. Its texts are ours, so they are written in Portuguese. */
 export const SERVICE_NAMES: Record<string, string> = { pppoe: 'PPPoE', l2tp: 'L2TP', pptp: 'PPTP', sstp: 'SSTP', ovpn: 'OpenVPN', any: 'Qualquer' };
@@ -10,7 +11,7 @@ export const STATE_NAMES: Record<ClientState, string> = { online: 'Conectado', o
 /** Connected wins: a user switched off keeps the session it has until it ends. */
 export const stateOf = (c: PppClient): ClientState => (c.session_id !== null ? 'online' : c.disabled ? 'disabled' : 'offline');
 
-const number = (n: number, digits: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const number = (n: number, digits: number) => n.toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 function scaled(n: number, step: number, units: string[]): string {
   let i = 0;
@@ -38,15 +39,17 @@ export function lasted(ms: number): string {
 export const secondsSince = (iso: string) => (Date.now() - new Date(iso).getTime()) / 1000;
 export const since = (iso: string) => lasted(secondsSince(iso) * 1000);
 
-/** "2026-12-24 18:03:10" or "dec/24/2026 18:03:10", the router's own clock, as 24/12/2026 18:03. */
+/** "2026-12-24 18:03:10" or "dec/24/2026 18:03:10", the router's own clock, as 24/12/2026 18:03, or 2026-12-24 18:03 in English. */
 export function routerTime(raw: string | null): string | null {
   if (!raw) return null;
   const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   const iso = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(raw);
-  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]} ${iso[4]}`;
+  if (iso) return EN ? `${iso[1]}-${iso[2]}-${iso[3]} ${iso[4]}` : `${iso[3]}/${iso[2]}/${iso[1]} ${iso[4]}`;
   const old = /^([a-z]{3})\/(\d{2})\/(\d{4}) (\d{2}:\d{2})/i.exec(raw);
   const month = old ? months.indexOf(old[1]!.toLowerCase()) + 1 : 0;
-  return old && month ? `${old[2]}/${String(month).padStart(2, '0')}/${old[3]} ${old[4]}` : raw;
+  if (!old || !month) return raw;
+  const mm = String(month).padStart(2, '0');
+  return EN ? `${old[3]}-${mm}-${old[2]} ${old[4]}` : `${old[2]}/${mm}/${old[3]} ${old[4]}`;
 }
 
 export type Level = 'ok' | 'high' | 'critical';
@@ -98,7 +101,7 @@ const ipNumber = (ip: string | null) => (ip && /^\d+(\.\d+){3}$/.test(ip) ? ip.s
 
 /** Sorted by a column; whoever has nothing there goes last, either way. */
 export function sortClients(clients: PppClient[], key: SortKey, dir: 'asc' | 'desc'): PppClient[] {
-  const byName = (a: PppClient, b: PppClient) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true });
+  const byName = (a: PppClient, b: PppClient) => a.name.localeCompare(b.name, LOCALE, { numeric: true });
   const valueOf = (c: PppClient): number | string | null => {
     switch (key) {
       case 'service': return serviceName(c.service ?? c.user_service);

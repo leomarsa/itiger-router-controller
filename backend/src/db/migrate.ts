@@ -1205,6 +1205,9 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL
 -- NULL inherits the fleet default; an explicit value belongs to this account across browsers.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS time_format VARCHAR(10);
 
+-- 'pt-BR' or 'en'; NULL follows the company's language.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS language VARCHAR(10);
+
 -- RouterOS vulnerabilities (#175): from NIST's NVD, refreshed daily, with the
 -- ones CISA lists as actively exploited marked. Replaced as a whole on refresh.
 CREATE TABLE IF NOT EXISTS ros_cves (
@@ -2304,6 +2307,7 @@ CREATE TABLE IF NOT EXISTS ppp_samples (
 
 const DEFAULT_SETTINGS = [
   { key: 'time_format_default', value: '24h' },
+  { key: 'language_default', value: 'pt-BR' },
   { key: 'polling_fast_interval', value: 30 },
   { key: 'polling_slow_interval', value: 300 },
   { key: 'polling_logs_interval', value: 60 },

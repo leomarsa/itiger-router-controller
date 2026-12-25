@@ -1,16 +1,21 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpCircle, CheckCircle2, CloudOff, Loader2, RefreshCw } from 'lucide-react';
-import changelog from '../../../CHANGELOG.md?raw';
+import portuguese from '../../../CHANGELOG.md?raw';
+import english from '../../../CHANGELOG.en.md?raw';
 import UpdateCommands from '../components/UpdateCommands';
 import { SOURCE_URL, UPSTREAM_URL } from '../brand';
+import { EN } from '../i18n/language';
 import { systemApi } from '../services/api';
 import { boldParts, newReleases, parseChangelog, releaseDate, type Release } from '../utils/changelog';
 import { APP_VERSION, UPSTREAM_VERSION } from '../version';
 
-const INSTALLED = parseChangelog(changelog);
+const INSTALLED = parseChangelog(EN ? english : portuguese);
 
-const SECTION_COLORS: Record<string, string> = { Novidades: 'var(--info)', Melhorias: 'var(--good)', Correções: 'var(--warn)' };
+const SECTION_COLORS: Record<string, string> = {
+  Novidades: 'var(--info)', Melhorias: 'var(--good)', Correções: 'var(--warn)',
+  "What's new": 'var(--info)', Improvements: 'var(--good)', Fixes: 'var(--warn)',
+};
 
 function ReleaseCard({ release, tag }: { release: Release; tag?: string }) {
   return (

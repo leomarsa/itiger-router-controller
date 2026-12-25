@@ -11,6 +11,7 @@ import { OIDC_SETTINGS_KEY } from '../services/oidc/oidcConfig';
 import { AI_SETTINGS_KEY } from '../services/mcp/settings';
 import { ORGANIZATION_KEY } from '../utils/organization';
 import { isTimeFormat } from '../utils/timeFormat';
+import { isLanguage, LANGUAGE_KEY } from '../utils/language';
 import { BACKUP_CONCURRENCY_KEY, MAX_BACKUP_CONCURRENCY, isBackupConcurrency } from '../utils/fleetBackup';
 import { FIREWALL_LOG_COLORS_KEY, FIREWALL_LOG_SERVICES_KEY, colorsError, servicesError } from '../utils/firewallLogSettings';
 
@@ -56,6 +57,9 @@ router.put('/', requireAdmin, async (req, res) => {
   const updates = req.body as Record<string, unknown>;
   if ('time_format_default' in updates && !isTimeFormat(updates['time_format_default'])) {
     return res.status(400).json({ error: 'time_format_default must be browser, 12h or 24h.' });
+  }
+  if (LANGUAGE_KEY in updates && !isLanguage(updates[LANGUAGE_KEY])) {
+    return res.status(400).json({ error: 'language_default must be pt-BR or en.' });
   }
   // Change Guard is read on every protected change; refuse values it would misread.
   if ('change_guard_mode' in updates && !['binary', 'script'].includes(String(updates['change_guard_mode']))) {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import changelog from '../../../CHANGELOG.md?raw';
+import english from '../../../CHANGELOG.en.md?raw';
 import { boldParts, newReleases, parseChangelog, releaseDate } from './changelog';
 
 const releases = parseChangelog(changelog);
@@ -36,6 +37,14 @@ describe('CHANGELOG.md', () => {
       expect(order(releases[i - 1].version)).toBeGreaterThan(order(releases[i].version));
       expect(releases[i - 1].date >= releases[i].date).toBe(true);
     }
+  });
+});
+
+describe('CHANGELOG.en.md', () => {
+  it('says the same as CHANGELOG.md, item by item', () => {
+    const names = new Map([['Novidades', "What's new"], ['Melhorias', 'Improvements'], ['Correções', 'Fixes']]);
+    const shape = (list: typeof releases) => list.map((r) => [r.version, r.date, r.sections.map((s) => [names.get(s.title) ?? s.title, s.items.length])]);
+    expect(shape(parseChangelog(english))).toEqual(shape(releases));
   });
 });
 

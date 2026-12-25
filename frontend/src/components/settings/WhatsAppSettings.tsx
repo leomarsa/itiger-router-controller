@@ -7,6 +7,7 @@ import {
 import clsx from 'clsx';
 import { whatsappApi, type WhatsAppRecipient, type WhatsAppSettingsData } from '../../services/api';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
+import { EN } from '../../i18n/language';
 
 const errorText = (e: unknown, fallback: string) =>
   (e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
@@ -236,7 +237,7 @@ function RecipientsSection({ data, isAdmin }: { data: WhatsAppSettingsData; isAd
       ))}
       {data.organization_contacts.length > 0 && (
         <p className="text-xs text-gray-500 dark:text-slate-400">
-          Quando um equipamento fica offline ou volta, também avisa {data.organization_contacts.map((c) => c.name).join(' e ')}.{' '}
+          Quando um equipamento fica offline ou volta, também avisa {data.organization_contacts.map((c) => c.name).join(EN ? ' and ' : ' e ')}.{' '}
           <Link className="text-blue-600 dark:text-blue-400 underline" to="/settings?tab=organization">Mudar em Organização</Link>
         </p>
       )}

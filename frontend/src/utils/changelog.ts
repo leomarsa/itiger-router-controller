@@ -1,4 +1,5 @@
-/** Reads CHANGELOG.md, the one record of what each version brought. */
+import { LOCALE } from '../i18n/language';
+/** Reads CHANGELOG.md, or CHANGELOG.en.md, the record of what each version brought. */
 export interface ReleaseSection { title: string; items: string[] }
 export interface Release { version: string; /** YYYY-MM-DD */ date: string; sections: ReleaseSection[] }
 
@@ -30,7 +31,7 @@ export function newReleases(published: Release[], installed: Release[]): Release
 export function releaseDate(date: string): string {
   const d = new Date(`${date}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return date;
-  return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'UTC' }).format(d);
+  return new Intl.DateTimeFormat(LOCALE, { dateStyle: 'long', timeZone: 'UTC' }).format(d);
 }
 
 /** Splits an item at its **bold** parts: odd positions are bold. */

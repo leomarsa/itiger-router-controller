@@ -3,11 +3,12 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import translate from './plugins/translate.mjs';
 import ptBR from './src/i18n/pt-BR.json';
+import en from './src/i18n/en.json';
 import { BRAND } from './src/brand';
 
 export default defineConfig({
-  // Tests check the English source. UI_LANG=en builds it untranslated.
-  plugins: [...(process.env.VITEST ? [] : [translate(process.env.UI_LANG === 'en' ? {} : ptBR, BRAND)]), react()],
+  // Tests check the source as it is written.
+  plugins: [...(process.env.VITEST ? [] : [translate({ pt: ptBR, en }, BRAND)]), react()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -15,7 +16,7 @@ export default defineConfig({
   },
   server: {
     port: 3000,
-    // CHANGELOG.md is one folder up.
+    // CHANGELOG.md and CHANGELOG.en.md are one folder up.
     fs: { allow: ['..'] },
     proxy: {
       '/api': {

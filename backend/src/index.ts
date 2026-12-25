@@ -50,6 +50,8 @@ import { corsMiddlewareOptions, socketIoCorsOptions } from './utils/corsOrigins'
 
 import authRoutes from './routes/auth';
 import timeFormatRoutes from './routes/timeFormat';
+import languageRoutes from './routes/language';
+import { errorLanguage } from './utils/language';
 import oidcRoutes from './routes/oidc';
 import auditLogRoutes from './routes/auditLog';
 import tagsRoutes from './routes/tags';
@@ -463,6 +465,7 @@ terminalNs.on('connection', (socket) => {
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors(corsMiddlewareOptions()));
 app.use(compression());
+app.use('/api', errorLanguage);
 // While a platform backup is being restored the data is being replaced:
 // nothing else may read or write it until MikroTik Manager restarts.
 app.use('/api', (req, res, next) => {
@@ -507,6 +510,7 @@ app.use('/api/mlag', mlagRoutes);
 app.use('/api/cgnat', cgnatRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/auth/time-format', timeFormatRoutes);
+app.use('/api/auth/language', languageRoutes);
 app.use('/api/devices', devicesRoutes);
 app.use('/api/adoption', adoptionRoutes);
 app.use('/api/clients', clientsRoutes);

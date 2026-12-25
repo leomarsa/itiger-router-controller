@@ -1,5 +1,6 @@
 import type { Device } from '../types';
 import { displayState, type DisplayState } from './deviceState';
+import { LOCALE } from '../i18n/language';
 
 /**
  * What the GEO panel's map shows. Texts here are ours, so they are written in
@@ -23,7 +24,7 @@ const SEVERITY: DisplayState[] = ['offline', 'degraded', 'unknown', 'expected-of
 
 export function worstFirst(devices: Device[]): Device[] {
   const rank = (d: Device) => SEVERITY.indexOf(displayState(d));
-  return [...devices].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'pt-BR', { numeric: true }));
+  return [...devices].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, LOCALE, { numeric: true }));
 }
 
 export function geoCounts(devices: Device[]): Record<GeoFilter, number> {
