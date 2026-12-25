@@ -319,7 +319,7 @@ function HealthBar({
               ? `${summary!.alerts.critical} critical`
               : (summary?.alerts.warning ?? 0) > 0
               ? `${summary!.alerts.warning} warn`
-              : 'none',
+              : 'No alerts',
             spark: [] as number[],
             color: (summary?.alerts.critical ?? 0) > 0 ? 'var(--bad)' : 'var(--ink-3)',
             href: alertsHref,
@@ -482,7 +482,7 @@ function SummaryView(props: Record<string, any>) {
                   tick={{ fontSize: 10, fontFamily: "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace" }}
                   interval={tickEvery}
                   minTickGap={20}
-                  tickFormatter={(t) => chartRange === '7d' ? format(new Date(t as number), 'MMM d') : formatTime(new Date(t as number))}
+                  tickFormatter={(t) => chartRange === '7d' ? format(new Date(t as number), 'd MMM') : formatTime(new Date(t as number))}
                 />
                 <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
                 <Tooltip

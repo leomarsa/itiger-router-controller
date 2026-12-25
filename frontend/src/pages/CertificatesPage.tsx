@@ -13,7 +13,7 @@ import ReverseProxyTab from '../components/certificates/ReverseProxyTab';
 
 const errText = (e: unknown) => (e as { response?: { data?: { error?: string; message?: string } } })?.response?.data?.error
   || (e as { response?: { data?: { message?: string } } })?.response?.data?.message || (e as Error)?.message || 'That didn’t work';
-const day = (s: string | null) => (s ? format(new Date(s), 'MMM d, yyyy') : '—');
+const day = (s: string | null) => (s ? format(new Date(s), 'd MMM yyyy') : '—');
 
 const LIFETIMES = [30, 90, 180, 365, 730, 1095, 1825];
 const lifetimeLabel = (d: number) => (d % 365 === 0 ? `${d / 365} year${d === 365 ? '' : 's'}` : `${d} days`);

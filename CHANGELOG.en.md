@@ -6,6 +6,13 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.8.1 - 2026-12-24
+
+### Improvements
+- **Panel translation completed**: firewall, VLANs, ports, bridges, radios, routing, certificates, firmware, Tunnels & PPP, topology and Settings now show in Portuguese, with table headers, buttons and dialogs. RouterOS terms such as bridge and firewall stay in English.
+- Security, Config Health and Change Guard notices, and the server's most common errors, come in Portuguese too. Some rare notices may still show in English.
+- Times such as "3 minutes ago" and the panel's dates follow the chosen language.
+
 ## 2.8.0 - 2026-12-24
 
 ### What's new

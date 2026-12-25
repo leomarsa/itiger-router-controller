@@ -1,3 +1,6 @@
+import { setDefaultOptions } from 'date-fns';
+import { ptBR } from 'date-fns/locale/pt-BR';
+
 /**
  * The panel's language. It is settled once, when the page loads: the build puts
  * both languages in the code (plugins/translate.mjs), many texts are read as
@@ -26,6 +29,9 @@ export const EN = LANGUAGE === 'en';
 const browserEnglish = typeof navigator === 'undefined' ? undefined : navigator.languages?.find((l) => /^en\b/i.test(l));
 /** For Intl: numbers, dates and sorting. */
 export const LOCALE = EN ? browserEnglish ?? 'en-GB' : 'pt-BR';
+
+/** What date-fns writes ("3 minutes ago", "Dec") follows the panel. */
+if (!EN) setDefaultOptions({ locale: ptBR });
 
 if (typeof document !== 'undefined') document.documentElement.lang = LANGUAGE;
 

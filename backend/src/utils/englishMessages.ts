@@ -1,3 +1,5 @@
+import { translator } from './messageTranslator';
+
 /**
  * What our modules say in Portuguese, in English. `{0}` stands for a value,
  * which is translated too when it is itself one of these texts. A test finds
@@ -112,32 +114,5 @@ const MESSAGES: ReadonlyArray<readonly [string, string]> = [
   ['{0} Não foi entregue em 24 horas.', "{0} It wasn't delivered within 24 hours."],
 ];
 
-const EXACT = new Map(MESSAGES);
-const PATTERNS = MESSAGES.filter(([pt]) => pt.includes('{0}')).map(([pt, en]) => ({ parts: pt.split(/\{\d\}/), en }));
-
-/** The values between a pattern's fixed parts, or null when the text isn't of that pattern. */
-function valuesIn(text: string, parts: string[]): string[] | null {
-  const [first, ...rest] = parts;
-  if (!text.startsWith(first!)) return null;
-  const values: string[] = [];
-  let at = first!.length;
-  for (const [i, part] of rest.entries()) {
-    const last = i === rest.length - 1;
-    const end = last ? text.length - part.length : text.indexOf(part, at);
-    if (end < at || (last && !text.endsWith(part))) return null;
-    values.push(text.slice(at, end));
-    at = end + part.length;
-  }
-  return values;
-}
-
 /** One of our messages in English; any other text as it is. */
-export function toEnglish(text: string): string {
-  const exact = EXACT.get(text);
-  if (exact !== undefined) return exact;
-  for (const { parts, en } of PATTERNS) {
-    const values = valuesIn(text, parts);
-    if (values) return en.replace(/\{(\d)\}/g, (_m, i: string) => toEnglish(values[Number(i)] ?? ''));
-  }
-  return text;
-}
+export const toEnglish = translator(MESSAGES);

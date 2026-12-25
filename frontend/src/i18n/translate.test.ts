@@ -38,6 +38,23 @@ describe('translate', () => {
     expect(t("const EVENT_LABEL = { a: 'online' } as const;")).toBe('const EVENT_LABEL = { a: "conectado" } as const;');
     expect(t("const STATES = { a: 'online' };")).toBe("const STATES = { a: 'online' };");
   });
+  it('translates the values inside a shown template', () => {
+    expect(t("<b title={`${busy ? 'Saving…' : 'Save'} of ${b}`} />")).toBe('<b title={`${b}, sendo ${busy ? "Salvando…" : "Salvar"}`} />');
+  });
+  it('translates capitalized words and phrases that no code compares', () => {
+    expect(t("const all = ['Overview', 'Save'];")).toBe('const all = ["Visão geral", "Salvar"];');
+    expect(t("const all = ['Overview']; if (x === 'Overview') go();")).toBe("const all = ['Overview']; if (x === 'Overview') go();");
+    expect(t("const all = ['online', 'device'];")).toBe("const all = ['online', 'device'];");
+  });
+  it('translates the names given to field helpers, not their keys', () => {
+    expect(t("field('Overview', 'Save')")).toBe('field("Visão geral", "Salvar")');
+    expect(t("field('device', 'Save')")).toBe("field('device', \"Salvar\")");
+  });
+  it('prefers the entry for the file, which counts anywhere in it', () => {
+    const own = (id: string) => side(translate("<b>{v.off ? 'x' : 'on'} Save</b>", id, { pt: { ...d, on: 'em', 'Card#on': 'ligado', 'Card#Save': 'Guardar' }, en: {} }, 'iTiger'), false);
+    expect(own('src/Card.tsx')).toBe('<b>{v.off ? \'x\' : "ligado"}{" Guardar"}</b>');
+    expect(own('src/Other.tsx')).toBe('<b>{v.off ? \'x\' : "em"}{" Salvar"}</b>');
+  });
   it('follows a label into a comparison with it', () => {
     expect(t("x.label === 'Overview'")).toBe('x.label === "Visão geral"');
   });

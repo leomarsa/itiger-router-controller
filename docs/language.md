@@ -11,7 +11,8 @@ só consulta.
 Mudam os textos, as datas, os avisos de erro, a página **Versões** e o script de adoção do **Acesso remoto**. Os nomes
 e textos que você cadastrou ficam como estão.
 
-Algumas telas técnicas (firewall, VLANs, rádios) ainda têm partes em inglês no modo português.
+Termos do RouterOS, como bridge, firewall, trunk e chain, ficam em inglês nos dois idiomas, iguais aos do WinBox. Também
+ficam como vieram as linhas de log dos roteadores e alguns avisos raros do servidor.
 
 ## O idioma da empresa
 

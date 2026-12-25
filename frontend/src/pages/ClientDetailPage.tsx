@@ -139,7 +139,7 @@ function ConnectivityTimeline({ mac }: { mac: string }) {
             ))}
           </div>
           <div className="flex justify-between text-[10px] text-gray-400 dark:text-slate-500">
-            <span>{points.length > 0 ? range === '7d' ? format(parseISO(points[0].time), 'MMM d') : formatTime(parseISO(points[0].time)) : ''}</span>
+            <span>{points.length > 0 ? range === '7d' ? format(parseISO(points[0].time), 'd MMM') : formatTime(parseISO(points[0].time)) : ''}</span>
             <span>now</span>
           </div>
           <div className="flex items-center gap-3 text-[10px] text-gray-500 dark:text-slate-400">

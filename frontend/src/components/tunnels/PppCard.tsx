@@ -120,7 +120,7 @@ export default function PppCard({ devices, deviceId, onDevice }: {
                   {data.servers.map((v) => (
                     <div key={v.id} className="flex items-center gap-2 rounded-lg border border-gray-200 dark:border-slate-700 px-3 py-1.5 text-xs">
                       <span className="font-mono">{v.service_name}</span>
-                      <span className="text-gray-400">on {v.interface ?? '?'}</span>
+                      <span className="text-gray-400">({v.interface ?? '?'})</span>
                       <span className={v.disabled ? 'text-gray-400' : 'text-green-600 dark:text-green-400'}>{v.disabled ? 'off' : 'on'}</span>
                       {canWrite && <>
                         <button onClick={() => toggleServer(v)} disabled={pending} className="btn-secondary text-xs py-0.5 px-2 flex items-center gap-1">

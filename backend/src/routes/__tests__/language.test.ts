@@ -55,4 +55,15 @@ describe('answers in the language of the panel', () => {
   it('leaves them in Portuguese for the rest', async () => {
     for (const language of [undefined, 'pt-BR']) expect((await get('/error', language)).error).toBe('Roteador não encontrado.');
   });
+  it('puts upstream messages in Portuguese only for a panel in Portuguese', async () => {
+    const finding = { at, name: 'Device not found', message: 'Device not found', title: 'SNMP is enabled', steps: ['Already up to date', 'x'] };
+    const up = express().use(errorLanguage)
+      .get('/list', (_req, res) => { res.json([finding]); })
+      .get('/done', (_req, res) => { res.json({ message: 'SMS sent to 123.' }); });
+    const ask = async (path: string, language?: string) => (await request(up).get(path).set(language ? { 'X-Language': language } : {})).body;
+    for (const language of [undefined, 'en']) expect(await ask('/list', language)).toEqual([{ ...finding, at: at.toISOString() }]);
+    // Names people typed and router log lines stay as they are.
+    expect(await ask('/list', 'pt-BR')).toEqual([{ ...finding, at: at.toISOString(), title: 'O SNMP está ativado', steps: ['Já está atualizado', 'x'] }]);
+    expect(await ask('/done', 'pt-BR')).toEqual({ message: 'SMS enviado para 123.' });
+  });
 });

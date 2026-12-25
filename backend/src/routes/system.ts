@@ -122,7 +122,7 @@ router.post('/poller/drain', requireAdmin, fleetOnly, async (_req, res) => {
  * Served from the backend so the settings screen and the gates read one list;
  * a second copy in the frontend would be the next thing to fall out of date.
  */
-router.get('/dark-site', fieldLanguage('label', 'cost'), async (_req, res) => {
+router.get('/dark-site', fieldLanguage('label', 'cost', 'destination'), async (_req, res) => {
   const rows = await query<{ key: string; value: unknown }>(
     `SELECT key, value FROM app_settings WHERE key = ANY($1::text[])`, [DARK_SITE_KEYS]
   ).catch(() => []);

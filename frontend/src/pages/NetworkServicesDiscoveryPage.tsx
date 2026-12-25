@@ -63,9 +63,10 @@ const SCOPES: { key: Scope; label: string }[] = [
 ];
 
 /** LLDP and SNMP both cover every RouterOS device, access points included. */
-function scopeNoun(scope: Scope): string {
-  return scope === 'routers' ? 'routers' : scope === 'switches' ? 'switches' : scope === 'aps' ? 'wireless APs' : scope === 'wisp' ? 'wireless systems' : 'devices';
-}
+const SCOPE_NOUN_LABEL: Record<Scope, string> = {
+  all: 'devices', routers: 'routers', switches: 'switches', aps: 'wireless APs', wisp: 'wireless systems',
+};
+const scopeNoun = (scope: Scope): string => SCOPE_NOUN_LABEL[scope];
 
 const SCOPE_KIND: Record<Exclude<Scope, 'all'>, Kind> = { routers: 'router', switches: 'switch', aps: 'wireless_ap', wisp: 'wisp' };
 

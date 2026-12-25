@@ -31,9 +31,11 @@ docs: add commit message conventions (#563)
 The panel comes in Portuguese (Brazil) and English, and only those two. Upstream's source stays in
 English and our own modules in Portuguese; the build adds the other language from a dictionary:
 
-- Text written in English needs an entry in `frontend/src/i18n/pt-BR.json`.
+- Text written in English needs an entry in `frontend/src/i18n/pt-BR.json`. When a word needs another translation in one
+  file, or is a short lower-case value the build can't tell from code, the key is `File#text`, such as `PppCard#on`.
 - Text written in Portuguese in the frontend needs an entry in `frontend/src/i18n/en.json`.
-- Portuguese messages from the backend need an entry in `backend/src/utils/englishMessages.ts`.
+- Portuguese messages from the backend need an entry in `backend/src/utils/englishMessages.ts`, and English ones in
+  `backend/src/utils/portugueseMessages.json`. Only the fields in `portugueseMessages.ts` are translated.
 
 ## Versions and changelog
 

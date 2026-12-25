@@ -11,7 +11,7 @@ import { OIDC_SETTINGS_KEY } from '../services/oidc/oidcConfig';
 import { AI_SETTINGS_KEY } from '../services/mcp/settings';
 import { ORGANIZATION_KEY } from '../utils/organization';
 import { isTimeFormat } from '../utils/timeFormat';
-import { isLanguage, LANGUAGE_KEY } from '../utils/language';
+import { fieldLanguage, isLanguage, LANGUAGE_KEY } from '../utils/language';
 import { BACKUP_CONCURRENCY_KEY, MAX_BACKUP_CONCURRENCY, isBackupConcurrency } from '../utils/fleetBackup';
 import { FIREWALL_LOG_COLORS_KEY, FIREWALL_LOG_SERVICES_KEY, colorsError, servicesError } from '../utils/firewallLogSettings';
 
@@ -313,13 +313,13 @@ async function encryptionOverview() {
 }
 
 // GET /api/settings/encryption — which key protects stored credentials, and how much is under it.
-router.get('/encryption', requireSettingsRead, async (_req, res) => {
+router.get('/encryption', fieldLanguage('location'), requireSettingsRead, async (_req, res) => {
   res.json(await encryptionOverview());
 });
 
 // POST /api/settings/encryption/rotate — switch to a new key, keeping the old
 // one until everything is re-encrypted under the new one.
-router.post('/encryption/rotate', requireAdmin, async (_req, res) => {
+router.post('/encryption/rotate', fieldLanguage('location'), requireAdmin, async (_req, res) => {
   try {
     const before = await encryptionStatus(true);
     if (before.some((l) => l.unreadable > 0)) {
@@ -334,13 +334,13 @@ router.post('/encryption/rotate', requireAdmin, async (_req, res) => {
 });
 
 // POST /api/settings/encryption/reencrypt — move anything still under an older key forward.
-router.post('/encryption/reencrypt', requireAdmin, async (_req, res) => {
+router.post('/encryption/reencrypt', fieldLanguage('location'), requireAdmin, async (_req, res) => {
   const result = await reencryptAll();
   res.json({ message: `Re-encrypted ${result.rewritten} stored value(s).`, ...result, ...(await encryptionOverview()) });
 });
 
 // POST /api/settings/encryption/retire — forget older keys once nothing needs them.
-router.post('/encryption/retire', requireAdmin, async (_req, res) => {
+router.post('/encryption/retire', fieldLanguage('location'), requireAdmin, async (_req, res) => {
   const overview = await encryptionOverview();
   if (!overview.can_retire) {
     return res.status(409).json({ error: 'Older keys are still needed, or there are none to retire.' });

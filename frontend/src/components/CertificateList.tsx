@@ -28,8 +28,7 @@ function relative(days: number | null): string {
   if (days === null) return '—';
   if (days === 0) return 'today';
   const n = Math.abs(days);
-  const unit = `${n} day${n === 1 ? '' : 's'}`;
-  return days > 0 ? `in ${unit}` : `${unit} ago`;
+  return days > 0 ? `in ${n} day${n === 1 ? '' : 's'}` : `${n} day${n === 1 ? '' : 's'} ago`;
 }
 
 interface Props {

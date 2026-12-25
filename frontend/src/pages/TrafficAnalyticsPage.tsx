@@ -50,7 +50,7 @@ function timeFormatter(days: boolean, formatTime: DateTimeFormatters['formatTime
   return (t: string) => {
     try {
       const d = parseISO(t);
-      return days ? format(d, 'MMM d') : formatTime(d);
+      return days ? format(d, 'd MMM') : formatTime(d);
     } catch {
       return t;
     }

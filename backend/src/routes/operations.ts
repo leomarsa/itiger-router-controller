@@ -28,8 +28,11 @@ import { phaseTimer } from '../utils/phaseTimer';
 import { trendPeak } from '../utils/cpuTrend';
 import { channelUsage } from '../services/channelUsage';
 import { routeOf } from '../services/jumpHosts';
+import { fieldLanguage } from '../utils/language';
 
 const router = Router();
+// What needs attention has its text in these two.
+router.use(fieldLanguage('body', 'action'));
 
 router.use(requireAuth);
 

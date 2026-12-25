@@ -14,24 +14,30 @@ import { parseSync } from 'vite';
 
 /** Props and object fields that hold text for people, never values that code compares. */
 export const TEXT_KEYS = new Set([
-  'title', 'placeholder', 'label', 'alt', 'aria-label', 'description', 'hint', 'subtitle', 'help', 'helpText', 'tooltip',
+  'title', 'placeholder', 'label', 'pickerLabel', 'alt', 'aria-label', 'description', 'hint', 'subtitle', 'help', 'helpText', 'tooltip',
   'message', 'text', 'emptyMessage', 'emptyText', 'empty', 'confirmLabel', 'confirmText', 'cancelLabel', 'heading', 'note', 'summary',
-  'header', 'headline', 'desc', 'detail', 'caption', 'warning', 'submitLabel', 'blurb', 'why',
+  'applyLabel', 'header', 'headline', 'desc', 'detail', 'caption', 'warning', 'submitLabel', 'blurb', 'why',
 ]);
 
 const TEXT_CALLS = /^(set\w*(Error|Message|Msg|Notice|Note|Feedback)|confirm|alert|toast|notify|errorMessage|Error)$/;
+/** Helpers that take the name of a field, a row or a column; a lower-case argument is its key. */
+const NAMED = /^(field|infoRow|header)$/;
 
 export const normalize = (s) => s.replace(/\s+/g, ' ').trim();
 const ENTITIES = { apos: "'", quot: '"', amp: '&', lt: '<', gt: '>', nbsp: '\u00a0', ldquo: '“', rdquo: '”', rsquo: '’', mdash: '—', rarr: '→' };
 const decode = (s) => s.replace(/&(\w+);/g, (m, e) => ENTITIES[e] ?? m);
+const fileName = (id) => id.split('/').pop().replace(/\.tsx?$/, '');
 const wordy = (s) => /\p{L}{2}/u.test(s);
 
 /**
  * Every translatable piece in a file: its place, its key, how to write its
  * text as an expression, and whether that needs braces to stand where it was.
- * `known` holds Portuguese texts that count wherever they are.
+ * `known` holds Portuguese texts that count wherever they are. `texts` holds
+ * English ones, which count outside the places above only when no code could
+ * mean them as a value: phrases, capitalized words in a list, a choice or a
+ * returned value, and those with an entry for this very file (`PppCard#on`).
  */
-export function pieces(code, id, known = {}) {
+export function pieces(code, id, known = {}, texts = {}) {
   const { program, errors } = parseSync(id, code, { lang: 'tsx', sourceType: 'module' });
   if (errors.some((e) => e.severity === 'Error')) return [];
   const out = [];
@@ -56,6 +62,8 @@ export function pieces(code, id, known = {}) {
             return e ? '${' + inner(e.start, e.end) + '}' : p.replace(/[`\\]|\$(?=\{)/g, '\\$&');
           }).join('') + '`',
         });
+        // The values inside it are shown too: `${busy ? 'Saving' : 'Save'} now`.
+        for (const e of n.expressions) shown(e);
         break;
       }
       case 'ConditionalExpression': shown(n.consequent); shown(n.alternate); break;
@@ -71,6 +79,28 @@ export function pieces(code, id, known = {}) {
     return Object.hasOwn(known, normalize(n.quasis.map((q, i) => (i ? `{${i - 1}}` : '') + (q.value.cooked ?? '')).join('')));
   };
 
+  // Strings this file compares with, or has cases for, are values.
+  const compared = new Set();
+  const compare = (n) => {
+    if (!n || typeof n !== 'object') return;
+    if (Array.isArray(n)) { n.forEach(compare); return; }
+    if (n.type === 'BinaryExpression' && /^[!=]==?$/.test(n.operator)) for (const s of [n.left, n.right]) compared.add(s.value);
+    if (n.type === 'SwitchCase') compared.add(n.test?.value);
+    for (const k in n) if (k !== 'type') compare(n[k]);
+  };
+  compare(program);
+  const file = fileName(id);
+  const isText = (n, parent) => {
+    const raw = n.type === 'Literal' ? n.value : n.quasis.map((q, i) => (i ? `{${i - 1}}` : '') + (q.value.cooked ?? '')).join('');
+    if (typeof raw !== 'string') return false;
+    const key = normalize(raw);
+    if (Object.hasOwn(texts, `${file}#${key}`)) return true;
+    if (compared.has(raw) || !Object.hasOwn(texts, key)) return false;
+    if (/\p{L}.*\s.*\p{L}|\{\d\}/u.test(key)) return true;
+    return /^\p{Lu}\p{Ll}/u.test(key)
+      && /^(ArrayExpression|ConditionalExpression|LogicalExpression|ReturnStatement|ArrowFunctionExpression)$/.test(parent?.type);
+  };
+
   const walk = (n, parent) => {
     if (!n || typeof n !== 'object') return;
     if (Array.isArray(n)) { for (const c of n) walk(c, parent); return; }
@@ -79,7 +109,7 @@ export function pieces(code, id, known = {}) {
       // Module names and types are never shown.
       case 'ImportDeclaration': case 'TSLiteralType': case 'TSTypeLiteral': return;
       case 'Literal': case 'TemplateLiteral':
-        if (parent?.type !== 'JSXAttribute' && isKnown(n)) shown(n);
+        if (parent?.type !== 'JSXAttribute' && (isKnown(n) || isText(n, parent))) shown(n);
         break;
       case 'JSXText':
         if (wordy(n.value)) out.push({ start: n.start, end: n.end, key: normalize(decode(n.value)), braces: true, write: (t) => jsxText(n.value, t) });
@@ -92,7 +122,7 @@ export function pieces(code, id, known = {}) {
           if (n.value.type === 'Literal') {
             if (wordy(n.value.value)) out.push({ start: n.value.start, end: n.value.end, key: normalize(n.value.value), braces: true, write: (t) => JSON.stringify(t) });
           } else shown(n.value.expression);
-        } else if (n.value?.type === 'Literal' && isKnown(n.value)) {
+        } else if (n.value?.type === 'Literal' && (isKnown(n.value) || isText(n.value, n))) {
           out.push({ start: n.value.start, end: n.value.end, key: normalize(n.value.value), braces: true, write: (t) => JSON.stringify(t) });
         }
         break;
@@ -115,6 +145,7 @@ export function pieces(code, id, known = {}) {
       case 'CallExpression': case 'NewExpression': {
         const c = n.callee.type === 'MemberExpression' ? n.callee.property : n.callee;
         if (c.type === 'Identifier' && TEXT_CALLS.test(c.name)) for (const a of n.arguments) shown(a);
+        if (c.type === 'Identifier' && NAMED.test(c.name)) for (const a of n.arguments) if (/^\p{Lu}/u.test(a.value)) shown(a);
         break;
       }
       default:
@@ -147,8 +178,13 @@ const FLAG = '__itigerEn';
 
 /** `pt` has upstream's English texts in Portuguese, `en` has our Portuguese ones in English. */
 export function translate(code, id, { pt = {}, en = {} }, brand) {
-  const list = pieces(code, id, en);
-  const own = (dictionary, key) => (Object.hasOwn(dictionary, key) ? dictionary[key] : key).replace(UPSTREAM_NAME, brand);
+  const list = pieces(code, id, en, pt);
+  // `PppCard#on` is what "on" says in PppCard.tsx, where a word needs another translation than elsewhere.
+  const file = fileName(id);
+  const own = (dictionary, key) => {
+    const k = [`${file}#${key}`, key].find((x) => Object.hasOwn(dictionary, x));
+    return (k === undefined ? key : dictionary[k]).replace(UPSTREAM_NAME, brand);
+  };
   let used = false;
   const inner = (from, to) => {
     let s = '';

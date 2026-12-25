@@ -80,6 +80,8 @@ interface BondEditForm {
   members: string[];
 }
 
+const LEGEND_LABEL: Record<string, string> = { up: 'up', down: 'down', disabled: 'disabled', selected: 'selected' };
+
 function portState(port: SwitchPort): 'up' | 'down' | 'disabled' {
   if (port.disabled) return 'disabled';
   if (port.running) return 'up';
@@ -1566,7 +1568,7 @@ export default function SwitchPortDiagram({ deviceId, deviceName, deviceModel, a
                   ) : (
                     <span style={{ width: 9, height: 9, borderRadius: 2, background: c, opacity: l === 'disabled' ? 0.4 : 1, flexShrink: 0 }} />
                   )}
-                  {l} <span className="num-tab" style={{ color: 'var(--ink-2)' }}>{n}</span>
+                  {LEGEND_LABEL[l]} <span className="num-tab" style={{ color: 'var(--ink-2)' }}>{n}</span>
                 </span>
               ))}
               {/* Requested alongside wrapping: "maybe put them in multiple rows,

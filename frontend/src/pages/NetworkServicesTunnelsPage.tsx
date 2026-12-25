@@ -20,15 +20,25 @@ const KIND_LABEL: Record<TunnelKind, string> = {
   ipip: 'IPIP',
 };
 
+/** The words the server puts in a detail: "user isp1", "pppoe · from 02:00:…". */
+const DETAIL_LABEL: Record<string, string> = { user: 'user', from: 'from' };
+const detailText = (detail: string) => detail.replace(/(^| · )(user|from) /g, (_m, before: string, word: string) => `${before}${DETAIL_LABEL[word]} `);
+
 /** A busy access concentrator has thousands of sessions; the table draws this many. */
 const SHOW = 500;
+
+/** The states the server names itself; others come from RouterOS as they are. */
+const STATE_LABEL: Record<string, string> = {
+  disabled: 'disabled', running: 'running', 'not running': 'not running', connected: 'connected', 'not connected': 'not connected',
+  established: 'established', waiting: 'waiting', serving: 'serving', 'no sessions': 'no sessions',
+};
 
 function StatusBadge({ t }: { t: TunnelRowView }) {
   const cls = t.status === 'up' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
     : t.status === 'down' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
       : t.status === 'idle' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
         : 'bg-gray-100 text-gray-500 dark:bg-slate-700 dark:text-slate-400';
-  return <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap', cls)}>{t.state}</span>;
+  return <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap', cls)}>{STATE_LABEL[t.state] ?? t.state}</span>;
 }
 
 /**
@@ -156,7 +166,7 @@ export default function NetworkServicesTunnelsPage() {
                     </td>
                     <td className="px-4 py-2">
                       <div className="font-mono text-xs text-gray-900 dark:text-white">{t.name}</div>
-                      {t.detail && <div className="text-xs text-gray-400">{t.detail}</div>}
+                      {t.detail && <div className="text-xs text-gray-400">{detailText(t.detail)}</div>}
                     </td>
                     <td className="px-4 py-2 font-mono text-xs text-gray-600 dark:text-slate-300">{t.local_address || '—'}</td>
                     <td className="px-4 py-2 font-mono text-xs text-gray-600 dark:text-slate-300">{t.remote_address || '—'}</td>

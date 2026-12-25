@@ -14,7 +14,7 @@ import { ruleErrors, movePortError, certCovers, normalizeSni, sniError, isAcmeNa
 
 const label = 'block text-xs font-medium text-gray-600 dark:text-slate-300 mb-1';
 const fieldError = (msg?: string | null) => (msg ? <p className="mt-0.5 text-xs text-red-600 dark:text-red-400">{msg}</p> : null);
-const day = (s: string | null | undefined) => (s ? format(new Date(s), 'MMM d, yyyy') : '—');
+const day = (s: string | null | undefined) => (s ? format(new Date(s), 'd MMM yyyy') : '—');
 const soon = (s: string | null | undefined) => !!s && new Date(s).getTime() - Date.now() < 30 * 86_400_000;
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {

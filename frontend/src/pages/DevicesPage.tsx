@@ -108,6 +108,8 @@ const LOGIN_TITLE: Record<LoginKind, string> = {
   both: 'Password for the API, verified SSH key for SSH',
 };
 
+const STATUS_FILTER_LABEL = { all: 'all', online: 'online', offline: 'offline', updates: 'updates' } as const;
+
 export default function DevicesPage() {
   const { formatDateTime, formatTime } = useDateTimeFormat();
   const navigate = useNavigate();
@@ -481,7 +483,7 @@ export default function DevicesPage() {
               border: 'none',
             }}
           >
-            {f}
+            {STATUS_FILTER_LABEL[f]}
           </button>
           );
         })}

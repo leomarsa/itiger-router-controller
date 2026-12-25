@@ -6,6 +6,13 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.8.1 - 2026-12-24
+
+### Melhorias
+- **Tradução do painel completada**: firewall, VLANs, portas, bridges, rádios, roteamento, certificados, firmware, Túneis e PPP, topologia e Configurações agora aparecem em português, com cabeçalhos de tabela, botões e janelas. Termos do RouterOS, como bridge e firewall, continuam em inglês.
+- Os avisos de Segurança, da Saúde da configuração e do Change Guard, e os erros mais comuns do servidor, também saem em português. Alguns avisos raros ainda podem aparecer em inglês.
+- Tempos como "há 3 minutos" e as datas do painel seguem o idioma escolhido.
+
 ## 2.8.0 - 2026-12-24
 
 ### Novidades
