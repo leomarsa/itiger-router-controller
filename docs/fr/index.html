@@ -35,6 +35,7 @@
        <li><a href="#acesso"><b>Accès à distance</b>Winbox, WebFig et SSH sans IP publique</a></li>
        <li><a href="#pppoe"><b>Concentrateur PPPoE</b>Clients connectés, débit et consommation</a></li>
        <li><a href="#whatsapp"><b>Alertes sur WhatsApp</b>La bonne alerte à la bonne personne</a></li>
+       <li><a href="#usuarios"><b>Utilisateurs par site</b>Chacun ne voit que ses sites</a></li>
        <li><a href="#local"><b>Lieu et contact</b>Où il se trouve et qui contacter</a></li>
        <li><a href="#organizacao"><b>Organisation</b>Votre entreprise et qui gère le réseau</a></li>
        <li><a href="#versoes"><b>Versions et nouveautés</b>Ce qui change à chaque mise à jour</a></li>
@@ -76,6 +77,7 @@
    <img data-src="../pagina/tela-en-acesso.webp" data-name="Accès à distance" data-text="Winbox, WebFig et SSH sans IP publique" alt="Accès à distance" width="1640" height="1265">
    <img data-src="../pagina/tela-en-pppoe.webp" data-name="Concentrateur PPPoE" data-text="Clients connectés, débit et consommation" alt="Concentrateur PPPoE" width="1640" height="1265">
    <img data-src="../pagina/tela-en-whatsapp.webp" data-name="Alertes sur WhatsApp" data-text="La bonne alerte à la bonne personne" alt="Alertes sur WhatsApp" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-usuarios.webp" data-name="Utilisateurs par site" data-text="Chacun ne voit que ses sites" alt="Utilisateurs par site" width="1640" height="1265">
    <img data-src="../pagina/tela-en-local.webp" data-name="Lieu et contact" data-text="Où il se trouve et qui contacter" alt="Lieu et contact" width="1640" height="1265">
    <img data-src="../pagina/tela-en-organizacao.webp" data-name="Organisation" data-text="Votre entreprise et qui gère le réseau" alt="Organisation" width="1640" height="1265">
    <img data-src="../pagina/tela-en-versoes.webp" data-name="Versions et nouveautés" data-text="Ce qui change à chaque mise à jour" alt="Versions et nouveautés" width="1640" height="1265">
@@ -129,10 +131,18 @@
  <article class="mod flip" id="whatsapp">
   <div>
    <h3>Alertes sur WhatsApp</h3>
-   <p>L’alerte arrive à la bonne personne ou au bon groupe par votre propre Evolution API. Vous choisissez les canaux de chaque alerte.</p>
-   <ul><li>Équipement hors ligne et de retour</li><li>CPU et mémoire élevées</li><li>Textes modifiables, historique et renvoi automatique</li></ul>
+   <p>L’alerte arrive à la bonne personne ou au bon groupe par votre propre Evolution API. Chaque destinataire reçoit les alertes de tous les sites ou seulement de ceux que vous cochez.</p>
+   <ul><li>Utilisateur enregistré, autre contact ou groupe</li><li>Équipement hors ligne, CPU et mémoire élevés</li><li>Messages modifiables, historique et renvoi automatique</li></ul>
   </div>
-  <div class="shot"><img loading="lazy" src="../pagina/tela-en-whatsapp.webp" width="1550" height="1196" alt="WhatsApp : connexion à l’Evolution API et destinataires des alertes"></div>
+  <div class="shot"><img loading="lazy" src="../pagina/tela-en-whatsapp.webp" width="1564" height="1206" alt="WhatsApp : destinataires des alertes et sites suivis par chacun"></div>
+ </article>
+ <article class="mod" id="usuarios">
+  <div>
+   <h3>Utilisateurs par site</h3>
+   <p>Choisissez les sites auxquels chaque personne a accès. Un utilisateur limité ne voit et ne gère que les équipements, clients et événements de ces sites.</p>
+   <ul><li>Profils Administrateur, Opérateur et Lecture</li><li>WhatsApp et e-mail dans la fiche de l’utilisateur</li><li>Liste avec le profil et les sites de chacun</li></ul>
+  </div>
+  <div class="shot"><img loading="lazy" src="../pagina/tela-en-usuarios.webp" width="1640" height="1265" alt="Utilisateurs : contact, profil et sites accessibles à chacun"></div>
  </article>
 
  <div class="trio">
@@ -239,7 +249,7 @@
   <div class="wrap">
    <div class="cols">
     <div class="mark"><b>iTiger Router Controller</b><p>Gestion de réseaux MikroTik sur votre propre serveur.</p></div>
-    <div><h3>Modules</h3><ul class="two"><li><a href="#geo">Panneau GEO</a></li><li><a href="#acesso">Accès à distance</a></li><li><a href="#pppoe">Concentrateur PPPoE</a></li><li><a href="#whatsapp">Alertes sur WhatsApp</a></li><li><a href="#local">Lieu et contact</a></li><li><a href="#organizacao">Organisation</a></li><li><a href="#versoes">Versions et nouveautés</a></li></ul></div>
+    <div><h3>Modules</h3><ul class="two"><li><a href="#geo">Panneau GEO</a></li><li><a href="#acesso">Accès à distance</a></li><li><a href="#pppoe">Concentrateur PPPoE</a></li><li><a href="#whatsapp">Alertes sur WhatsApp</a></li><li><a href="#usuarios">Utilisateurs par site</a></li><li><a href="#local">Lieu et contact</a></li><li><a href="#organizacao">Organisation</a></li><li><a href="#versoes">Versions et nouveautés</a></li></ul></div>
     <div><h3>Projet</h3><ul><li><a href="https://github.com/leomarsa/itiger-router-controller">Code source</a></li><li><a href="https://github.com/leomarsa/itiger-router-controller/tree/main/docs">Documentation</a></li><li><a href="https://github.com/leomarsa/itiger-router-controller/blob/main/CHANGELOG.en.md">Nouveautés (en anglais)</a></li><li><a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">Projet d’origine</a></li></ul></div>
     <div><h3>Langue</h3><ul class="tongues"><li><a href="../" hreflang="pt-BR" lang="pt-BR"><img src="../pagina/bandeira-br.svg" alt="" width="22" height="16">Português</a></li><li><a href="../en/" hreflang="en" lang="en"><img src="../pagina/bandeira-us.svg" alt="" width="22" height="16">English</a></li><li><a href="../fr/" hreflang="fr" lang="fr" aria-current="page"><img src="../pagina/bandeira-fr.svg" alt="" width="22" height="16">Français</a></li></ul></div>
    </div>

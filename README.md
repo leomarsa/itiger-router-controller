@@ -44,38 +44,39 @@ Contribuição de **[Leomar Soares](https://github.com/leomarsa)** ao projeto or
       <p>Clientes PPPoE e L2TP: quem está conectado, velocidade, consumo e aviso de queda em massa. Só lê o roteador. <a href="docs/network-services.md#ppp-concentrator">Como funciona</a></p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/pagina/tela-whatsapp.webp" width="100%" alt="Alertas no WhatsApp: conexão com a Evolution API e destinatários" />
+      <img src="docs/pagina/tela-whatsapp.webp" width="100%" alt="Alertas no WhatsApp: destinatários e os sites que cada um acompanha" />
       <h3>Alertas no WhatsApp</h3>
-      <p>Avisos para pessoas e grupos pela sua <a href="https://github.com/EvolutionAPI/evolution-api">Evolution API</a>. Cada alerta sai pelos canais que você escolher.</p>
+      <p>Avisos pela sua <a href="https://github.com/EvolutionAPI/evolution-api">Evolution API</a> para usuários, contatos e grupos, de todos os sites ou só dos marcados. <a href="docs/alerting.md#whatsapp-evolution-api">Como funciona</a></p>
     </td>
   </tr>
   <tr>
+    <td width="50%" valign="top">
+      <img src="docs/pagina/tela-usuarios.webp" width="100%" alt="Usuários por site: contato, perfil e sites de cada usuário" />
+      <h3>Usuários por site</h3>
+      <p>Cada usuário só vê e só mexe nos equipamentos dos sites marcados para ele. O cadastro guarda também o WhatsApp e o e-mail. <a href="docs/sites.md#per-site-access">Como funciona</a></p>
+    </td>
     <td width="50%" valign="top">
       <img src="docs/pagina/tela-local.webp" width="100%" alt="Local e contato: dados físicos do equipamento e mapa" />
       <h3>Local e contato</h3>
       <p>Endereço, coordenadas, responsável, WhatsApp e e-mail do lugar onde cada equipamento está instalado.</p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <img src="docs/pagina/tela-organizacao.webp" width="100%" alt="Organização: contatos da empresa, coordenador e técnico de suporte" />
       <h3>Organização</h3>
       <p>O cadastro da sua empresa. O coordenador e o técnico de suporte são avisados quando um equipamento sai do ar. <a href="docs/organization.md">Como funciona</a></p>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <img src="docs/pagina/tela-versoes.webp" width="100%" alt="Versões e novidades: versão instalada e melhorias de cada versão" />
       <h3>Versões e novidades</h3>
       <p>O painel avisa quando sai uma versão nova e mostra o que muda antes de você atualizar. <a href="CHANGELOG.md">Ver a lista</a></p>
     </td>
-    <td width="50%" valign="top">
-      <img src="docs/pagina/tela-idioma.webp" width="100%" alt="Português e inglês: escolha do idioma pela bandeira" />
-      <h3>Português e inglês</h3>
-      <p>Cada usuário escolhe o seu idioma pela bandeira. A empresa define o das mensagens de WhatsApp. <a href="docs/language.md">Como funciona</a></p>
-    </td>
   </tr>
 </table>
 
-O sistema também avisa quando a CPU ou a memória fica alta por 5 minutos seguidos.
+O sistema também avisa quando a CPU ou a memória fica alta por 5 minutos seguidos. O painel está em português e em inglês, e
+cada usuário [escolhe o seu idioma](docs/language.md).
 
 ## Base do sistema
 
