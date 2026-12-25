@@ -18,11 +18,11 @@ export const DEFAULT_SIGNAL_LOSS_DB = 8;
 export const DEFAULT_RATE_LOSS_PERCENT = 50;
 
 interface LinkRow {
-  id: number; ap_mac: string | null; station_mac: string;
+  id: number; nickname: string | null; ap_mac: string | null; station_mac: string;
   ap_device_id: number | null; ap_name: string | null; ap_site: number | null;
   station_device_id: number | null; station_name: string | null; station_site: number | null;
 }
-const ROW = `l.id, l.ap_mac, l.station_mac, l.ap_device_id, a.name AS ap_name, a.site_id AS ap_site,
+const ROW = `l.id, l.nickname, l.ap_mac, l.station_mac, l.ap_device_id, a.name AS ap_name, a.site_id AS ap_site,
              l.station_device_id, s.name AS station_name, s.site_id AS station_site`;
 const ENDS = `LEFT JOIN devices a ON a.id = l.ap_device_id LEFT JOIN devices s ON s.id = l.station_device_id`;
 /** Read lately by an end that answers, and not switched off in the panel. */
@@ -30,7 +30,10 @@ const FRESH = `GREATEST((l.ap_reading->>'at')::timestamptz, (l.station_reading->
              AND COALESCE(a.status, '') <> 'disabled' AND COALESCE(s.status, '') <> 'disabled'`;
 
 const endName = (l: LinkRow, side: Side) => (side === 'ap' ? l.ap_name?.trim() || l.ap_mac || '?' : l.station_name?.trim() || l.station_mac);
-const nameOf = (l: LinkRow) => `${endName(l, 'ap')} ↔ ${endName(l, 'station')}`;
+function nameOf(l: LinkRow): string {
+  const ends = `${endName(l, 'ap')} ↔ ${endName(l, 'station')}`;
+  return l.nickname ? `${l.nickname} (${ends})` : ends;
+}
 
 /**
  * The message names both ends, so with the ends in different sites it is about

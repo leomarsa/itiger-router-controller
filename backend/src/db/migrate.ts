@@ -2331,6 +2331,8 @@ CREATE TABLE IF NOT EXISTS ptp_links (
   down_alerted_at   TIMESTAMPTZ,
   alerted           JSONB
 );
+-- A name given in the panel, shown instead of the two radios' names.
+ALTER TABLE ptp_links ADD COLUMN IF NOT EXISTS nickname VARCHAR(80);
 CREATE INDEX IF NOT EXISTS idx_ptp_links_ap ON ptp_links(ap_device_id);
 CREATE INDEX IF NOT EXISTS idx_ptp_links_station ON ptp_links(station_device_id);
 CREATE TABLE IF NOT EXISTS ptp_samples (

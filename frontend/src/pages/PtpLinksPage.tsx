@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, BellOff, RadioTower, Search } from 'lucide-react';
@@ -12,8 +12,9 @@ import LinkStateBadge from '../components/ptp/LinkState';
 import LinkPanel from '../components/ptp/LinkPanel';
 import { LOCALE } from '../i18n/language';
 
-/** The radios are read once a minute. */
+/** The radios are read once a minute. An open link is followed more closely. */
 const REFRESH = 30_000;
+const REFRESH_OPEN = 10_000;
 const STATES: LinkState[] = ['up', 'weak', 'down', 'stale'];
 const COLORS: Partial<Record<LinkState, string>> = { up: 'var(--good)', weak: 'var(--warn)', down: 'var(--bad)' };
 
@@ -39,6 +40,7 @@ function Links({ links, onOpen }: { links: PtpLink[]; onOpen: (id: number) => vo
   const [state, setState] = useState<LinkState | 'all'>('all');
   const [search, setSearch] = useState('');
   const rows = useMemo(() => listLinks(links, state, search), [links, state, search]);
+  const named = links.some((l) => l.nickname);
   const count = (s: LinkState) => links.filter((l) => stateOf(l) === s).length;
   return (
     <>
@@ -55,7 +57,7 @@ function Links({ links, onOpen }: { links: PtpLink[]; onOpen: (id: number) => vo
           <h2 className="text-sm font-semibold text-ink mr-auto">{state === 'all' ? 'Todos os enlaces' : STATE_NAMES[state]}</h2>
           <label className="relative w-full sm:w-72">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" />
-            <input className="input text-xs py-1.5 !pl-8" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nome, SSID ou MAC" aria-label="Buscar enlace" />
+            <input className="input text-xs py-1.5 !pl-8" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nome, apelido, SSID ou MAC" aria-label="Buscar enlace" />
           </label>
         </div>
         {rows.length === 0 ? <p className="p-4 pt-0 text-sm text-ink-3">Nenhum enlace com esse filtro.</p> : (
@@ -64,6 +66,7 @@ function Links({ links, onOpen }: { links: PtpLink[]; onOpen: (id: number) => vo
               <thead className="text-left text-xs text-ink-3" style={{ borderBottom: '1px solid var(--line)' }}>
                 <tr>
                   <th className="py-2 pl-4 pr-3 font-medium">Situação</th>
+                  {named && <th className="py-2 px-3 font-medium">Apelido</th>}
                   <th className="py-2 px-3 font-medium">AP</th>
                   <th className="py-2 px-3 font-medium">Station</th>
                   <th className="py-2 px-3 font-medium text-right">Sinal no AP</th>
@@ -80,6 +83,7 @@ function Links({ links, onOpen }: { links: PtpLink[]; onOpen: (id: number) => vo
                         {!l.watched && <BellOff className="w-3.5 h-3.5 text-ink-3" aria-label="Alertas desligados" />}</span>
                       {l.changed_at && s !== 'stale' && <div className="mt-0.5 text-xs text-ink-3">{s === 'weak' ? `no ar há ${since(l.changed_at)}` : `há ${since(l.changed_at)}`}</div>}
                     </td>
+                    {named && <td className="py-2 px-3 max-w-56 font-medium text-ink break-words">{l.nickname}</td>}
                     <td className="py-2 px-3 max-w-56">
                       <button onClick={(e) => { e.stopPropagation(); onOpen(l.id); }} className="text-left hover:underline"><End end={l.ap} /></button>
                     </td>
@@ -104,11 +108,16 @@ export default function PtpLinksPage() {
   const [params, setParams] = useSearchParams();
   const qc = useQueryClient();
   const canWrite = useCanWrite();
-  const { data, isLoading, isError, error } = useQuery({ queryKey: ['ptp-links'], queryFn: () => ptpApi.links().then((r) => r.data), refetchInterval: REFRESH });
+  const { data, isLoading, isError, error, isFetching } = useQuery({ queryKey: ['ptp-links'], queryFn: () => ptpApi.links().then((r) => r.data), refetchInterval: params.has('link') ? REFRESH_OPEN : REFRESH });
+  // How long ago each end was read, and whether that is still now, move on between readings.
+  const [, tick] = useState(0);
+  useEffect(() => { const timer = setInterval(() => tick((n) => n + 1), 5000); return () => clearInterval(timer); }, []);
   const open = (id: number | null) => { change.reset(); setParams(id === null ? {} : { link: String(id) }, { replace: true }); };
   const change = useMutation({
-    mutationFn: async ({ link, forget }: { link: PtpLink; forget: boolean }) => { await (forget ? ptpApi.forget(link.id) : ptpApi.watch(link.id, !link.watched)); },
-    onSuccess: (_r, { forget }) => { if (forget) open(null); void qc.invalidateQueries({ queryKey: ['ptp-links'] }); },
+    mutationFn: async ({ link, to, nickname = null }: { link: PtpLink; to: 'watch' | 'forget' | 'rename'; nickname?: string | null }) => {
+      await (to === 'forget' ? ptpApi.forget(link.id) : to === 'rename' ? ptpApi.rename(link.id, nickname) : ptpApi.watch(link.id, !link.watched));
+    },
+    onSuccess: (_r, { to }) => { if (to === 'forget') open(null); return qc.invalidateQueries({ queryKey: ['ptp-links'] }); },
   });
   const selected = data?.links.find((l) => String(l.id) === params.get('link'));
 
@@ -138,7 +147,9 @@ export default function PtpLinksPage() {
       {selected && (
         <LinkPanel key={selected.id} link={selected} state={stateOf(selected)} canChange={canWrite && !selected.ap.other_site && !selected.station.other_site}
           busy={change.isPending} error={change.isError ? apiErrorMessage(change.error, 'Não foi possível salvar.') : ''}
-          onWatch={() => change.mutate({ link: selected, forget: false })} onForget={() => change.mutate({ link: selected, forget: true })} onClose={() => open(null)} />
+          refreshing={isFetching} onRefresh={() => { for (const key of ['ptp-links', 'ptp-history', 'ptp-outages']) void qc.invalidateQueries({ queryKey: [key] }); }}
+          onRename={(nickname) => change.mutateAsync({ link: selected, to: 'rename', nickname })}
+          onWatch={() => change.mutate({ link: selected, to: 'watch' })} onForget={() => change.mutate({ link: selected, to: 'forget' })} onClose={() => open(null)} />
       )}
     </div>
   );

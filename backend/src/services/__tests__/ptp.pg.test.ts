@@ -139,6 +139,23 @@ suite('point-to-point links', () => {
     expect((await request(app).get(`/ptp/${links[0]!.id}/outages`)).body).toEqual([expect.objectContaining({ ended_at: expect.any(String) })]);
   });
 
+  it('a nickname is set, changed and removed, and goes in the alerts', async () => {
+    await stSees(at(600), peer(AP));
+    const id = (await list()).links[0]!.id;
+    const name = (nickname: unknown) => request(app).put(`/ptp/${id}/nickname`).send({ nickname });
+    expect((await name('x'.repeat(81))).status).toBe(400);
+    expect((await name(5)).status).toBe(400);
+    expect((await name('  Torre   Norte ')).body).toEqual({ id, nickname: 'Torre Norte' });
+    await apSees(at(300));
+    await apSees(at(0));
+    await alerts.checkPtp();
+    expect(said()).toEqual([['ptp_link_down', 'Wireless link Torre Norte (torre ↔ fazenda) has been down for 5 min.']]);
+    expect((await list()).links[0]).toMatchObject({ nickname: 'Torre Norte' });
+    expect((await name(' ')).body).toEqual({ id, nickname: null });
+    currentUser = { userId: 2, role: 'viewer', siteRoles: { [siteA]: 'viewer' } };
+    expect((await name('outro')).status).toBe(403);
+  });
+
   it('says nothing about a link set not to alert, or in maintenance', async () => {
     await stSees(at(600), peer(AP));
     const id = (await list()).links[0]!.id;
@@ -194,6 +211,7 @@ suite('point-to-point links', () => {
     expect(dispatch.mock.calls[0]![2].deviceId).toBeUndefined();
 
     const id = (await list()).links[0]!.id;
+    await request(app).put(`/ptp/${id}/nickname`).send({ nickname: 'Torre até a fazenda' });
     currentUser = { userId: 2, role: 'operator', siteRoles: { [siteA]: 'operator' } };
     const res = await request(app).get('/ptp');
     expect(res.body.links).toEqual([expect.objectContaining({
@@ -201,6 +219,7 @@ suite('point-to-point links', () => {
     expect(res.text).not.toContain('fazenda');
     expect((await request(app).get(`/ptp/${id}/history`)).body.every((p: { side: string }) => p.side === 'ap')).toBe(true);
     expect((await request(app).put(`/ptp/${id}/watch`).send({ watched: false })).status).toBe(404);
+    expect((await request(app).put(`/ptp/${id}/nickname`).send({ nickname: 'x' })).status).toBe(404);
     expect((await request(app).delete(`/ptp/${id}`)).status).toBe(404);
     const [other] = await db.query<{ id: number }>(`INSERT INTO sites (name) VALUES ('C') RETURNING id`);
     currentUser = { userId: 3, role: 'viewer', siteRoles: { [other!.id]: 'viewer' } };

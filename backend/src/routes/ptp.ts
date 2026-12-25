@@ -24,7 +24,7 @@ const RANGES = new Map([
 ]);
 
 interface Row {
-  id: number; ssid: string | null; up: boolean; changed_at: string | null; first_seen_at: string; watched: boolean; usual: UsualBySide | null;
+  id: number; nickname: string | null; ssid: string | null; up: boolean; changed_at: string | null; first_seen_at: string; watched: boolean; usual: UsualBySide | null;
   outages_24h: number;
   ap_mac: string | null; ap_device_id: number | null; ap_name: string | null; ap_status: string | null; ap_site: number | null; ap_radio: string | null;
   ap_reading: EndReading | null; ap_model: string | null; ap_type: string | null; ap_ssh_only: boolean | null;
@@ -32,7 +32,7 @@ interface Row {
   station_radio: string | null; station_reading: EndReading | null; station_model: string | null; station_type: string | null; station_ssh_only: boolean | null;
 }
 const SELECT = `
-  SELECT l.id, l.ssid, l.up, l.changed_at, l.first_seen_at, l.watched, l.usual,
+  SELECT l.id, l.nickname, l.ssid, l.up, l.changed_at, l.first_seen_at, l.watched, l.usual,
          (SELECT COUNT(*)::int FROM ptp_outages o WHERE o.link_id = l.id AND o.started_at > NOW() - INTERVAL '24 hours') AS outages_24h,
          l.ap_mac, l.ap_device_id, a.name AS ap_name, a.status AS ap_status, a.site_id AS ap_site, l.ap_radio, l.ap_reading, a.model AS ap_model,
          a.device_type AS ap_type, a.ssh_only AS ap_ssh_only,
@@ -56,10 +56,15 @@ function endOf(req: Request, r: Row, side: Side) {
   };
 }
 
-const present = (req: Request, r: Row) => ({
-  id: r.id, ssid: r.ssid, up: r.up, changed_at: r.changed_at, first_seen_at: r.first_seen_at, watched: r.watched, outages_24h: r.outages_24h,
-  ap: endOf(req, r, 'ap'), station: endOf(req, r, 'station'),
-});
+const present = (req: Request, r: Row) => {
+  const [ap, station] = [endOf(req, r, 'ap'), endOf(req, r, 'station')];
+  return {
+    // A name for the whole link may name the end this account can't see.
+    id: r.id, nickname: ap.other_site || station.other_site ? null : r.nickname,
+    ssid: r.ssid, up: r.up, changed_at: r.changed_at, first_seen_at: r.first_seen_at, watched: r.watched, outages_24h: r.outages_24h,
+    ap, station,
+  };
+};
 
 // GET /api/ptp — the links with an end in view, and the radios that could not be read.
 router.get('/', async (req, res) => {
@@ -113,6 +118,20 @@ router.put('/:id/watch', bothEnds, requireWrite, async (req, res) => {
   if (typeof watched !== 'boolean') return res.status(400).json({ error: 'watched must be true or false' });
   const row = await queryOne(
     `UPDATE ptp_links SET watched = $2, down_alerted_at = NULL, alerted = NULL WHERE id = $1 RETURNING id, watched`, [Number(req.params.id), watched]);
+  return row ? res.json(row) : res.status(404).json({ error: 'Link not found' });
+});
+
+/** Same as the column. */
+const NICKNAME_MAX = 80;
+
+// PUT /api/ptp/:id/nickname { nickname } — name the link; empty goes back to the radios' names. Kept in the panel only.
+router.put('/:id/nickname', bothEnds, requireWrite, async (req, res) => {
+  const { nickname } = (req.body ?? {}) as { nickname?: unknown };
+  const name = typeof nickname === 'string' ? nickname.replace(/\s+/g, ' ').trim() : nickname;
+  if (name !== null && (typeof name !== 'string' || name.length > NICKNAME_MAX)) {
+    return res.status(400).json({ error: `The nickname must have at most ${NICKNAME_MAX} characters` });
+  }
+  const row = await queryOne(`UPDATE ptp_links SET nickname = $2 WHERE id = $1 RETURNING id, nickname`, [Number(req.params.id), name || null]);
   return row ? res.json(row) : res.status(404).json({ error: 'Link not found' });
 });
 

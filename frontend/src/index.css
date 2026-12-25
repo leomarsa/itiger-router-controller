@@ -510,3 +510,11 @@
 @media (prefers-reduced-motion: reduce) {
   .geo-pin[data-state='offline']::after { animation: none; opacity: 0; }
 }
+
+/* The line between the antennas of a radio link (components/ptp/LinkPath.tsx). */
+@keyframes ptp-flow { to { stroke-dashoffset: -20; } }
+.ptp-flow { animation: ptp-flow 1.2s linear infinite; }
+.ptp-flow-back { animation-direction: reverse; }
+@media (prefers-reduced-motion: reduce) {
+  .ptp-flow { animation: none; }
+}

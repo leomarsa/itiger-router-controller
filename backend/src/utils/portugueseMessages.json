@@ -288,6 +288,7 @@
  "Last seen {0}.": "Visto pela última vez {0}.",
  "Last seen {0}. It's expected to go offline at times, but not for this long.": "Visto pela última vez {0}. É esperado que fique offline às vezes, mas não por tanto tempo.",
  "Link not found": "Link não encontrado",
+ "The nickname must have at most 80 characters": "O apelido deve ter no máximo 80 caracteres",
  "Low free memory risks instability; check for leaks or oversized tables.": "Pouca memória livre pode causar instabilidade. Procure vazamentos ou tabelas grandes demais.",
  "Lower the MTU on {0} to {1} or below, or raise the L2MTU on this interface and every interface along the path.": "Reduza o MTU de {0} para {1} ou menos, ou aumente o L2MTU nesta interface e em todas do caminho.",
  "MAC vendor database download": "Download da base de fabricantes por MAC",

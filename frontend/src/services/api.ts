@@ -3666,7 +3666,7 @@ export interface PtpEnd {
   reading: PtpReading | null; usual: { signal: number | null; rate: number | null } | null; other_site: boolean; can_align: boolean;
 }
 export interface PtpLink {
-  id: number; ssid: string | null; up: boolean; changed_at: string | null; first_seen_at: string; watched: boolean; outages_24h: number; ap: PtpEnd; station: PtpEnd;
+  id: number; nickname: string | null; ssid: string | null; up: boolean; changed_at: string | null; first_seen_at: string; watched: boolean; outages_24h: number; ap: PtpEnd; station: PtpEnd;
 }
 export interface PtpPoint { time: string; side: 'ap' | 'station'; signal: number | null; lowest_signal: number | null; ccq: number | null; tx_rate: number | null }
 export type PtpRange = PppRange;
@@ -3675,6 +3675,7 @@ export const ptpApi = {
   history: (id: number, range: PtpRange) => api.get<PtpPoint[]>(`/ptp/${id}/history`, { params: { range } }),
   outages: (id: number) => api.get<{ id: number; started_at: string; ended_at: string | null }[]>(`/ptp/${id}/outages`),
   watch: (id: number, watched: boolean) => api.put(`/ptp/${id}/watch`, { watched }),
+  rename: (id: number, nickname: string | null) => api.put(`/ptp/${id}/nickname`, { nickname }),
   forget: (id: number) => api.delete(`/ptp/${id}`),
 };
 

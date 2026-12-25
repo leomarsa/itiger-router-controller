@@ -130,7 +130,17 @@ function mergePeer(previous: AlignmentPeer, next: AlignmentPeer): AlignmentPeer 
 
 interface RegistrationSample { interface: string | undefined; peer: AlignmentPeer }
 
-const RADIO_FIELDS = '.id,name,mac-address,mode,configuration.mode,ssid,configuration.ssid,disabled,master-interface';
+const NEW_RADIO_FIELDS = '.id,name,mac-address,mode,configuration.mode,ssid,configuration.ssid,disabled,master-interface';
+/**
+ * Each menu is asked only for what it has: on RouterOS 6 a radio read with the
+ * `configuration.` names, which its menu doesn't know, came back without its SSID.
+ */
+const RADIO_FIELDS: Record<AlignmentPackage, string> = {
+  wireless: '.id,name,mac-address,mode,ssid,disabled,master-interface',
+  w60g: '.id,name,mac-address,mode,ssid,disabled',
+  wifi: NEW_RADIO_FIELDS,
+  wifiwave2: NEW_RADIO_FIELDS,
+};
 const PEER_FIELDS = 'interface,mac-address,authorized,signal,signal-strength,tx-signal-strength,signal-strength-ch0,signal-strength-ch1,signal-strength-ch2,signal-strength-ch3,signal-strength-at-ch0,signal-strength-at-ch1,signal-to-noise,signal-to-noise-ratio,tx-ccq,rx-ccq,tx-rate,rx-rate';
 
 /** A read-only reader owned by one short-lived, reusable DeviceCollector session. */
@@ -142,8 +152,8 @@ export class AntennaAlignmentReader {
   private async probe(pkg: AlignmentPackage): Promise<Row[]> {
     const path = `/interface/${pkg}/print`;
     try {
-      const rows = await this.execute(path, { '.proplist': RADIO_FIELDS });
-      if (pkg === 'wireless' && rows.some(row => !row.name || !row.mode)) {
+      const rows = await this.execute(path, { '.proplist': RADIO_FIELDS[pkg] });
+      if (pkg === 'wireless' && rows.some(row => !row.name || !row.mode || row.ssid === undefined)) {
         const plain = await this.execute(path);
         if (plain.length) return plain;
       }

@@ -117,10 +117,13 @@ from both ends once a minute. It uses the same read-only commands as the [antenn
 - **Usual** signal and rate are the medians of the last seven days, leaving out the last hour. A long link is weak by
   nature, so it is compared with itself rather than with a fixed limit.
 - History is kept for `retention_ptp_days` (30; **Settings → General**). Links nobody has read for 90 days are removed.
+- A link can have a **nickname**, set in its window (`PUT /api/ptp/:id/nickname`). It is kept in the panel only and replaces
+  the radios' names in the title; alerts show both. It takes write access and access to both ends.
 - A link between two sites shows each site-limited account its own end only.
 - Scheduled AP and spectral scans skip the radios of links, stations and Wireless Systems devices.
 
-Tested with simulated radios; check the values against WinBox on your own models.
+Used on a real 5 GHz link with the `wireless` package on RouterOS 6; the other packages were tested with simulated radios.
+Check the values against WinBox on your own models.
 
 ## Rogue and neighbour APs
 

@@ -6,6 +6,18 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.13.0 - 2026-12-25
+
+### Novidades
+- **Apelido do enlace**: dê um nome curto a cada enlace na própria janela dele. O apelido vira o título, aparece na lista, na busca e nos alertas, e pode ser mudado ou apagado quando quiser. Ele fica só no painel: nada muda nos rádios.
+
+### Melhorias
+- **Nova janela do enlace**: qualidade, sinal e taxa dos dois lados em destaque, com os dois gráficos lado a lado, o mesmo instante marcado em ambos e as quedas sinalizadas. Com a janela aberta, os dados se atualizam sozinhos.
+- Rádios que não informam CCQ mostram no lugar a qualidade informada pelo rádio ou o nível do sinal.
+
+### Correções
+- O SSID do enlace não aparecia em rádios com RouterOS 6.
+
 ## 2.12.0 - 2026-12-25
 
 ### Novidades

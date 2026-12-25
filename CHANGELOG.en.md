@@ -6,6 +6,18 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.13.0 - 2026-12-25
+
+### What's new
+- **Link nickname**: give each link a short name in its own window. The nickname becomes the title, shows in the list, the search and the alerts, and can be changed or deleted at any time. It stays in the panel: nothing changes on the radios.
+
+### Improvements
+- **New link window**: quality, signal and rate of both ends up front, with the two charts side by side, the same moment marked on both and the drops highlighted. While the window is open, the data refreshes by itself.
+- Radios that don't report CCQ show the quality the radio reports, or the signal level, in its place.
+
+### Fixes
+- The SSID of a link was missing on radios with RouterOS 6.
+
 ## 2.12.0 - 2026-12-25
 
 ### What's new

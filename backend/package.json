@@ -1,6 +1,6 @@
 {
   "name": "mikrotik-manager-backend",
-  "version": "2.12.0",
+  "version": "2.13.0",
   "description": "Mikrotik Network Management Platform - Backend API",
   "main": "dist/index.js",
   "scripts": {

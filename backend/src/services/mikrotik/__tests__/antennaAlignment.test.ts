@@ -47,7 +47,7 @@ describe('read-only antenna alignment reader', () => {
     });
   }
   it('finds legacy radios when the built-in wifi menu exists but is empty', async () => {
-    const execute = device({ '/interface/wifi/print': [], '/interface/wireless/print': [{ name: 'wlan1', mode: 'bridge', password: 'never-return' }],
+    const execute = device({ '/interface/wifi/print': [], '/interface/wireless/print': [{ name: 'wlan1', mode: 'bridge', ssid: 'link', password: 'never-return' }],
       '/interface/wireless/registration-table/print': [{ interface: 'wlan1', 'mac-address': mac, 'signal-strength': '-64' }] });
     const reader = new AntennaAlignmentReader(execute);
     const sample = await reader.read();
@@ -130,6 +130,21 @@ describe('read-only antenna alignment reader', () => {
     expect((await new AntennaAlignmentReader(execute).read()).radios[0].peers[0]).toMatchObject({ mac_address: mac, signal_dbm: -62 });
     expect(execute).toHaveBeenCalledWith('/interface/w60g/station/monitor', { numbers: '*3', once: '' });
     expect(execute.mock.calls.some(([path]) => /\/(?:align|scan|set)$/.test(path))).toBe(false);
+  });
+  it('reads the SSID of a radio whose menu stops at a property it does not know', async () => {
+    const radio: Record<string, string> = { name: 'wlan1', 'mac-address': '02:00:00:00:00:01', mode: 'station-wds', ssid: 'PTP-TEST', disabled: 'false' };
+    const known = new Set(['.id', 'master-interface', ...Object.keys(radio)]);
+    const execute = jest.fn(async (command: string, params?: Record<string, string>) => {
+      if (command === '/interface/wireless/registration-table/print') return [{ interface: 'wlan1', 'mac-address': mac, 'signal-strength': '-60' }];
+      if (command !== '/interface/wireless/print') throw missing();
+      const asked = params?.['.proplist']?.split(',') ?? Object.keys(radio);
+      const unknown = asked.findIndex((name) => !known.has(name));
+      const read = unknown === -1 ? asked : asked.slice(0, unknown);
+      return [Object.fromEntries(Object.entries(radio).filter(([name]) => read.includes(name)))];
+    });
+    expect((await new AntennaAlignmentReader(execute).read()).radios[0]).toMatchObject({ mode: 'station-wds', ssid: 'PTP-TEST', disabled: false });
+    // One short read is enough: no full print of the menu every minute.
+    expect(execute.mock.calls.filter(([command]) => command === '/interface/wireless/print')).toHaveLength(1);
   });
   it('reads a W60G radio on a RouterOS without the station menu', async () => {
     const execute = device({ '/interface/w60g/print': [{ name: 'wlan60-1', mode: 'bridge' }],
