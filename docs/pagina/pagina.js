@@ -1,0 +1,136 @@
+// Menu
+{
+  const bar = document.getElementById('bar'), burger = bar.querySelector('.burger');
+  const has = bar.querySelector('.has'), drop = has.querySelector('.drop'), lang = bar.querySelector('.lang');
+  const mouse = matchMedia('(hover: hover) and (min-width: 1021px)');
+  const list = (open) => { has.classList.toggle('open', open); drop.setAttribute('aria-expanded', open); };
+  const menu = (open) => { bar.classList.toggle('menu', open); burger.setAttribute('aria-expanded', open); if (!open) list(false); };
+
+  const scrolled = () => bar.classList.toggle('off', scrollY > 24);
+  addEventListener('scroll', scrolled, { passive: true });
+  scrolled();
+
+  burger.addEventListener('click', () => { lang.open = false; menu(!bar.classList.contains('menu')); });
+  drop.addEventListener('click', () => list(mouse.matches || !has.classList.contains('open')));
+  // With the keyboard the same button also closes the list.
+  drop.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    list(!has.classList.contains('open'));
+  });
+  has.addEventListener('pointerenter', (e) => { if (mouse.matches && e.pointerType === 'mouse') { lang.open = false; list(true); } });
+  has.addEventListener('pointerleave', (e) => { if (mouse.matches && e.pointerType === 'mouse') list(false); });
+  has.addEventListener('focusout', (e) => { if (mouse.matches && !has.contains(e.relatedTarget)) list(false); });
+  bar.querySelectorAll('nav a').forEach((a) => a.addEventListener('click', () => menu(false)));
+  document.addEventListener('click', (e) => { if (!lang.contains(e.target)) lang.open = false; if (!bar.contains(e.target)) menu(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (lang.open) { lang.open = false; lang.querySelector('summary').focus(); }
+    if (bar.classList.contains('menu')) burger.focus();
+    else if (has.classList.contains('open')) drop.focus();
+    menu(false);
+  });
+
+  // The highlight follows the pointer and rests on the section being read.
+  const links = bar.querySelector('.links'), items = [...links.children];
+  const glide = links.appendChild(Object.assign(document.createElement('li'), { className: 'glide', ariaHidden: 'true' }));
+  let reading = null;
+  const rest = (li) => {
+    glide.style.opacity = li ? 1 : 0;
+    if (li) { glide.style.width = `${li.offsetWidth}px`; glide.style.transform = `translateX(${li.offsetLeft}px)`; }
+  };
+  items.forEach((li) => li.addEventListener('pointerenter', () => rest(li)));
+  links.addEventListener('pointerleave', () => rest(reading));
+  addEventListener('resize', () => rest(reading));
+  const sections = new Map();
+  for (const li of items) {
+    const hash = li.querySelector('a').hash, target = hash && document.querySelector(hash);
+    if (target) sections.set(target, li);
+  }
+  const mark = () => {
+    let now = null;
+    for (const [target, li] of sections) {
+      const { top, bottom } = target.getBoundingClientRect();
+      if (top < innerHeight * 0.4 && bottom > innerHeight * 0.4) now = li;
+    }
+    if (now === reading) return;
+    reading?.querySelector('a').removeAttribute('aria-current');
+    reading = now;
+    reading?.querySelector('a').setAttribute('aria-current', 'true');
+    if (!links.matches(':hover')) rest(reading);
+  };
+  addEventListener('scroll', mark, { passive: true });
+  mark();
+}
+
+// Banner: the module screens, in a new random order at each visit
+{
+  const hero = document.getElementById('top'), now = hero.querySelector('.now'), ticks = hero.querySelector('.ticks');
+  const pause = ticks.querySelector('.pause');
+  const slides = [...hero.querySelectorAll('.stage > img')];
+  for (let i = slides.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [slides[i], slides[j]] = [slides[j], slides[i]];
+  }
+  const load = (img) => { if (!img.src) img.src = img.dataset.src; return img.decode().catch(() => {}); };
+  const still = (on) => {
+    hero.classList.toggle('still', on);
+    pause.setAttribute('aria-label', on ? pause.dataset.play : pause.dataset.pause);
+  };
+  let current = -1, wanted = 0;
+  const show = async (n) => {
+    if (n === current) return;
+    wanted = n;
+    await load(slides[n]);
+    if (wanted !== n || n === current) return;
+    slides.forEach((s, i) => { s.classList.toggle('was', i === current); s.classList.toggle('on', i === n); s.classList.toggle('first', current < 0); });
+    current = n;
+    now.querySelector('b').textContent = slides[n].dataset.name;
+    now.querySelector('p span').textContent = slides[n].dataset.text;
+    buttons.forEach((b, i) => b.toggleAttribute('aria-current', i === n));
+    load(slides[(n + 1) % slides.length]);
+  };
+  const buttons = slides.map((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', `${ticks.dataset.show}: ${s.dataset.name}`);
+    b.append(document.createElement('span'));
+    b.addEventListener('click', () => show(i));
+    ticks.append(b);
+    return b;
+  });
+  // The bar that fills up is the clock: when it is full, the next screen comes in.
+  ticks.addEventListener('animationend', () => show((current + 1) % slides.length));
+  pause.addEventListener('click', () => still(!hero.classList.contains('still')));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { still(true); pause.hidden = true; }
+  now.hidden = false;
+  show(0);
+}
+
+// Copy the install command
+{
+  const button = document.getElementById('copy'), code = document.getElementById('cmd');
+  const label = button.textContent;
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      button.textContent = button.dataset.done;
+    } catch {
+      getSelection().selectAllChildren(code);
+      button.textContent = button.dataset.manual;
+    }
+    setTimeout(() => { button.textContent = label; }, 2000);
+  });
+}
+
+// The tiger in the footer follows the pointer with its eyes
+{
+  const tiger = document.querySelector('.tiger'), eyes = tiger.querySelector('.eyes');
+  addEventListener('pointermove', (e) => {
+    const r = tiger.getBoundingClientRect();
+    if (r.top > innerHeight || r.bottom < 0) return;
+    const x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height * 0.78), d = Math.hypot(x, y) || 1;
+    const reach = Math.min(1.5, d / 120);
+    eyes.style.transform = `translate(${(x / d) * reach}px, ${(y / d) * reach}px)`;
+  }, { passive: true });
+}

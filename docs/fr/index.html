@@ -20,36 +20,68 @@
 <meta property="og:image" content="https://leomarsa.github.io/itiger-router-controller/pagina/og-fr.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f97316">
-<link rel="stylesheet" href="../pagina/estilo.css">
+<link rel="stylesheet" href="../pagina/estilo.css?v=3">
 </head>
 <body>
 
-<header class="hero">
- <div class="wrap">
-  <nav aria-label="Principale">
-   <a class="brand" href="#"><img src="../pagina/logo.svg" alt="" width="38" height="38">iTiger</a>
-   <a href="#modules">Modules</a>
-   <a href="#fonctionnement">Fonctionnement</a>
-   <a href="#installer">Installer</a>
-   <a href="#contact">Contact</a>
-   <a class="keep" href="https://github.com/leomarsa/itiger-router-controller">GitHub</a>
-   <ul class="langs" aria-label="Langue">
-    <li><a href="../" hreflang="pt-BR" lang="pt-BR" aria-label="Português"><img src="../pagina/bandeira-br.svg" alt="" width="22" height="16">PT</a></li>
-    <li><a href="../en/" hreflang="en" lang="en" aria-label="English"><img src="../pagina/bandeira-us.svg" alt="" width="22" height="16">EN</a></li>
-    <li><a href="../fr/" hreflang="fr" lang="fr" aria-label="Français" aria-current="page"><img src="../pagina/bandeira-fr.svg" alt="" width="22" height="16">FR</a></li>
+<header class="bar" id="bar">
+ <div class="inner">
+  <a class="brand" href="#top"><img src="../pagina/logo.svg" alt="" width="38" height="38">iTiger</a>
+  <nav id="menu" aria-label="Principale">
+   <ul class="links">
+    <li class="has"><a href="#modules">Modules</a><button type="button" class="drop" aria-expanded="false" aria-controls="lista" aria-label="Afficher la liste des modules"></button>
+     <ul class="panel" id="lista">
+       <li><a href="#geo"><b>Panneau GEO</b>Tous les équipements sur la carte, en direct</a></li>
+       <li><a href="#acesso"><b>Accès à distance</b>Winbox, WebFig et SSH sans IP publique</a></li>
+       <li><a href="#pppoe"><b>Concentrateur PPPoE</b>Clients connectés, débit et consommation</a></li>
+       <li><a href="#whatsapp"><b>Alertes sur WhatsApp</b>La bonne alerte à la bonne personne</a></li>
+       <li><a href="#local"><b>Lieu et contact</b>Où il se trouve et qui contacter</a></li>
+       <li><a href="#organizacao"><b>Organisation</b>Votre entreprise et qui gère le réseau</a></li>
+       <li><a href="#versoes"><b>Versions et nouveautés</b>Ce qui change à chaque mise à jour</a></li>
+     </ul></li>
+    <li><a href="#fonctionnement">Fonctionnement</a></li>
+    <li><a href="#questions">Questions</a></li>
+    <li><a href="#contact">Contact</a></li>
+    <li><a href="https://github.com/leomarsa/itiger-router-controller">GitHub</a></li>
    </ul>
   </nav>
-  <div class="head">
-   <h1>Tous vos MikroTik dans un seul panneau</h1>
-   <p>Entrez dans n’importe quel routeur, même derrière un CGNAT, et sachez aussitôt quand un équipement tombe. Tout tourne sur votre propre serveur. Le panneau est pour l’instant en portugais.</p>
-   <div class="acts">
+  <details class="lang">
+   <summary aria-label="Langue: Français"><img src="../pagina/bandeira-fr.svg" alt="" width="22" height="16">FR</summary>
+   <ul>
+     <li><a href="../" hreflang="pt-BR" lang="pt-BR"><img src="../pagina/bandeira-br.svg" alt="" width="22" height="16">Português</a></li>
+     <li><a href="../en/" hreflang="en" lang="en"><img src="../pagina/bandeira-us.svg" alt="" width="22" height="16">English</a></li>
+     <li><a href="../fr/" hreflang="fr" lang="fr" aria-current="page"><img src="../pagina/bandeira-fr.svg" alt="" width="22" height="16">Français</a></li>
+   </ul>
+  </details>
+  <a class="btn full cta" href="#installer">Installer gratuitement</a>
+  <button type="button" class="burger" aria-expanded="false" aria-controls="menu" aria-label="Ouvrir le menu"><i></i><i></i></button>
+ </div>
+</header>
+
+<section class="hero" id="top">
+ <div class="say">
+  <h1>Tous vos MikroTik dans un seul panneau</h1>
+  <p>Entrez dans n’importe quel routeur, même derrière un CGNAT, et sachez aussitôt quand un équipement tombe. Tout tourne sur votre propre serveur. Le panneau est pour l’instant en portugais.</p>
+  <div class="acts">
     <a class="btn full" href="#installer">Installer gratuitement</a>
     <a class="btn line" href="#modules">Voir les modules</a>
    </div>
-  </div>
-  <div class="shot"><img src="../telas/painel-geo.webp" width="2160" height="1350" alt="Panneau GEO, en portugais : carte de huit équipements et fiche d’un point d’accès hors ligne depuis 47 minutes"></div>
  </div>
-</header>
+ <div class="now" hidden>
+  <p><b></b><span></span></p>
+  <div class="ticks" data-show="Afficher"><button type="button" class="pause" aria-label="Mettre les écrans en pause" data-pause="Mettre les écrans en pause" data-play="Reprendre le défilement"></button></div>
+ </div>
+ <div class="stage" role="group" aria-label="Écrans des modules">
+   <img data-src="../pagina/tela-geo.webp" data-name="Panneau GEO" data-text="Tous les équipements sur la carte, en direct" alt="Panneau GEO" width="1640" height="1265">
+   <img data-src="../pagina/tela-acesso.webp" data-name="Accès à distance" data-text="Winbox, WebFig et SSH sans IP publique" alt="Accès à distance" width="1640" height="1265">
+   <img data-src="../pagina/tela-pppoe.webp" data-name="Concentrateur PPPoE" data-text="Clients connectés, débit et consommation" alt="Concentrateur PPPoE" width="1640" height="1265">
+   <img data-src="../pagina/tela-whatsapp.webp" data-name="Alertes sur WhatsApp" data-text="La bonne alerte à la bonne personne" alt="Alertes sur WhatsApp" width="1640" height="1265">
+   <img data-src="../pagina/tela-local.webp" data-name="Lieu et contact" data-text="Où il se trouve et qui contacter" alt="Lieu et contact" width="1640" height="1265">
+   <img data-src="../pagina/tela-organizacao.webp" data-name="Organisation" data-text="Votre entreprise et qui gère le réseau" alt="Organisation" width="1640" height="1265">
+   <img data-src="../pagina/tela-versoes.webp" data-name="Versions et nouveautés" data-text="Ce qui change à chaque mise à jour" alt="Versions et nouveautés" width="1640" height="1265">
+  <noscript><img class="on first" src="../pagina/tela-geo.webp" alt="Panneau GEO, en portugais : carte de huit équipements et fiche d’un point d’accès hors ligne depuis 47 minutes" width="1640" height="1265"></noscript>
+ </div>
+</section>
 
 <main>
 <div class="wrap">
@@ -67,7 +99,16 @@
   <p class="soft">Les modules ci-dessous ont été développés par Leomar Soares à partir du projet ouvert mikrotik-manager.</p>
  </div>
 
- <article class="mod">
+ <article class="mod" id="geo">
+  <div>
+   <h3>Tous les équipements sur la carte</h3>
+   <p>Voyez où se trouve chaque équipement et s’il est en ligne. Un clic indique depuis quand il est tombé, son adresse et le contact sur place.</p>
+   <ul><li>État en direct, sans recharger la page</li><li>Équipements proches regroupés</li><li>Recherche par nom</li></ul>
+  </div>
+  <div class="shot"><img loading="lazy" src="../pagina/tela-geo.webp" width="1640" height="1265" alt="Panneau GEO, en portugais : carte de huit équipements et fiche d’un point d’accès hors ligne depuis 47 minutes"></div>
+ </article>
+
+ <article class="mod flip" id="acesso">
   <div>
    <h3>Accès à distance sans IP publique</h3>
    <p>Le routeur ouvre un tunnel chiffré vers votre serveur. Vous ouvrez un port pour votre seule IP, avec une heure de fermeture.</p>
@@ -76,7 +117,7 @@
   <div class="shot"><img loading="lazy" src="../pagina/acesso.webp" width="1768" height="866" alt="Accès à distance : deux accès ouverts à durée limitée et la liste des routeurs connectés par le tunnel"></div>
  </article>
 
- <article class="mod flip">
+ <article class="mod" id="pppoe">
   <div>
    <h3>Concentrateur PPPoE</h3>
    <p>Suivez les clients PPPoE et L2TP authentifiés sur le MikroTik lui-même : qui est connecté, le débit et la consommation de chacun.</p>
@@ -85,7 +126,7 @@
   <div class="shot"><img loading="lazy" src="../pagina/pppoe.webp" width="1708" height="1212" alt="Concentrateur PPPoE : état du routeur, 206 clients connectés, graphiques des clients et du trafic et liste des clients"></div>
  </article>
 
- <article class="mod">
+ <article class="mod flip" id="whatsapp">
   <div>
    <h3>Alertes sur WhatsApp</h3>
    <p>L’alerte arrive à la bonne personne ou au bon groupe par votre propre Evolution API. Vous choisissez les canaux de chaque alerte.</p>
@@ -95,11 +136,11 @@
  </article>
 
  <div class="trio">
-  <article><div class="shot"><img loading="lazy" src="../telas/local-e-contato.webp" width="1768" height="676" alt="Données physiques d’un équipement, avec adresse, coordonnées et contact"></div>
+  <article id="local"><div class="shot"><img loading="lazy" src="../telas/local-e-contato.webp" width="1768" height="676" alt="Données physiques d’un équipement, avec adresse, coordonnées et contact"></div>
    <h3>Lieu et contact</h3><p>Adresse, coordonnées GPS et personne à contacter là où chaque équipement est installé.</p></article>
-  <article><div class="shot"><img loading="lazy" src="../pagina/organizacao.webp" width="1372" height="412" alt="Organisation : coordinateur et technicien de support avec leurs numéros WhatsApp"></div>
+  <article id="organizacao"><div class="shot"><img loading="lazy" src="../pagina/organizacao.webp" width="1372" height="412" alt="Organisation : coordinateur et technicien de support avec leurs numéros WhatsApp"></div>
    <h3>Organisation</h3><p>La fiche de votre entreprise. Le coordinateur et le technicien sont prévenus quand quelque chose tombe.</p></article>
-  <article><div class="shot"><img loading="lazy" src="../pagina/versoes.webp" width="1384" height="480" alt="Versions et nouveautés : version installée et changements de chacune"></div>
+  <article id="versoes"><div class="shot"><img loading="lazy" src="../pagina/versoes.webp" width="1384" height="480" alt="Versions et nouveautés : version installée et changements de chacune"></div>
    <h3>Versions et nouveautés</h3><p>Le panneau signale les nouvelles versions et montre ce qui change avant la mise à jour.</p></article>
  </div>
 </section>
@@ -169,7 +210,7 @@
  </div>
 </section>
 
-<section class="wrap"><div class="faq band">
+<section class="wrap" id="questions"><div class="faq band">
  <h2>Questions fréquentes</h2>
  <div>
   <details open><summary>Le client a-t-il besoin d’une IP publique ?</summary><p>Non. Le routeur du client se connecte à votre serveur par le tunnel, même derrière un CGNAT. C’est le serveur qui a besoin d’une IP publique ou d’un domaine, avec les ports UDP 51820 et TCP 20000 à 20049 ouverts. Le tunnel exige RouterOS 7.</p></details>
@@ -183,18 +224,34 @@
 </main>
 
 <footer id="contact">
- <div class="wrap">
-  <div class="who">
-   <div><h2>Parlez au développeur</h2><p>Leomar Soares, LSA Tecnologia &amp; Telecom<br>Cuiabá, Brésil</p></div>
-   <div class="acts" style="margin:0"><a class="btn full" href="https://wa.me/5565996760062?text=Bonjour%20Leomar%20!%20J%E2%80%99ai%20vu%20la%20page%20iTiger%20Router%20Controller%20et%20je%20voudrais%20en%20savoir%20plus.">WhatsApp</a><a class="btn line" href="mailto:leomarsa@gmail.com?subject=iTiger%20Router%20Controller">E-mail</a><a class="btn line" href="https://github.com/leomarsa">GitHub</a></div>
-  </div>
-  <div class="legal">
-   <p>Version modifiée de <a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">mikrotik-manager</a>, de 2GT Media Group LLC. Licence <a href="https://github.com/leomarsa/itiger-router-controller/blob/main/LICENSE">AGPLv3</a>, sans garantie. Écrans avec des données d’exemple. Cartes © contributeurs d’<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
-   <p>Sans lien avec MikroTik. MikroTik et RouterOS sont des marques de SIA Mikrotīkls.</p>
+ <div class="wrap call">
+  <div><h2>Parlez au développeur</h2><p>Leomar Soares, LSA Tecnologia &amp; Telecom<br>Cuiabá, Brésil</p><div class="acts"><a class="btn full" href="https://wa.me/5565996760062?text=Bonjour%20Leomar%20!%20J%E2%80%99ai%20vu%20la%20page%20iTiger%20Router%20Controller%20et%20je%20voudrais%20en%20savoir%20plus.">WhatsApp</a><a class="btn line" href="mailto:leomarsa@gmail.com?subject=iTiger%20Router%20Controller">E-mail</a><a class="btn line" href="https://github.com/leomarsa">GitHub</a></div></div>
+  <svg class="tiger" viewBox="0 0 64 45" aria-hidden="true">
+   <g fill="#1c1917"><path d="M32 6c2 5 2 9 0 14-2-5-2-9 0-14zM21 8c4 3 6 7 6 12-4-3-6-7-6-12zM43 8c0 5-2 9-6 12 0-5 2-9 6-12z"/><path class="wl" d="M4 26c6-1 10 1 13 4-5 1-9 0-13-4zM5 38c5-2 9-1 12 1-4 2-8 2-12-1z"/><path class="wr" d="M60 26c-6-1-10 1-13 4 5 1 9 0 13-4zM59 38c-5-2-9-1-12 1 4 2 8 2 12-1z"/></g>
+   <path d="M18 45V32a5 5 0 0 1 5-5h18a5 5 0 0 1 5 5v13z" fill="#fff"/>
+   <g class="eyes" fill="#1c1917"><circle cx="26" cy="35" r="3"/><circle cx="38" cy="35" r="3"/></g>
+   <path d="M29 41h6l-3 3z" fill="#1c1917"/>
+   <g fill="#fff"><rect x="7" y="41.5" width="9" height="8" rx="4"/><rect x="48" y="41.5" width="9" height="8" rx="4"/></g>
+   <path d="M10 46.3v2.4M13 46.3v2.4M51 46.3v2.4M54 46.3v2.4" stroke="#1c1917" stroke-width=".9" stroke-linecap="round"/>
+  </svg>
+ </div>
+ <div class="den">
+  <div class="wrap">
+   <div class="cols">
+    <div class="mark"><b>iTiger Router Controller</b><p>Gestion de réseaux MikroTik sur votre propre serveur.</p></div>
+    <div><h3>Modules</h3><ul class="two"><li><a href="#geo">Panneau GEO</a></li><li><a href="#acesso">Accès à distance</a></li><li><a href="#pppoe">Concentrateur PPPoE</a></li><li><a href="#whatsapp">Alertes sur WhatsApp</a></li><li><a href="#local">Lieu et contact</a></li><li><a href="#organizacao">Organisation</a></li><li><a href="#versoes">Versions et nouveautés</a></li></ul></div>
+    <div><h3>Projet</h3><ul><li><a href="https://github.com/leomarsa/itiger-router-controller">Code source</a></li><li><a href="https://github.com/leomarsa/itiger-router-controller/tree/main/docs">Documentation</a></li><li><a href="https://github.com/leomarsa/itiger-router-controller/blob/main/CHANGELOG.md">Nouveautés (en portugais)</a></li><li><a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">Projet d’origine</a></li></ul></div>
+    <div><h3>Langue</h3><ul class="tongues"><li><a href="../" hreflang="pt-BR" lang="pt-BR"><img src="../pagina/bandeira-br.svg" alt="" width="22" height="16">Português</a></li><li><a href="../en/" hreflang="en" lang="en"><img src="../pagina/bandeira-us.svg" alt="" width="22" height="16">English</a></li><li><a href="../fr/" hreflang="fr" lang="fr" aria-current="page"><img src="../pagina/bandeira-fr.svg" alt="" width="22" height="16">Français</a></li></ul></div>
+   </div>
+   <div class="legal">
+    <div><p>Version modifiée de <a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">mikrotik-manager</a>, de 2GT Media Group LLC. Licence <a href="https://github.com/leomarsa/itiger-router-controller/blob/main/LICENSE">AGPLv3</a>, sans garantie. Écrans avec des données d’exemple. Cartes © contributeurs d’<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
+     <p>Sans lien avec MikroTik. MikroTik et RouterOS sont des marques de SIA Mikrotīkls.</p></div>
+    <a class="up" href="#top">Haut de page</a>
+   </div>
   </div>
  </div>
 </footer>
 
-<script src="../pagina/copiar.js"></script>
+<script src="../pagina/pagina.js?v=3"></script>
 </body>
 </html>
