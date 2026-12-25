@@ -53,7 +53,7 @@ const MOUNTS: Record<string, string> = {
   'user-manager': 'userManager', traffic: 'trafficAnalytics', 'dns-sources': 'dnsSources', 'credential-presets': 'credentialPresets',
   'jump-hosts': 'jumpHosts', 'audit-log': 'auditLog', tags: 'tags', 'maintenance-windows': 'maintenanceWindows',
   'config-history': 'configHistory', commands: 'commands', sites: 'sites', 'site-groups': 'siteGroups', romon: 'romon',
-  'command-templates': 'commandTemplates', certificates: 'certificates', routing: 'routing', tunnels: 'tunnels', ppp: 'ppp',
+  'command-templates': 'commandTemplates', certificates: 'certificates', routing: 'routing', tunnels: 'tunnels', ppp: 'ppp', ptp: 'ptp',
   'reverse-proxy': 'reverseProxy', 'firewall-bans': 'firewallBans', mlag: 'mlag', cgnat: 'cgnat', automation: 'automation',
 };
 
@@ -114,6 +114,8 @@ suite('accounts limited to sites', () => {
     }
     await db.query(`INSERT INTO ppp_concentrators (device_id, servers) VALUES ($1, '[]'), ($2, '[]')`, [id.devB, id.devA]);
     await db.query(`INSERT INTO ppp_users (device_id, name, service, registered) VALUES ($1, '${MARK}-ppp', 'pppoe', TRUE)`, [id.devB]);
+    await db.query(`INSERT INTO ptp_links (station_mac, ap_mac, ap_device_id, station_device_id, first_seen_at) VALUES
+      ('02:00:00:00:01:01', '02:00:00:00:01:02', $1, $2, NOW()), ('02:00:00:00:01:03', '02:00:00:00:01:04', $2, NULL, NOW())`, [id.devA, id.devB]);
     await db.query(`INSERT INTO maintenance_windows (name, device_ids, start_at, end_at) VALUES
       ('${MARK}-window', $1, NOW() - INTERVAL '1 hour', NOW() + INTERVAL '1 hour'),
       ('shared-window', $2, NOW() - INTERVAL '1 hour', NOW() + INTERVAL '1 hour'),
@@ -196,7 +198,7 @@ suite('accounts limited to sites', () => {
     jest.spyOn(require('../../services/mikrotik/RouterOSClient').RouterOSClient.prototype, 'connect').mockRejectedValue(new Error('no router here'));
     if (role === 'viewer') {
       const admin = await seenBy();
-      for (const p of ['/api/devices', '/api/clients', '/api/events', '/api/ppp', '/api/sites', '/api/maintenance-windows']) expect(admin).toContain(p);
+      for (const p of ['/api/devices', '/api/clients', '/api/events', '/api/ppp', '/api/ptp', '/api/sites', '/api/maintenance-windows']) expect(admin).toContain(p);
     }
     currentUser = { userId: 9, username: 'x', role, siteRoles: { [id.A]: role } };
     expect(await seenBy()).toEqual([]);

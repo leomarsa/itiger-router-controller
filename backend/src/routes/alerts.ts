@@ -60,6 +60,13 @@ const DEFAULT_RULES = [
   // On by default: nobody is marked until someone chooses to.
   { event_type: 'ppp_user_down', enabled: true, threshold: 2, cooldown_min: 5 },
   { event_type: 'ppp_user_up', enabled: true, threshold: null, cooldown_min: 5 },
+  // A point-to-point radio link: down for this many minutes, up again, an end
+  // this many dB below its usual signal, or this percentage below its usual
+  // rate. The rate one is off by default: it also falls with little traffic.
+  { event_type: 'ptp_link_down', enabled: true, threshold: 2, cooldown_min: 5 },
+  { event_type: 'ptp_link_up', enabled: true, threshold: null, cooldown_min: 5 },
+  { event_type: 'ptp_signal_low', enabled: true, threshold: 8, cooldown_min: 60 },
+  { event_type: 'ptp_rate_low', enabled: false, threshold: 50, cooldown_min: 60 },
   // A critical MLAG finding (#376): not connected, split brain, peer link down,
   // miswired bond, heartbeat storm. On by default: it says nothing without MLAG.
   { event_type: 'mlag_degraded', enabled: true, threshold: null, cooldown_min: 60 },

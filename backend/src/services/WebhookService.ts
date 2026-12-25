@@ -53,6 +53,7 @@ export const WEBHOOK_EVENTS = [
   'routing_peer_down',
   'tunnel_down',
   'ppp_mass_drop', 'ppp_user_down', 'ppp_user_up',
+  'ptp_link_down', 'ptp_link_up', 'ptp_signal_low', 'ptp_rate_low',
   'mlag_degraded',
   'platform_backup_failed',
   'scheduled_command_failed',

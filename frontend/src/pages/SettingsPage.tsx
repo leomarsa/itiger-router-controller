@@ -511,6 +511,10 @@ export default function SettingsPage() {
     ppp_mass_drop: 'PPP concentrator: this percentage of the connected clients left within 10 minutes (threshold, %)',
     ppp_user_down: 'PPP concentrator: a client you chose to follow has been disconnected this long (threshold, minutes)',
     ppp_user_up: 'PPP concentrator: a client you chose to follow connected again',
+    ptp_link_down: 'PtP link: an AP and its station have been disconnected this long (threshold, minutes)',
+    ptp_link_up: 'PtP link: the AP and its station connected again',
+    ptp_signal_low: 'PtP link: an end receives this many dB below its usual signal, over 10 minutes (threshold, dB)',
+    ptp_rate_low: 'PtP link: an end transmits at this percentage below its usual rate for 15 minutes; it can also fall with little traffic (threshold, %)',
     mlag_degraded: 'MLAG degraded: a critical MLAG problem — not connected, both peers primary, peer link down, a bond cabled to two devices, or a heartbeat storm',
     platform_backup_failed: 'Platform backup failed: a backup of iTiger Router Controller itself failed or didn’t reach a destination',
     scheduled_command_failed: 'Scheduled command failed: a scheduled bulk command failed on a device, halted, or didn’t run (each schedule can turn this off)',
@@ -953,6 +957,7 @@ export default function SettingsPage() {
                 { key: 'retention_proxy_days', label: 'Proxy log retention', desc: 'Auto-delete parsed proxy connection records older than this many days' },
                 { key: 'retention_clients_days', label: 'Client retention', desc: 'Auto-delete inactive client records not seen within this many days' },
                 { key: 'retention_scan_days', label: 'Scan retention', desc: 'Auto-delete spectral and nearby-AP scan results older than this many days' },
+                { key: 'retention_ptp_days', label: 'PtP link history retention', desc: 'Auto-delete the signal and rate history of PtP links older than this many days' },
                 { key: 'retention_lte_history_days', label: 'LTE history retention', desc: 'Auto-delete LTE cell and band change history older than this many days' },
                 { key: 'retention_alert_history_days', label: 'Alert history retention', desc: 'Auto-delete the record of sent alerts older than this many days' },
                 { key: 'retention_audit_days', label: 'Audit log retention', desc: 'Auto-delete audit log entries older than this many days' },
@@ -2077,7 +2082,7 @@ export default function SettingsPage() {
                         </button>
                       </td>
                       <td className="py-2.5 pr-4 text-center">
-                        {['high_cpu', 'high_memory', 'cert_expiry', 'wireguard_stale', 'interface_errors', 'interface_flapping', 'optic_degraded', 'routing_peer_down', 'tunnel_down', 'ppp_mass_drop', 'ppp_user_down'].includes(rule.event_type) ? (
+                        {['high_cpu', 'high_memory', 'cert_expiry', 'wireguard_stale', 'interface_errors', 'interface_flapping', 'optic_degraded', 'routing_peer_down', 'tunnel_down', 'ppp_mass_drop', 'ppp_user_down', 'ptp_link_down', 'ptp_signal_low', 'ptp_rate_low'].includes(rule.event_type) ? (
                           <NumberSetting
                             className="input w-20 text-center py-1 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                             value={rule.threshold ?? ''}

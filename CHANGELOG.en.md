@@ -6,6 +6,21 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.12.0 - 2026-12-25
+
+### What's new
+- **PtP Links**: a new page under Monitoring with the point-to-point radios. The panel pairs the AP end and the Station end by itself and shows the state of the link, the signal and rate at each end, up to 30 days of history and the drops. It only reads the radios: nothing changes on them.
+- Works with the wireless (RouterOS 6 and 7), wifi, wifiwave2 and 60 GHz packages. What is available depends on the radio's model and version.
+- **Link alerts**: link down, link back up, signal below usual and rate below usual, over WhatsApp too. The signal is compared with what was usual for that link over the last week, not with a fixed limit. The rate alert is off by default, because the rate also falls with little traffic.
+- Alerts can be turned off for a link, and a link can be removed from the list.
+
+### Improvements
+- Scheduled AP and spectral scans no longer use the radios of links or devices of the Wireless Systems type, because a scan drops the link for a few seconds. Manual scans are still there, with the warning.
+- An account limited to some sites sees only its own end of a link between sites. The alerts of such a link go to those who receive every site.
+
+### Fixes
+- A radio in Station mode counted the AP at the other end as a connected client.
+
 ## 2.11.0 - 2026-12-25
 
 ### What's new

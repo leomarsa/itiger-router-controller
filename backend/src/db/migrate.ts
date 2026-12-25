@@ -2305,6 +2305,54 @@ CREATE TABLE IF NOT EXISTS ppp_samples (
   download_bps BIGINT,
   PRIMARY KEY (device_id, at)
 );
+
+-- Point-to-point radio links (utils/ptp.ts): a station and its access point.
+-- Either end can be a device that isn't managed, known only by its MAC.
+-- The radio that could not be read, usually for lack of permission.
+ALTER TABLE devices ADD COLUMN IF NOT EXISTS ptp_problem VARCHAR(64);
+CREATE TABLE IF NOT EXISTS ptp_links (
+  id                SERIAL PRIMARY KEY,
+  station_mac       VARCHAR(17) NOT NULL UNIQUE,
+  ap_mac            VARCHAR(17),
+  ap_device_id      INTEGER REFERENCES devices(id) ON DELETE SET NULL,
+  ap_radio          VARCHAR(64),
+  -- What each end last said (EndReading).
+  ap_reading        JSONB,
+  station_device_id INTEGER REFERENCES devices(id) ON DELETE SET NULL,
+  station_radio     VARCHAR(64),
+  station_reading   JSONB,
+  ssid              VARCHAR(100),
+  up                BOOLEAN NOT NULL DEFAULT FALSE,
+  changed_at        TIMESTAMPTZ,
+  first_seen_at     TIMESTAMPTZ NOT NULL,
+  -- Usual signal and rate of each end, over a week.
+  usual             JSONB,
+  watched           BOOLEAN NOT NULL DEFAULT TRUE,
+  down_alerted_at   TIMESTAMPTZ,
+  alerted           JSONB
+);
+CREATE INDEX IF NOT EXISTS idx_ptp_links_ap ON ptp_links(ap_device_id);
+CREATE INDEX IF NOT EXISTS idx_ptp_links_station ON ptp_links(station_device_id);
+CREATE TABLE IF NOT EXISTS ptp_samples (
+  link_id        INTEGER NOT NULL REFERENCES ptp_links(id) ON DELETE CASCADE,
+  side           VARCHAR(7) NOT NULL,
+  at             TIMESTAMPTZ NOT NULL,
+  signal_dbm     NUMERIC(5,1),
+  snr_db         NUMERIC(5,1),
+  tx_ccq         SMALLINT,
+  tx_rate_mbps   NUMERIC(10,1),
+  rx_rate_mbps   NUMERIC(10,1),
+  signal_quality SMALLINT,
+  PRIMARY KEY (link_id, side, at)
+);
+CREATE INDEX IF NOT EXISTS idx_ptp_samples_at ON ptp_samples(at);
+CREATE TABLE IF NOT EXISTS ptp_outages (
+  id         BIGSERIAL PRIMARY KEY,
+  link_id    INTEGER NOT NULL REFERENCES ptp_links(id) ON DELETE CASCADE,
+  started_at TIMESTAMPTZ NOT NULL,
+  ended_at   TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_ptp_outages_link ON ptp_outages(link_id, started_at);
 `;
 
 const DEFAULT_SETTINGS = [
@@ -2336,6 +2384,8 @@ const DEFAULT_SETTINGS = [
   { key: 'retention_availability_days', value: 400 },
   // PPP sessions that ended, and the clients-online history.
   { key: 'retention_ppp_days', value: 90 },
+  // Signal and rate history of the point-to-point links.
+  { key: 'retention_ptp_days', value: 30 },
   { key: 'spectral_scan_enabled', value: false },
   { key: 'spectral_scan_interval_hours', value: 24 },
   { key: 'ap_scan_enabled', value: false },

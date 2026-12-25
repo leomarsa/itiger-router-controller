@@ -6,6 +6,21 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.12.0 - 2026-12-25
+
+### Novidades
+- **Enlaces PtP**: nova página em Monitoramento com os rádios ponto a ponto. O painel junta sozinho o lado AP e o lado Station e mostra a situação do enlace, o sinal e a taxa de cada lado, o histórico de até 30 dias e as quedas. Só lê os rádios: nada muda neles.
+- Funciona com os pacotes wireless (RouterOS 6 e 7), wifi, wifiwave2 e 60 GHz. Os dados disponíveis dependem do modelo e da versão do rádio.
+- **Alertas de enlace**: enlace fora do ar, enlace de volta, sinal abaixo do normal e taxa abaixo da normal, também pelo WhatsApp. O sinal é comparado com o normal daquele enlace na última semana, não com um limite fixo. O alerta de taxa vem desligado, porque ela também cai com pouco tráfego.
+- Em cada enlace é possível desligar os alertas ou tirá-lo da lista.
+
+### Melhorias
+- A varredura agendada de APs e de espectro não usa mais os rádios de enlaces nem os equipamentos do tipo Rádios, porque ela derruba o enlace por alguns segundos. A varredura manual continua disponível, com o aviso.
+- Um usuário limitado a alguns sites vê só o seu lado de um enlace entre sites. Os alertas desse enlace vão para quem recebe de todos os sites.
+
+### Correções
+- Um rádio em modo Station contava o AP do outro lado como um cliente conectado.
+
 ## 2.11.0 - 2026-12-25
 
 ### Novidades

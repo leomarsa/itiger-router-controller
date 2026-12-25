@@ -8,7 +8,7 @@ import {
   Settings, Network, ChevronLeft, ChevronRight, Layers, ChevronDown, SlidersHorizontal, X, Wifi,
   Server, Globe, Clock, Shield, FileText, Activity, BarChart3, Ticket, ArrowUpCircle, Radio,
   LayoutGrid, TerminalSquare, KeyRound, UserCheck,
-  Route, Cable, Link2, HardDriveDownload, PlugZap, MapPinned, History, Waypoints,
+  Route, Cable, Link2, HardDriveDownload, PlugZap, MapPinned, History, Waypoints, RadioTower,
 } from 'lucide-react';
 import clsx from 'clsx';
 import SiteSelector from './SiteSelector';
@@ -19,6 +19,7 @@ const monitorItems = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/geo',       icon: MapPinned,       label: 'Painel GEO' },
   { to: '/ppp',       icon: Waypoints,       label: 'Concentrador PPPoE' },
+  { to: '/ptp',       icon: RadioTower,      label: 'Enlaces PtP' },
   { to: '/topology',  icon: GitBranch,       label: 'Topology' },
   { to: '/traffic',   icon: Activity,        label: 'Traffic' },
 ];

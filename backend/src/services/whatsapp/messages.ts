@@ -12,6 +12,10 @@ export const EVENTS: ReadonlyArray<{ type: string; label: string; en: string; em
   { type: 'ppp_mass_drop', label: 'Queda de clientes no concentrador', en: 'Clients dropped on the concentrator', emoji: '📉' },
   { type: 'ppp_user_down', label: 'Cliente PPP desconectado', en: 'PPP client disconnected', emoji: '🔴' },
   { type: 'ppp_user_up', label: 'Cliente PPP reconectado', en: 'PPP client reconnected', emoji: '🟢' },
+  { type: 'ptp_link_down', label: 'Enlace PtP fora do ar', en: 'PtP link down', emoji: '🔴' },
+  { type: 'ptp_link_up', label: 'Enlace PtP voltou', en: 'PtP link back up', emoji: '🟢' },
+  { type: 'ptp_signal_low', label: 'Sinal baixo no enlace PtP', en: 'PtP link signal low', emoji: '📶' },
+  { type: 'ptp_rate_low', label: 'Taxa baixa no enlace PtP', en: 'PtP link rate low', emoji: '🐢' },
   { type: 'wireguard_stale', label: 'WireGuard sem resposta', en: 'WireGuard not answering', emoji: '🔌' },
   { type: 'routing_peer_down', label: 'Vizinho BGP/OSPF fora', en: 'BGP/OSPF neighbor down', emoji: '🛣️' },
   { type: 'interface_errors', label: 'Erros na interface', en: 'Interface errors', emoji: '📉' },
@@ -74,6 +78,12 @@ const MESSAGES: Array<[RegExp, string]> = [
     '$1 de $2 clientes de $3 caíram em até 10 minutos ($4%). Continuam conectados: $5.'],
   [/^PPP client (.{1,400}) on (.{1,200}) has been disconnected for (\d+) min\.$/, 'Cliente $1 em $2 está desconectado há $3 min.'],
   [/^PPP client (.{1,400}) on (.{1,200}) is connected again\.$/, 'Cliente $1 em $2 voltou a conectar.'],
+  [/^Wireless link (.{1,520}) has been down for (\d+) min\.$/, 'Enlace $1 fora do ar há $2 min.'],
+  [/^Wireless link (.{1,520}) is up again\.$/, 'Enlace $1 voltou.'],
+  [/^Wireless link (.{1,520}): signal at (.{1,255}) is (-\d+) dBm, (\d+) dB below its usual (-\d+) dBm\.$/,
+    'Enlace $1: sinal em $2 está em $3 dBm, $4 dB abaixo do normal ($5 dBm).'],
+  [/^Wireless link (.{1,520}): (.{1,255}) is transmitting at (\d+) Mbps, (\d+)% below its usual (\d+) Mbps\.$/,
+    'Enlace $1: $2 transmite a $3 Mbps, $4% abaixo do normal ($5 Mbps).'],
 ];
 
 export function translateMessage(message: string): string {

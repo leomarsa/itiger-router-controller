@@ -96,7 +96,31 @@ An average phone drops off a network around −75 dBm and −85 is effectively t
 the Poor band is genuinely poor rather than merely unimpressive.
 
 Dedicated point-to-point radios — SXTsq, GrooveA and similar — run normally at around −80 dBm
-and will read Poor here. One scale cannot serve both jobs.
+and will read Poor here. One scale cannot serve both jobs; [Enlaces PtP](#point-to-point-links)
+compares each link with its own usual signal.
+
+## Point-to-point links
+
+**Monitoring → Enlaces PtP** lists radio links: a radio in station mode and the access point it is connected to, read
+from both ends once a minute. It uses the same read-only commands as the [antenna aligner](antenna-aligner.md)
+(`print` and `monitor once`) on the `wireless`, `wifi`, `wifiwave2` and `w60g` menus.
+
+- **Which radios are read**: devices of the **Wireless Systems** type, devices with a 60 GHz radio or a radio in station
+  mode, and the access points of links already found. A `wifiwave2` radio (before RouterOS 7.13) is only found on a
+  Wireless Systems device.
+- **Which are links**: every connected station radio. On an access point, a station that is a managed device, any on
+  60 GHz, and one that is alone on a Wireless Systems device or a radio in `bridge` mode. Phones and laptops aren't.
+- A link is named by the station's MAC, so it keeps its history when the station moves to another access point.
+- It is **down** when the end that answers no longer hears the other, and **no reading** when neither end has answered
+  for three minutes. If the manager reaches one end only through the link, that end goes offline with it, so manage the
+  near end too.
+- **Usual** signal and rate are the medians of the last seven days, leaving out the last hour. A long link is weak by
+  nature, so it is compared with itself rather than with a fixed limit.
+- History is kept for `retention_ptp_days` (30; **Settings → General**). Links nobody has read for 90 days are removed.
+- A link between two sites shows each site-limited account its own end only.
+- Scheduled AP and spectral scans skip the radios of links, stations and Wireless Systems devices.
+
+Tested with simulated radios; check the values against WinBox on your own models.
 
 ## Rogue and neighbour APs
 

@@ -84,3 +84,14 @@ describe('PPP client messages', () => {
     expect(translateMessage('PPP client joao on core is connected again.')).toBe('Cliente joao em core voltou a conectar.');
   });
 });
+
+describe('radio link messages', () => {
+  it('go out in Portuguese', () => {
+    expect(translateMessage('Wireless link Torre ↔ Fazenda has been down for 5 min.')).toBe('Enlace Torre ↔ Fazenda fora do ar há 5 min.');
+    expect(translateMessage('Wireless link Torre ↔ Fazenda is up again.')).toBe('Enlace Torre ↔ Fazenda voltou.');
+    expect(translateMessage('Wireless link Torre ↔ Fazenda: signal at Fazenda is -72 dBm, 10 dB below its usual -62 dBm.'))
+      .toBe('Enlace Torre ↔ Fazenda: sinal em Fazenda está em -72 dBm, 10 dB abaixo do normal (-62 dBm).');
+    expect(translateMessage('Wireless link Torre ↔ Fazenda: Torre is transmitting at 65 Mbps, 52% below its usual 135 Mbps.'))
+      .toBe('Enlace Torre ↔ Fazenda: Torre transmite a 65 Mbps, 52% abaixo do normal (135 Mbps).');
+  });
+});

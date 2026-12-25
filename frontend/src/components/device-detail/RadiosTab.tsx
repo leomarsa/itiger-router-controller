@@ -944,6 +944,9 @@ function ClientsTable({ deviceId, ifaces }: { deviceId: number; ifaces: Wireless
               )}>
                 <td className="px-4 py-2.5 font-mono text-xs text-gray-700 dark:text-slate-300">
                   {r['mac-address'] || '—'}
+                  {(r['ap'] === 'true' || /^station/.test(ifaces.find((i) => i.name === ifaceName)?.mode ?? '')) && (
+                    <span className="ml-2 font-sans text-ink-3">Access point this radio is connected to</span>
+                  )}
                 </td>
                 <td className="px-4 py-2.5 font-mono text-xs text-gray-600 dark:text-slate-400">
                   {ifaceName || '—'}

@@ -5,6 +5,8 @@ import { routingPeersFrom } from '../../utils/routingPeers';
 import { tunnelsFrom } from '../../utils/tunnels';
 import { PPP_ACTIVE_READ, PPP_SERVICES, isConcentrator, serversFrom, usersFrom } from '../../utils/ppp';
 import { forgetConcentrator, storePppSessions, storePppUsers } from '../pppStore';
+import { ptpReadDue, storePtp } from '../ptpStore';
+import { isStation } from '../../utils/ptp';
 import { rulesFrom, serviceFrom } from '../../utils/reverseProxy';
 import { unifiedDiff, capText, normalizeExport } from '../../utils/configDiff';
 import {
@@ -603,6 +605,7 @@ export class DeviceCollector {
     if (hasRadios(this.device as unknown as { device_type: string; wifi_role?: string | null })) {
       await this.collectWirelessStats();
     }
+    await this.collectPtp();
     if (this.device.device_type === 'switch') {
       await this.collectPoePower();
     }
@@ -976,6 +979,16 @@ export class DeviceCollector {
       await storePppSessions(this.device.id, active, interfaces);
     } catch (err) {
       console.error(`[${this.device.name}] Failed to collect PPP sessions:`, (err as Error).message);
+    }
+  }
+
+  /** Point-to-point links, once a minute, on the devices that have or can have one. Only print and monitor are used. */
+  async collectPtp(): Promise<void> {
+    try {
+      if (!(await ptpReadDue(this.device.id, this.device.device_type))) return;
+      await storePtp(this.device, await this.readAntennaAlignment());
+    } catch (err) {
+      console.error(`[${this.device.name}] Failed to collect radio links:`, (err as Error).message);
     }
   }
 
@@ -1832,11 +1845,15 @@ export class DeviceCollector {
       // access point it's connected to, flagged `ap`: that's the upstream radio,
       // not a client. Left out entirely, so its bridge and ARP entries on the
       // station don't make it one either.
+      // The wifi package has no such flag: there the radio's own mode tells.
+      const stationRadios = new Set(wirelessClients.length === 0 ? [] : (await query<{ name: string }>(
+        `SELECT name FROM wireless_interfaces WHERE device_id = $1 AND mode LIKE 'station%'`, [this.device.id]
+      ).catch(() => []))?.map((r) => r.name));
       const apPeers = new Set<string>();
       for (const wc of wirelessClients) {
         const mac = (wc['mac-address'] || '').toLowerCase();
         if (!mac) continue;
-        if (wc['ap'] === 'true') { apPeers.add(mac); continue; }
+        if (wc['ap'] === 'true' || stationRadios.has(wc['interface'] ?? '')) { apPeers.add(mac); continue; }
         // Signal strength — strip any trailing unit suffix (e.g. "dBm")
         // Legacy CAPsMAN calls it rx-signal.
         const rawSignal = wc['signal-strength'] || wc['signal'] || wc['rx-signal'] || '0';
@@ -3867,10 +3884,12 @@ export class DeviceCollector {
       // simply left empty there (the quality panel shows a clean empty state).
       const ccqSumByIface: Record<string, number> = {};
       const ccqCountByIface: Record<string, number> = {};
+      const stations = new Set(wlans.filter((w) => isStation(w['mode'])).map((w) => w['name']));
       for (const r of regTable) {
         const iface = r['interface'];
         if (!iface) continue;
-        clientsByIface[iface] = (clientsByIface[iface] || 0) + 1;
+        // The access point a station is connected to isn't its client.
+        if (r['ap'] !== 'true' && !stations.has(iface)) clientsByIface[iface] = (clientsByIface[iface] || 0) + 1;
         const ccqRaw = r['tx-ccq'];
         if (ccqRaw != null && ccqRaw !== '') {
           const ccq = parseInt(ccqRaw, 10);

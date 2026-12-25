@@ -5720,5 +5720,16 @@
  "≥ −75 Fair": "≥ −75 Razoável",
  "⚠ Currently disabled — VLAN tag rules on member ports are not enforced.": "⚠ Desativada agora: as regras de tag de VLAN não valem nas portas.",
  "✓ 0 errors · 0 drops in this range": "✓ 0 erros · 0 descartes neste período",
- "✗ not": "✗ não"
+ "✗ not": "✗ não",
+ "PtP link down": "Enlace PtP caiu",
+ "PtP link back": "Enlace PtP voltou",
+ "PtP link signal low": "Sinal baixo no enlace PtP",
+ "PtP link rate low": "Taxa baixa no enlace PtP",
+ "PtP link: an AP and its station have been disconnected this long (threshold, minutes)": "Enlace PtP: o AP e o Station estão sem conexão há este tempo (limite, minutos)",
+ "PtP link: the AP and its station connected again": "Enlace PtP: o AP e o Station voltaram a conectar",
+ "PtP link: an end receives this many dB below its usual signal, over 10 minutes (threshold, dB)": "Enlace PtP: um lado recebe este tanto de dB abaixo do sinal normal dele, na média de 10 minutos (limite, dB)",
+ "PtP link: an end transmits at this percentage below its usual rate for 15 minutes; it can also fall with little traffic (threshold, %)": "Enlace PtP: um lado transmite esta porcentagem abaixo da taxa normal dele por 15 minutos; ela também pode cair com pouco tráfego (limite, %)",
+ "PtP link history retention": "Retenção do histórico dos enlaces PtP",
+ "Auto-delete the signal and rate history of PtP links older than this many days": "Apaga o histórico de sinal e taxa dos enlaces PtP com mais dias que isto",
+ "Access point this radio is connected to": "AP ao qual este rádio está conectado"
 }

@@ -3654,6 +3654,30 @@ export const pppApi = {
   watch: (deviceId: number, name: string, watched: boolean) => api.put(`/ppp/${deviceId}/watch`, { name, watched }),
 };
 
+// ─── Point-to-point radio links ──────────────────────────────────────────────
+/** What one end last said of the link. */
+export interface PtpReading {
+  at: string; since: string; connected: boolean; signal_dbm: number | null; snr_db: number | null; tx_ccq: number | null; rx_ccq: number | null;
+  tx_rate_mbps: number | null; rx_rate_mbps: number | null; signal_quality: number | null; distance_m: number | null; package: string; mode: string | null;
+}
+/** One end. `device_id` is null for a radio the panel doesn't manage, or one in a site the account can't reach (`other_site`). */
+export interface PtpEnd {
+  mac: string | null; device_id: number | null; name: string | null; status: string | null; model: string | null; radio: string | null;
+  reading: PtpReading | null; usual: { signal: number | null; rate: number | null } | null; other_site: boolean; can_align: boolean;
+}
+export interface PtpLink {
+  id: number; ssid: string | null; up: boolean; changed_at: string | null; first_seen_at: string; watched: boolean; outages_24h: number; ap: PtpEnd; station: PtpEnd;
+}
+export interface PtpPoint { time: string; side: 'ap' | 'station'; signal: number | null; lowest_signal: number | null; ccq: number | null; tx_rate: number | null }
+export type PtpRange = PppRange;
+export const ptpApi = {
+  links: () => api.get<{ links: PtpLink[]; problems: { device_id: number; device_name: string; problem: string }[] }>('/ptp'),
+  history: (id: number, range: PtpRange) => api.get<PtpPoint[]>(`/ptp/${id}/history`, { params: { range } }),
+  outages: (id: number) => api.get<{ id: number; started_at: string; ended_at: string | null }[]>(`/ptp/${id}/outages`),
+  watch: (id: number, watched: boolean) => api.put(`/ptp/${id}/watch`, { watched }),
+  forget: (id: number) => api.delete(`/ptp/${id}`),
+};
+
 /** Netinstall from RouterOS devices (#310). */
 export type NetinstallSupport = 'installed' | 'available' | 'too-old' | 'unsupported' | 'unknown';
 export interface NetinstallFleetDevice {

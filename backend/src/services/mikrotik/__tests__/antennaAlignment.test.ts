@@ -131,6 +131,11 @@ describe('read-only antenna alignment reader', () => {
     expect(execute).toHaveBeenCalledWith('/interface/w60g/station/monitor', { numbers: '*3', once: '' });
     expect(execute.mock.calls.some(([path]) => /\/(?:align|scan|set)$/.test(path))).toBe(false);
   });
+  it('reads a W60G radio on a RouterOS without the station menu', async () => {
+    const execute = device({ '/interface/w60g/print': [{ name: 'wlan60-1', mode: 'bridge' }],
+      '/interface/w60g/monitor': [{ connected: 'yes', rssi: '-58', 'remote-address': mac }] });
+    expect((await new AntennaAlignmentReader(execute).read()).radios[0].peers[0]).toMatchObject({ mac_address: mac, signal_dbm: -58 });
+  });
   it('reports command refusals, but propagates transport failure to discard the session', async () => {
     const responses: Record<string, Record<string, string>[] | Error> = {
       '/interface/wireless/print': [{ name: 'wlan1', mode: 'station-bridge' }],

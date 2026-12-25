@@ -18,6 +18,7 @@ jest.mock('../../../utils/serverArp');
 
 import { DeviceCollector, parseLegacyMonitorChannel, DeviceRow, upsertClients } from '../DeviceCollector';
 import { query } from '../../../config/database';
+import { getWriteApi } from '../../../config/influxdb';
 import { isPartialApply } from '../../changeGuard/partialApply';
 
 const testDevice: DeviceRow = {
@@ -598,6 +599,25 @@ describe('legacy CAPsMAN (#250)', () => {
     await collector.updateClients();
     const macs = clientRows().map(([, params]) => params[1]);
     expect(macs).toEqual(['aa:bb:cc:00:00:01']);
+  });
+
+  it("nor on the wifi package, whose table has no flag: the radio's mode tells", async () => {
+    const { collector } = on({
+      '/interface/wifi/print': [{ name: 'wifi1', 'configuration.mode': 'station-bridge' }, { name: 'wifi2', 'configuration.mode': 'ap' }],
+      '/interface/wifi/registration-table/print': [
+        { 'mac-address': '48:A9:8A:00:00:AA', interface: 'wifi1', signal: '-60' }, { 'mac-address': 'AA:BB:CC:00:00:01', interface: 'wifi2', signal: '-50' },
+      ],
+    });
+    const before = (query as jest.Mock).getMockImplementation();
+    (query as jest.Mock).mockImplementation(async (sql: string, ...rest: unknown[]) => (/mode LIKE 'station%'/.test(sql) ? [{ name: 'wifi1' }] : before?.(sql, ...rest) ?? []));
+    await collector.updateClients();
+    expect(clientRows().map(([, params]) => params[1])).toEqual(['aa:bb:cc:00:00:01']);
+    (query as jest.Mock).mockClear();
+    (getWriteApi as jest.Mock).mockReturnValueOnce({ writePoint: jest.fn(), flush: async () => undefined });
+    await collector.collectWirelessStats();
+    const counts = (query as jest.Mock).mock.calls.filter(([sql]) => /SET registered_clients=\$1/.test(String(sql))).map(([, p]) => [(p as unknown[])[2], (p as unknown[])[0]]);
+    expect(counts).toEqual([['wifi1', 0], ['wifi2', 1]]);
+    (query as jest.Mock).mockImplementation(before);
   });
 });
 

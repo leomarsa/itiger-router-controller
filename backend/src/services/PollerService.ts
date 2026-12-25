@@ -30,6 +30,8 @@ import { checkWireGuardStale } from './wireguardStale';
 import { checkRoutingPeers } from './routingPeerAlerts';
 import { checkTunnels } from './tunnelAlerts';
 import { checkPpp } from './pppAlerts';
+import { checkPtp } from './ptpAlerts';
+import { refreshUsual, scannableRadios } from './ptpStore';
 import { checkMlag } from './mlag';
 import { isRestoring, scheduleTick as platformBackupTick } from './platformBackup/service';
 import { renewalTick as deviceCertRenewalTick } from './deviceCa';
@@ -650,6 +652,19 @@ export class PollerService {
         checkPpp().catch((e) => console.error('[Poller] PPP check failed:', e));
       }
 
+      // Point-to-point radio links down or weaker than usual — every minute,
+      // from what the fast polls stored; what is usual, once an hour.
+      const ptpKey = 'task:ptp_alerts';
+      if (now - (await this.getTimestamp(ptpKey)) > 60_000) {
+        await this.setTimestamp(ptpKey, now, 60_000);
+        checkPtp().catch((e) => console.error('[Poller] Radio link check failed:', e));
+      }
+      const ptpUsualKey = 'task:ptp_usual';
+      if (now - (await this.getTimestamp(ptpUsualKey)) > 3_600_000) {
+        await this.setTimestamp(ptpUsualKey, now, 3_600_000);
+        refreshUsual().catch((e) => console.error('[Poller] Radio link averages failed:', e));
+      }
+
       // MLAG degraded (#376) — every minute, from what the slow polls stored
       // and the MLAG log events. Nothing while the rule is off or without MLAG.
       const mlKey = 'task:mlag_degraded';
@@ -1037,6 +1052,8 @@ export class PollerService {
       { table: 'device_availability', where: 'came_back_online_at IS NOT NULL AND came_back_online_at < $1', setting: 'retention_availability_days', fallback: 400 },
       { table: 'ppp_sessions', where: 'ended_at < $1', setting: 'retention_ppp_days', fallback: 90 },
       { table: 'ppp_samples', where: 'at < $1', setting: 'retention_ppp_days', fallback: 90 },
+      { table: 'ptp_samples', where: 'at < $1', setting: 'retention_ptp_days', fallback: 30 },
+      { table: 'ptp_outages', where: 'ended_at < $1', setting: 'retention_availability_days', fallback: 400 },
       // A busy router can write a session every few milliseconds, so this one
       // gets more room per run (#415).
       { table: 'netflow_sessions', where: 'ended_at < $1', setting: 'retention_sessions_days', fallback: 3, batches: 200 },
@@ -1630,10 +1647,7 @@ export class PollerService {
     if (!device || device.force_add_pending || device.status === 'disabled') return;
 
     // Fetch wireless interfaces for this device so we know which radios to scan
-    const ifaces = await query<{ name: string }>(
-      `SELECT name FROM wireless_interfaces WHERE device_id = $1 AND disabled = FALSE`,
-      [device.id]
-    );
+    const ifaces = await scannableRadios(device.id);
     if (ifaces.length === 0) return;
 
     const collector = new DeviceCollector(device);
@@ -1661,13 +1675,10 @@ export class PollerService {
     const device = await this.getDevice(data.deviceId);
     if (!device || device.force_add_pending || device.status === 'disabled') return;
 
-    const ifaces = await query<{ name: string }>(
-      `SELECT name FROM wireless_interfaces WHERE device_id = $1 AND disabled = FALSE`,
-      [device.id]
-    );
+    const ifaces = await scannableRadios(device.id);
     if (ifaces.length === 0) {
       // Said once per run, so a scan that never happens shows in the log (#295).
-      console.log(`[ap-scan] ${logSafe(device.name)}: no enabled wireless interfaces on record, nothing to scan`);
+      console.log(`[ap-scan] ${logSafe(device.name)}: no radio to scan (radios of links are left out)`);
       return;
     }
 

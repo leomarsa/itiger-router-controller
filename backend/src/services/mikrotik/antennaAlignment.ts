@@ -1,4 +1,4 @@
-import { RouterOSTrapError } from './RouterOSClient';
+import { RouterOSTrapError, isNoSuchCommand } from './RouterOSClient';
 
 type Row = Record<string, string>;
 type Execute = (command: string, params?: Row) => Promise<Row[]>;
@@ -258,6 +258,10 @@ export class AntennaAlignmentReader {
       if (pkg === 'w60g') {
         stations = await this.execute('/interface/w60g/station/print', {
           '.proplist': '.id,name,parent,remote-address,disabled',
+        }).catch((err) => {
+          // Older RouterOS has no station menu; the radio itself is monitored.
+          if (isNoSuchCommand(err)) return [];
+          throw err;
         });
       }
       for (const raw of interfaces) {
