@@ -41,7 +41,9 @@ import PlatformBackupSettings from '../components/settings/PlatformBackupSetting
 import AcmeCaBundleCard from '../components/settings/AcmeCaBundleCard';
 import AcmeAttemptStatus from '../components/settings/AcmeAttemptStatus';
 import { useIsSiteScoped } from '../hooks/useCanWrite';
-import SiteAccessDialog, { type UserSiteRole, type UserGroupRole } from '../components/settings/SiteAccessDialog';
+import SiteAccessDialog from '../components/settings/SiteAccessDialog';
+import SiteAccessPicker from '../components/settings/SiteAccessPicker';
+import { accessPayload, choiceOf, choiceReady, isLimited, NO_SITES, singleRole, type SiteChoice, type UserSiteRole, type UserGroupRole } from '../components/settings/siteAccess';
 
 const ROLE_META: Record<UserRole, { label: string; color: string; desc: string }> = {
   admin:    { label: 'Admin',    color: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',    desc: 'Full access including user management' },
@@ -65,6 +67,20 @@ interface EditUserState {
   role: UserRole;
   password: string;
   confirmPassword: string;
+  sites: SiteChoice;
+  /** Its role differs between sites today (set in the Site access dialog). */
+  mixed: boolean;
+  /** The role or the sites were changed here, so they are saved. */
+  accessChanged: boolean;
+}
+
+type ListedUser = User & { site_roles?: UserSiteRole[]; group_roles?: UserGroupRole[] };
+
+/** The sites and groups a limited account reaches; the role in each only when it isn't the same in all. */
+function siteNames(u: ListedUser): string {
+  const mixed = singleRole(u) === null;
+  const named = (name: string, role: string) => (mixed ? `${name}: ${ROLE_META[role as UserRole]?.label ?? role}` : name);
+  return [...(u.group_roles ?? []).map((r) => named(r.group_name, r.role)), ...(u.site_roles ?? []).map((r) => named(r.site_name, r.role))].join(', ');
 }
 
 const SETTINGS_TABS = ['general', 'users', 'sso', 'ai', 'security', 'certificate', 'alerting', 'audit', 'tags',
@@ -133,27 +149,26 @@ export default function SettingsPage() {
   // ─── Users ────────────────────────────────────────────────────────────────
   const { data: users = [] } = useQuery({
     queryKey: ['settings-users'],
-    queryFn: () => settingsApi.getUsers().then((r) => r.data as User[]),
+    queryFn: () => settingsApi.getUsers().then((r) => r.data as ListedUser[]),
     // Fleet admins, and operators read-only; the server refuses everyone else.
     enabled: settingsReader,
   });
 
-  const [newUser, setNewUser] = useState({ username: '', password: '', role: 'viewer' as UserRole });
+  const [newUser, setNewUser] = useState({ username: '', password: '', role: 'viewer' as UserRole, sites: NO_SITES });
   const [userError, setUserError] = useState('');
   const [userSuccess, setUserSuccess] = useState('');
   const [editUser, setEditUser] = useState<EditUserState | null>(null);
   // Per-site access (P1-7): the users list returns each account's site roles.
-  const [accessUser, setAccessUser] = useState<User | null>(null);
-  const siteRolesOf = (u: User): UserSiteRole[] => (u as User & { site_roles?: UserSiteRole[] }).site_roles ?? [];
-  const groupRolesOf = (u: User): UserGroupRole[] => (u as User & { group_roles?: UserGroupRole[] }).group_roles ?? [];
-  const isLimited = (u: User) => siteRolesOf(u).length > 0 || groupRolesOf(u).length > 0;
+  const [accessUser, setAccessUser] = useState<ListedUser | null>(null);
   const [editError, setEditError] = useState('');
 
   const createUserMutation = useMutation({
-    mutationFn: () => settingsApi.createUser(newUser),
+    mutationFn: () => settingsApi.createUser({
+      username: newUser.username, password: newUser.password, role: newUser.role, ...accessPayload(newUser.role, newUser.sites),
+    }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['settings-users'] });
-      setNewUser({ username: '', password: '', role: 'viewer' });
+      setNewUser({ username: '', password: '', role: 'viewer', sites: NO_SITES });
       setUserSuccess('User created successfully');
       setUserError('');
       setTimeout(() => setUserSuccess(''), 3000);
@@ -165,7 +180,7 @@ export default function SettingsPage() {
   });
 
   const updateUserMutation = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: { role?: string; password?: string } }) =>
+    mutationFn: ({ id, data }: { id: number; data: Parameters<typeof settingsApi.updateUser>[1] }) =>
       settingsApi.updateUser(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['settings-users'] });
@@ -189,10 +204,13 @@ export default function SettingsPage() {
       setEditError('Passwords do not match');
       return;
     }
-    const data: { role?: string; password?: string } = {};
-    if (editUser.role !== editUser.currentRole) data.role = editUser.role;
+    const data: Parameters<typeof settingsApi.updateUser>[1] = {};
+    if (editUser.accessChanged) {
+      if (editUser.role !== editUser.currentRole) data.role = editUser.role;
+      Object.assign(data, accessPayload(editUser.role, editUser.sites));
+    }
     if (editUser.password) data.password = editUser.password;
-    if (!data.role && !data.password) {
+    if (!editUser.accessChanged && !data.password) {
       setEditUser(null);
       return;
     }
@@ -1203,7 +1221,7 @@ export default function SettingsPage() {
         <div className="space-y-4">
           {accessUser && (
             <SiteAccessDialog
-              user={{ ...accessUser, site_roles: siteRolesOf(accessUser), group_roles: groupRolesOf(accessUser) }}
+              user={accessUser}
               isSelf={accessUser.id === user?.id}
               onClose={() => setAccessUser(null)}
             />
@@ -1227,7 +1245,7 @@ export default function SettingsPage() {
           <div className="card overflow-hidden">
             <div className="px-4 py-3 border-b border-gray-200 dark:border-slate-700">
               <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
-                System Users ({(users as User[]).length})
+                System Users ({users.length})
               </h3>
             </div>
             <table className="w-full text-sm">
@@ -1241,7 +1259,7 @@ export default function SettingsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-slate-700 table-zebra">
-                {(users as User[]).map((u) => (
+                {users.map((u) => (
                   <tr key={u.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/30">
                     <td className="px-4 py-2.5 font-medium text-gray-900 dark:text-white">
                       <div className="flex items-center gap-2">
@@ -1259,12 +1277,13 @@ export default function SettingsPage() {
                     </td>
                     <td className="px-4 py-2.5">
                       {/* A site-limited account's roles are per site; its own role column doesn't apply (P1-7). */}
-                      {isLimited(u) ? <span className="text-xs text-gray-500 dark:text-slate-400">per site</span> : <RoleBadge role={u.role} />}
+                      {(() => {
+                        const role = singleRole(u);
+                        return role ? <RoleBadge role={role} /> : <span className="text-xs text-gray-500 dark:text-slate-400">per site</span>;
+                      })()}
                     </td>
                     <td className="px-4 py-2.5 text-xs text-gray-600 dark:text-slate-300">
-                      {isLimited(u)
-                        ? [...groupRolesOf(u).map((r) => `${r.group_name} (group): ${r.role}`), ...siteRolesOf(u).map((r) => `${r.site_name}: ${r.role}`)].join(', ')
-                        : 'Whole fleet'}
+                      {isLimited(u) ? siteNames(u) : 'All sites'}
                     </td>
                     <td className="px-4 py-2.5 text-xs text-gray-400 dark:text-slate-500">
                       {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}
@@ -1279,9 +1298,12 @@ export default function SettingsPage() {
                                 id: u.id,
                                 username: u.username,
                                 currentRole: u.role,
-                                role: u.role,
+                                role: singleRole(u) ?? u.role,
                                 password: '',
                                 confirmPassword: '',
+                                sites: choiceOf(u),
+                                mixed: singleRole(u) === null,
+                                accessChanged: false,
                               });
                             }}
                             className="p-1 rounded text-gray-400 hover:text-blue-500 transition-colors"
@@ -1289,13 +1311,14 @@ export default function SettingsPage() {
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
-                          <button
+                          {/* Admins reach every site; one limited before that was the rule can still be opened. */}
+                          {(u.role !== 'admin' || isLimited(u)) && <button
                             onClick={() => setAccessUser(u)}
                             className="p-1 rounded text-gray-400 hover:text-blue-500 transition-colors"
                             title="Site access"
                           >
                             <Globe className="w-3.5 h-3.5" />
-                          </button>
+                          </button>}
                           {u.id !== user?.id && (
                             <button
                               onClick={() => {
@@ -1355,6 +1378,7 @@ export default function SettingsPage() {
                   autoComplete="new-password"
                 />
               </div>
+              <SiteAccessPicker role={newUser.role} value={newUser.sites} onChange={(sites) => setNewUser((f) => ({ ...f, sites }))} />
 
               {userError && (
                 <div className="flex items-center gap-2 text-sm text-red-500">
@@ -1369,7 +1393,7 @@ export default function SettingsPage() {
 
               <button
                 onClick={() => createUserMutation.mutate()}
-                disabled={!newUser.username || !newUser.password || createUserMutation.isPending}
+                disabled={!newUser.username || !newUser.password || !choiceReady(newUser.role, newUser.sites) || createUserMutation.isPending}
                 className="btn-primary flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
@@ -1875,7 +1899,7 @@ export default function SettingsPage() {
       {/* ── Edit user modal ── */}
       {editUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="card w-full max-w-sm mx-4 p-5">
+          <div className="card w-full max-w-md mx-4 p-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-semibold text-gray-900 dark:text-white">
                 Edit User: {editUser.username}
@@ -1891,7 +1915,7 @@ export default function SettingsPage() {
                 <select
                   className="input"
                   value={editUser.role}
-                  onChange={(e) => setEditUser((s) => s && ({ ...s, role: e.target.value as UserRole }))}
+                  onChange={(e) => setEditUser((s) => s && ({ ...s, role: e.target.value as UserRole, accessChanged: true }))}
                   disabled={editUser.id === user?.id}
                 >
                   <option value="viewer">Viewer (read-only)</option>
@@ -1902,6 +1926,15 @@ export default function SettingsPage() {
                   <p className="text-xs text-gray-400 mt-1">Cannot change your own role</p>
                 )}
               </div>
+              {editUser.id !== user?.id && (
+                <SiteAccessPicker role={editUser.role} value={editUser.sites}
+                  onChange={(sites) => setEditUser((s) => s && ({ ...s, sites, accessChanged: true }))} />
+              )}
+              {editUser.mixed && (
+                <p className="text-xs text-amber-600">
+                  Este usuário tem perfis diferentes por site. Se você mudar o perfil ou os sites aqui, o mesmo perfil passa a valer em todos eles.
+                </p>
+              )}
 
               <div>
                 <label className="label">New Password (leave blank to keep current)</label>
@@ -1939,7 +1972,7 @@ export default function SettingsPage() {
                 <button onClick={() => setEditUser(null)} className="btn-secondary">Cancel</button>
                 <button
                   onClick={handleUpdateUser}
-                  disabled={updateUserMutation.isPending}
+                  disabled={updateUserMutation.isPending || (editUser.accessChanged && !choiceReady(editUser.role, editUser.sites))}
                   className="btn-primary"
                 >
                   Save Changes

@@ -326,5 +326,12 @@
   "O idioma do painel para a sua conta, em qualquer navegador. A página recarrega ao trocar.": "The panel's language for your account, in any browser. The page reloads when you switch.",
   "Idioma da empresa": "Company language",
   "Usado nas mensagens de WhatsApp e nas contas que ainda não escolheram um idioma. Textos de mensagem que você editou ficam como estão.": "Used in WhatsApp messages and for accounts that haven't chosen a language yet. Message texts you edited stay as they are.",
-  "Não foi possível salvar o idioma. Tente de novo.": "Could not save the language. Try again."
+  "Não foi possível salvar o idioma. Tente de novo.": "Could not save the language. Try again.",
+  "Sites com acesso": "Sites with access",
+  "O administrador tem acesso a todos os sites.": "Admins have access to every site.",
+  "Só os sites marcados": "Only the ticked sites",
+  "Todos os sites, inclusive os novos": "All sites, including new ones",
+  "Grupo inteiro": "Whole group",
+  "Marque pelo menos um site.": "Tick at least one site.",
+  "Este usuário tem perfis diferentes por site. Se você mudar o perfil ou os sites aqui, o mesmo perfil passa a valer em todos eles.": "This user has different roles in different sites. If you change the role or the sites here, the same role applies in all of them."
 }

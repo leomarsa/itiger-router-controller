@@ -68,6 +68,7 @@
  "Adding a VLAN interface as a bridge port causes outgoing BPDUs to be tagged, which violates the IEEE 802.1w (RSTP) standard.": "Colocar uma interface VLAN como porta de bridge faz os BPDUs saírem com tag, o que viola o padrão IEEE 802.1w (RSTP).",
  "Address is required": "O endereço é obrigatório",
  "Admin access required": "É preciso ser administrador",
+ "Admins have access to every site. Choose Viewer or Operator to limit the account to particular sites.": "O administrador tem acesso a todos os sites. Escolha Leitura ou Operador para limitar o usuário a alguns sites.",
  "Allow the scheduler: /system/device-mode/update scheduler=yes. {0}": "Libere o agendador: /system/device-mode/update scheduler=yes. {0}",
  "Allow what you need, for example /system/device-mode/update {0}. {1}": "Libere o que precisar, por exemplo /system/device-mode/update {0}. {1}",
  "Already there{0}": "Já existe{0}",

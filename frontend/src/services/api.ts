@@ -2427,7 +2427,7 @@ export const settingsApi = {
   get: () => api.get<Record<string, unknown>>('/settings'),
   update: (data: Record<string, unknown>) => api.put('/settings', data),
   getUsers: () => api.get('/settings/users'),
-  createUser: (data: { username: string; password: string; role?: string }) =>
+  createUser: (data: { username: string; password: string; role?: string; site_roles?: Array<{ site_id: number; role: string }>; group_roles?: Array<{ group_id: number; role: string }> }) =>
     api.post('/settings/users', data),
   /**
    * `site_roles` and `group_roles` (#306): both empty makes the account

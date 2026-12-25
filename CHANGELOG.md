@@ -6,6 +6,19 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.9.0 - 2026-12-25
+
+### Novidades
+- **Sites por usuário**: ao criar ou editar um usuário Leitura ou Operador, em Configurações, Usuários e perfis, marque os sites que ele pode acessar. Ele só vê e só mexe nos equipamentos, clientes, eventos, mapas e acessos desses sites. O Administrador sempre tem acesso a todos.
+- Para um usuário novo, escolha os sites ou marque "Todos os sites": o painel não deixa mais criar um usuário com acesso a tudo sem querer. Os usuários que já existem continuam como estavam.
+
+### Melhorias
+- A lista de usuários mostra o perfil e os sites de cada um. O ícone de globo continua servindo para dar perfis diferentes em sites diferentes.
+- Um usuário limitado a alguns sites não vê mais os botões de criar, renomear e excluir sites, que o servidor já recusava.
+
+### Correções
+- As janelas de manutenção de outros sites podiam ser lidas pela API por um usuário limitado a alguns sites.
+
 ## 2.8.2 - 2026-12-24
 
 ### Correções

@@ -20,9 +20,11 @@ interface Props {
  */
 export default function SiteSelector({ isCollapsed, onNavigate }: Props) {
   // An account limited to particular sites sees only those; "all" means all of its own (P1-7).
-  const allLabel = useIsSiteScoped() ? 'All My Sites' : 'All Sites';
+  const siteScoped = useIsSiteScoped();
+  const allLabel = siteScoped ? 'All My Sites' : 'All Sites';
   const queryClient = useQueryClient();
-  const canWrite = useCanWrite();
+  // Creating and renaming sites is for accounts that reach them all; the server refuses the others.
+  const canWrite = useCanWrite() && !siteScoped;
   const { currentSiteId, setCurrentSite, currentGroupId, setCurrentGroup } = useSiteStore();
   const [filter, setFilter] = useState('');
   const [open, setOpen] = useState(false);

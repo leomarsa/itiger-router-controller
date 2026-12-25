@@ -6,6 +6,19 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.9.0 - 2026-12-25
+
+### What's new
+- **Sites per user**: when you add or edit a Viewer or an Operator, under Settings, Users & Roles, tick the sites it can access. It only sees and changes the devices, clients, events, maps and access of those sites. An Admin always has access to every site.
+- For a new user, choose the sites or tick "All sites": the panel no longer lets you give access to everything by accident. Existing users stay as they were.
+
+### Improvements
+- The user list shows each user's role and sites. The globe icon still lets you give different roles in different sites.
+- A user limited to some sites no longer sees the buttons to create, rename and delete sites, which the server already refused.
+
+### Fixes
+- Maintenance windows of other sites could be read through the API by a user limited to some sites.
+
 ## 2.8.2 - 2026-12-24
 
 ### Fixes

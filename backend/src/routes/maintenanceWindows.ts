@@ -1,7 +1,9 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { query } from '../config/database';
 import { requireAuth, requireWrite, requireAdmin } from '../middleware/auth';
 import { windowCovers } from '../utils/maintenance';
+import { activeSite } from '../middleware/site';
+import { siteScopeDevices } from '../utils/siteScope';
 
 const router = Router();
 router.use(requireAuth);
@@ -32,12 +34,25 @@ export async function isDeviceInMaintenance(deviceId: number): Promise<boolean> 
   return windows.some((w) => windowCovers(w, deviceId, now, timeZone));
 }
 
+/**
+ * For an account limited to sites: the windows that cover one of its devices,
+ * naming no others. A window with no devices listed covers them all.
+ */
+async function inOwnSites(req: Request, rows: MaintenanceWindow[]): Promise<MaintenanceWindow[]> {
+  if (!req.user?.siteRoles) return rows;
+  const own = new Set((await query<{ id: number }>(`SELECT id FROM devices WHERE ${siteScopeDevices(activeSite(req)) ?? 'FALSE'}`)).map((d) => d.id));
+  return rows
+    .map((w) => ({ ...w, device_ids: w.device_ids.filter((id) => own.has(id)), everyone: w.device_ids.length === 0 }))
+    .filter((w) => w.everyone || w.device_ids.length > 0)
+    .map(({ everyone: _everyone, ...w }) => w);
+}
+
 // GET /api/maintenance-windows
-router.get('/', async (_req, res) => {
+router.get('/', async (req, res) => {
   const rows = await query<MaintenanceWindow>(
     `SELECT * FROM maintenance_windows ORDER BY start_at DESC`
   );
-  res.json(rows);
+  res.json(await inOwnSites(req, rows));
 });
 
 function validateWindow(startAt: string, endAt: string, cron?: string | null): string | null {
@@ -95,11 +110,11 @@ router.delete('/:id', requireAdmin, async (req, res) => {
 });
 
 // GET /api/maintenance-windows/active — currently active windows (used by AlertService)
-router.get('/active', requireWrite, async (_req, res) => {
+router.get('/active', requireWrite, async (req, res) => {
   const rows = await query<MaintenanceWindow>(
     `SELECT * FROM maintenance_windows WHERE active = true AND NOW() BETWEEN start_at AND end_at`
   );
-  res.json(rows);
+  res.json(await inOwnSites(req, rows));
 });
 
 export default router;

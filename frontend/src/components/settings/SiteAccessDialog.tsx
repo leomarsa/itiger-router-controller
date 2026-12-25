@@ -3,10 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Globe, RefreshCw, X } from 'lucide-react';
 import { settingsApi, sitesApi, siteGroupsApi } from '../../services/api';
 import clsx from 'clsx';
-
-export interface UserSiteRole { site_id: number; site_name: string; role: string }
-/** Access to every site in a group (#306). */
-export interface UserGroupRole { group_id: number; group_name: string; role: string }
+import type { UserGroupRole, UserSiteRole } from './siteAccess';
 
 type Choice = '' | 'viewer' | 'operator' | 'admin';
 
@@ -59,7 +56,8 @@ export default function SiteAccessDialog({
       <option value="">No access</option>
       <option value="viewer">Viewer</option>
       <option value="operator">Operator</option>
-      <option value="admin">Admin</option>
+      {/* Admins reach every site, so it's only here for an account that already has it. */}
+      {value === 'admin' && <option value="admin">Admin</option>}
     </select>
   );
 

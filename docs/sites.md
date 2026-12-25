@@ -98,11 +98,14 @@ uses it.
 
 ## Per-site access
 
-An account can be limited to particular sites, with its own role in each: **admin**,
-**operator** or **viewer**. Everyone else keeps fleet-wide access under their normal role,
+A viewer or an operator can be limited to particular sites. An admin always reaches every site. Everyone else keeps fleet-wide access under their normal role,
 which is every account until you change it, so upgrading changes nothing.
 
-Set it under **Settings → Users & Roles**: click the globe icon on a user, choose
+Set it under **Settings → Users & Roles**, when adding or editing a user: tick the sites and
+groups it can access, or choose all sites. A new user needs one or the other. Making an account
+an admin removes its limits.
+
+To give an account a different role in each site, click the globe icon on it, choose
 **Specific sites** (**Specific groups and sites** once there are groups), and pick a role for
 each. A role in a group reaches every site in it, including sites added to the group later; a
 site reached both ways gets the higher of the two roles. **Whole fleet** undoes it. It applies on

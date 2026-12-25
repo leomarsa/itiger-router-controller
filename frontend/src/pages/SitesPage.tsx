@@ -8,7 +8,7 @@ import PinPicker from '../components/common/PinPicker';
 import { Building2, MapPin, Plus, Pencil, Trash2, Check, X, AlertCircle, RefreshCw } from 'lucide-react';
 import { sitesApi, settingsApi, siteGroupsApi, jumpHostsApi } from '../services/api';
 import { useSiteStore, type Site } from '../store/siteStore';
-import { useCanWrite, useIsSiteScoped } from '../hooks/useCanWrite';
+import { useAdminIn, useCanWrite, useIsSiteScoped } from '../hooks/useCanWrite';
 import GroupsCard from '../components/sites/GroupsCard';
 import RomonCard from '../components/sites/RomonCard';
 import { geocodeAddress, NOT_ON_MAP, parseCoords, formatCoords } from '../utils/geocode';
@@ -94,6 +94,9 @@ export default function SitesPage() {
   const { setCurrentSite, setCurrentGroup } = useSiteStore();
   // Groups are managed by fleet-wide accounts (#306).
   const isScoped = useIsSiteScoped();
+  // As the server has it: an account limited to sites changes only the ones it administers, and creates or deletes none.
+  const adminIn = useAdminIn();
+  const canEdit = (siteId: number) => canWrite && (!isScoped || adminIn(siteId));
   const [groupId, setGroupId] = useState<number | null>(null);
   const [filter, setFilter] = useState('');
   const { data: groups = [] } = useQuery({
@@ -241,7 +244,7 @@ export default function SitesPage() {
             {totalDevices === 1 ? '' : 's'} · {totalOnline} online
           </p>
         </div>
-        {canWrite && !adding && !editing && (
+        {canWrite && !isScoped && !adding && !editing && (
           <button
             onClick={() => { setAdding(true); setName(''); setAddress(''); setError(''); }}
             className="flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-500"
@@ -438,7 +441,8 @@ export default function SitesPage() {
                     {s.online_count}
                   </span>
                 </td>
-                {canWrite && (
+                {canWrite && !canEdit(s.id) && <td />}
+                {canEdit(s.id) && (
                   <td className="px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center justify-end gap-1">
                       <button
@@ -448,13 +452,13 @@ export default function SitesPage() {
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
-                      <button
+                      {!isScoped && <button
                         onClick={() => removeMutation.mutate(s.id)}
                         className="p-1.5 rounded hover:bg-red-50 dark:hover:bg-red-950/40 text-gray-400 hover:text-red-500"
                         title="Delete"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      </button>}
                     </div>
                   </td>
                 )}
