@@ -6,6 +6,11 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.14.1 - 2026-12-26
+
+### Improvements
+- **User's first and last name**: two new fields when you add or edit a user, under Settings, Users & Roles. Both are optional, and the name appears in the list, below the username. Signing in still uses the username.
+
 ## 2.14.0 - 2026-12-25
 
 ### What's new

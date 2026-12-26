@@ -2435,13 +2435,13 @@ export const settingsApi = {
   get: () => api.get<Record<string, unknown>>('/settings'),
   update: (data: Record<string, unknown>) => api.put('/settings', data),
   getUsers: () => api.get('/settings/users'),
-  createUser: (data: { username: string; password: string; role?: string; whatsapp?: string; email?: string; site_roles?: Array<{ site_id: number; role: string }>; group_roles?: Array<{ group_id: number; role: string }> }) =>
+  createUser: (data: { username: string; password: string; role?: string; first_name?: string; last_name?: string; whatsapp?: string; email?: string; site_roles?: Array<{ site_id: number; role: string }>; group_roles?: Array<{ group_id: number; role: string }> }) =>
     api.post('/settings/users', data),
   /**
    * `site_roles` and `group_roles` (#306): both empty makes the account
    * fleet-wide; any entry limits it to those sites and groups' sites (P1-7).
    */
-  updateUser: (id: number, data: { role?: string; password?: string; whatsapp?: string; email?: string; site_roles?: Array<{ site_id: number; role: string }>; group_roles?: Array<{ group_id: number; role: string }> }) =>
+  updateUser: (id: number, data: { role?: string; password?: string; first_name?: string; last_name?: string; whatsapp?: string; email?: string; site_roles?: Array<{ site_id: number; role: string }>; group_roles?: Array<{ group_id: number; role: string }> }) =>
     api.put(`/settings/users/${id}`, data),
   deleteUser: (id: number) => api.delete(`/settings/users/${id}`),
 };

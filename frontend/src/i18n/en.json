@@ -426,5 +426,7 @@
   "Distância": "Distance",
   "O normal deste lado aparece depois de algumas horas de leitura.": "What is usual for this end shows after a few hours of readings.",
   "Normal: {0}": "Usual: {0}",
-  "igual": "same"
+  "igual": "same",
+  "Nome (opcional)": "First name (optional)",
+  "Sobrenome (opcional)": "Last name (optional)"
 }

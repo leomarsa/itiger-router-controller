@@ -6,6 +6,11 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.14.1 - 2026-12-26
+
+### Melhorias
+- **Nome e sobrenome do usuário**: dois campos novos ao criar e ao editar um usuário, em Configurações, Usuários e perfis. Os dois são opcionais, e o nome aparece na lista, abaixo do usuário. Para entrar no painel, continua valendo o usuário.
+
 ## 2.14.0 - 2026-12-25
 
 ### Novidades

@@ -174,6 +174,16 @@ suite('accounts limited to sites', () => {
     expect((await edit(u.id, { email: 'x@example.com' })).status).toBe(400);
   });
 
+  it('keeps a first and a last name, both optional', async () => {
+    const { body: u } = await create({ username: 'ana', first_name: ' Ana  Maria ', last_name: 'Prado' });
+    expect([u.first_name, u.last_name]).toEqual(['Ana Maria', 'Prado']);
+    // Left out stays, blank clears.
+    expect((await edit(u.id, { last_name: '' })).body).toMatchObject({ first_name: 'Ana Maria', last_name: null });
+    expect((await edit(u.id, { first_name: 'x'.repeat(61) })).status).toBe(400);
+    expect((await edit(u.id, { first_name: 5 })).status).toBe(400);
+    expect((await create({ username: 'unnamed' })).body).toMatchObject({ first_name: null, last_name: null });
+  });
+
   it('maintenance windows: only those that cover a device of the account', async () => {
     currentUser = { userId: 9, username: 'v', role: 'viewer', siteRoles: { [id.A]: 'viewer' } };
     const { body } = await request(app).get('/api/maintenance-windows');

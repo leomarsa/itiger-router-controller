@@ -204,7 +204,16 @@ const emailTaken = async (email: string | null | undefined, exceptId: number): P
   !!email && !!(await queryOne(`SELECT 1 FROM users WHERE lower(email) = lower($1) AND id <> $2`, [email, exceptId]));
 const EMAIL_TAKEN = 'Este e-mail já está em outro usuário.';
 
-const USER_COLUMNS = `u.id, u.username, u.email, u.whatsapp, u.role, u.auth_provider, u.created_at,
+/** First and last name, both optional: undefined leaves one as it is, blank clears it. */
+function parseName(raw: unknown, label: string): { ok: true; value: string | null | undefined } | { ok: false; error: string } {
+  if (raw === undefined) return { ok: true, value: undefined };
+  if (raw !== null && typeof raw !== 'string') return { ok: false, error: `${label}: valor inválido.` };
+  const name = (raw ?? '').replace(/\s+/g, ' ').trim();
+  if (name.length > 60) return { ok: false, error: `${label}: no máximo 60 caracteres.` };
+  return { ok: true, value: name || null };
+}
+
+const USER_COLUMNS = `u.id, u.username, u.first_name, u.last_name, u.email, u.whatsapp, u.role, u.auth_provider, u.created_at,
   COALESCE(
     (SELECT json_agg(json_build_object('site_id', usr.site_id, 'site_name', s.name, 'role', usr.role) ORDER BY s.name)
        FROM user_site_roles usr JOIN sites s ON s.id = usr.site_id WHERE usr.user_id = u.id),
@@ -245,6 +254,10 @@ router.post('/users', requireAdmin, async (req, res) => {
 
   const contact = parseContact(req.body);
   if (!contact.ok) return res.status(400).json({ error: contact.error });
+  const firstName = parseName(req.body.first_name, 'Nome');
+  if (!firstName.ok) return res.status(400).json({ error: firstName.error });
+  const lastName = parseName(req.body.last_name, 'Sobrenome');
+  if (!lastName.ok) return res.status(400).json({ error: lastName.error });
 
   const existing = await queryOne(`SELECT id FROM users WHERE username = $1`, [username]);
   if (existing) return res.status(409).json({ error: 'Username already exists' });
@@ -253,8 +266,8 @@ router.post('/users', requireAdmin, async (req, res) => {
   const hash = await bcrypt.hash(password, 12);
   const userId = await transaction(async (client) => {
     const { rows } = await client.query<{ id: number }>(
-      `INSERT INTO users (username, password_hash, role, whatsapp, email) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-      [username, hash, role, contact.whatsapp ?? null, contact.email ?? null]
+      `INSERT INTO users (username, password_hash, role, whatsapp, email, first_name, last_name) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+      [username, hash, role, contact.whatsapp ?? null, contact.email ?? null, firstName.value ?? null, lastName.value ?? null]
     );
     await writeAccess(client, rows[0].id, siteRoles.value, groupRoles.value);
     return rows[0].id;
@@ -296,6 +309,10 @@ router.put('/users/:id', requireAdmin, async (req, res) => {
   }
   const contact = parseContact(req.body);
   if (!contact.ok) return res.status(400).json({ error: contact.error });
+  const firstName = parseName(req.body.first_name, 'Nome');
+  if (!firstName.ok) return res.status(400).json({ error: firstName.error });
+  const lastName = parseName(req.body.last_name, 'Sobrenome');
+  if (!lastName.ok) return res.status(400).json({ error: lastName.error });
   if (contact.email !== undefined && existing.auth_provider === 'oidc') {
     return res.status(400).json({ error: 'O e-mail deste usuário vem do SSO e não pode ser mudado aqui.' });
   }
@@ -314,6 +331,8 @@ router.put('/users/:id', requireAdmin, async (req, res) => {
   await transaction(async (client) => {
     if (role) await client.query(`UPDATE users SET role = $1 WHERE id = $2`, [role, userId]);
     if (pwHash) await client.query(`UPDATE users SET password_hash = $1 WHERE id = $2`, [pwHash, userId]);
+    if (firstName.value !== undefined) await client.query(`UPDATE users SET first_name = $1 WHERE id = $2`, [firstName.value, userId]);
+    if (lastName.value !== undefined) await client.query(`UPDATE users SET last_name = $1 WHERE id = $2`, [lastName.value, userId]);
     if (contact.whatsapp !== undefined) await client.query(`UPDATE users SET whatsapp = $1 WHERE id = $2`, [contact.whatsapp, userId]);
     if (contact.email !== undefined) await client.query(`UPDATE users SET email = $1 WHERE id = $2`, [contact.email, userId]);
     await writeAccess(client, userId, promoted ? [] : siteRoles.value, promoted ? [] : groupRoles.value);

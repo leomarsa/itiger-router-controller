@@ -42,6 +42,7 @@ import AcmeCaBundleCard from '../components/settings/AcmeCaBundleCard';
 import AcmeAttemptStatus from '../components/settings/AcmeAttemptStatus';
 import { useIsSiteScoped } from '../hooks/useCanWrite';
 import SiteAccessDialog from '../components/settings/SiteAccessDialog';
+import UserNameFields from '../components/settings/UserNameFields';
 import UserContactFields from '../components/settings/UserContactFields';
 import { contactErrors, formatPhone } from '../utils/siteDetails';
 import SiteAccessPicker from '../components/settings/SiteAccessPicker';
@@ -69,10 +70,13 @@ interface EditUserState {
   role: UserRole;
   password: string;
   confirmPassword: string;
+  firstName: string;
+  lastName: string;
   whatsapp: string;
   email: string;
   /** Its email comes from SSO, which sets it again at each sign-in. */
   sso: boolean;
+  /** The name, WhatsApp or email was changed here. */
   contactChanged: boolean;
   sites: SiteChoice;
   /** Its role differs between sites today (set in the Site access dialog). */
@@ -161,7 +165,7 @@ export default function SettingsPage() {
     enabled: settingsReader,
   });
 
-  const [newUser, setNewUser] = useState({ username: '', password: '', role: 'viewer' as UserRole, sites: NO_SITES, whatsapp: '', email: '' });
+  const [newUser, setNewUser] = useState({ username: '', password: '', role: 'viewer' as UserRole, sites: NO_SITES, whatsapp: '', email: '', firstName: '', lastName: '' });
   const [userError, setUserError] = useState('');
   const [userSuccess, setUserSuccess] = useState('');
   const [editUser, setEditUser] = useState<EditUserState | null>(null);
@@ -172,11 +176,11 @@ export default function SettingsPage() {
   const createUserMutation = useMutation({
     mutationFn: () => settingsApi.createUser({
       username: newUser.username, password: newUser.password, role: newUser.role,
-      whatsapp: newUser.whatsapp, email: newUser.email, ...accessPayload(newUser.role, newUser.sites),
+      first_name: newUser.firstName, last_name: newUser.lastName, whatsapp: newUser.whatsapp, email: newUser.email, ...accessPayload(newUser.role, newUser.sites),
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['settings-users'] });
-      setNewUser({ username: '', password: '', role: 'viewer', sites: NO_SITES, whatsapp: '', email: '' });
+      setNewUser({ username: '', password: '', role: 'viewer', sites: NO_SITES, whatsapp: '', email: '', firstName: '', lastName: '' });
       setUserSuccess('User created successfully');
       setUserError('');
       setTimeout(() => setUserSuccess(''), 3000);
@@ -219,6 +223,8 @@ export default function SettingsPage() {
     }
     if (editUser.password) data.password = editUser.password;
     if (editUser.contactChanged) {
+      data.first_name = editUser.firstName;
+      data.last_name = editUser.lastName;
       data.whatsapp = editUser.whatsapp;
       if (!editUser.sso) data.email = editUser.email;
     }
@@ -1289,6 +1295,9 @@ export default function SettingsPage() {
                           <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">SSO</span>
                         )}
                       </div>
+                      {(u.first_name || u.last_name) && (
+                        <div className="text-xs font-normal text-gray-500 dark:text-slate-400 break-words">{[u.first_name, u.last_name].filter(Boolean).join(' ')}</div>
+                      )}
                     </td>
                     <td className="px-4 py-2.5 text-xs text-gray-600 dark:text-slate-300">
                       {u.whatsapp && (
@@ -1323,6 +1332,8 @@ export default function SettingsPage() {
                                 role: singleRole(u) ?? u.role,
                                 password: '',
                                 confirmPassword: '',
+                                firstName: u.first_name ?? '',
+                                lastName: u.last_name ?? '',
                                 whatsapp: formatPhone(u.whatsapp),
                                 email: u.email ?? '',
                                 sso: u.auth_provider === 'oidc',
@@ -1371,6 +1382,7 @@ export default function SettingsPage() {
           {isAdmin && <div className="card p-5 max-w-lg">
             <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Add User</h3>
             <div className="space-y-3">
+              <UserNameFields value={newUser} onChange={(c) => setNewUser((f) => ({ ...f, ...c }))} />
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="label">Username</label>
@@ -1937,6 +1949,7 @@ export default function SettingsPage() {
             </div>
 
             <div className="space-y-3">
+              <UserNameFields value={editUser} onChange={(c) => setEditUser((s) => s && ({ ...s, ...c, contactChanged: true }))} />
               <div>
                 <label className="label">Role</label>
                 <select

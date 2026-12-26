@@ -65,6 +65,8 @@ const MESSAGES: ReadonlyArray<readonly [string, string]> = [
   ['Informe o nome e o WhatsApp do coordenador do sistema.', "Enter the system coordinator's name and WhatsApp."],
   ['{0} inválido. Use DDD e número, como 65 99999-1234.', '{0}: invalid number. Use the area code and number, such as 65 99999-1234.'],
   ['{0} inválido. Comece com + e o código do país, como +351 912 345 678.', '{0}: invalid number. Start with + and the country code, such as +351 912 345 678.'],
+  ['Nome', 'First name'],
+  ['Sobrenome', 'Last name'],
   ['{0}: valor inválido.', '{0}: invalid value.'],
   ['{0}: no máximo {1} caracteres.', '{0}: {1} characters at most.'],
   ['Coordenadas inválidas. Use latitude e longitude, como -15.6010, -56.0974.', 'Invalid coordinates. Use latitude and longitude, such as -15.6010, -56.0974.'],

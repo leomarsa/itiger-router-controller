@@ -467,6 +467,9 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN NOT NULL DEFAULT
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(255);
 -- The person's own number, digits with the country code. Optional.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(20);
+-- The person's name, beside the username they sign in with. Optional.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name VARCHAR(60);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name VARCHAR(60);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS oidc_subject VARCHAR(255);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS oidc_issuer VARCHAR(255);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(20) NOT NULL DEFAULT 'local';

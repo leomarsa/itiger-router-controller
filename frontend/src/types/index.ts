@@ -3,6 +3,8 @@ export type UserRole = 'admin' | 'operator' | 'viewer';
 export interface User {
   id: number;
   username: string;
+  first_name?: string | null;
+  last_name?: string | null;
   email?: string | null;
   /** Digits with the country code. */
   whatsapp?: string | null;
