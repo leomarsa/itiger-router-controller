@@ -428,5 +428,9 @@
   "Normal: {0}": "Usual: {0}",
   "igual": "same",
   "Nome (opcional)": "First name (optional)",
-  "Sobrenome (opcional)": "Last name (optional)"
+  "Sobrenome (opcional)": "Last name (optional)",
+  "Média": "Average",
+  "Pico": "Peak",
+  "Uso de CPU": "CPU load",
+  "Não foi possível ler o histórico de CPU, memória e temperatura.": "Could not read the CPU, memory and temperature history."
 }

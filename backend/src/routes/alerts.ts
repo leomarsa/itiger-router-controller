@@ -19,8 +19,10 @@ const DEFAULT_RULES = [
   { event_type: 'device_online',     enabled: true,  threshold: null, cooldown_min: 5  },
   { event_type: 'log_error',         enabled: false, threshold: null, cooldown_min: 15 },
   { event_type: 'log_warning',       enabled: false, threshold: null, cooldown_min: 30 },
-  { event_type: 'high_cpu',          enabled: false, threshold: 90,   cooldown_min: 30 },
+  { event_type: 'high_cpu',          enabled: true,  threshold: 70,   cooldown_min: 30 },
   { event_type: 'high_memory',       enabled: false, threshold: 90,   cooldown_min: 30 },
+  // In °C: the processor's, or the hottest sensor of a device without one.
+  { event_type: 'high_temperature',  enabled: true,  threshold: 50,   cooldown_min: 60 },
   { event_type: 'cert_expiry',       enabled: false, threshold: 14,   cooldown_min: 1440 },
   { event_type: 'device_discovered',        enabled: false, threshold: null, cooldown_min: 60   },
   { event_type: 'firmware_update_available', enabled: true,  threshold: null, cooldown_min: 1440 },
@@ -85,6 +87,12 @@ const DEFAULT_RULES = [
  * did not exist, and so never fired, until someone opened the Alerting page.
  */
 export async function ensureDefaultRules(): Promise<void> {
+  // 2.15.0 turned the CPU alert on at 70%. An install coming from before has no
+  // temperature rule yet: there, once, a CPU rule nobody has touched follows.
+  await query(
+    `UPDATE alert_rules SET enabled = TRUE, threshold = 70
+      WHERE event_type = 'high_cpu' AND NOT enabled AND threshold = 90 AND cooldown_min = 30
+        AND NOT EXISTS (SELECT 1 FROM alert_rules WHERE event_type = 'high_temperature')`);
   for (const rule of DEFAULT_RULES) {
     await query(
       `INSERT INTO alert_rules (event_type, enabled, threshold, cooldown_min)

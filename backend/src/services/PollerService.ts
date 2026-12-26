@@ -24,7 +24,7 @@ import type { GuardDevice } from './changeGuard/ChangeGuard';
 import { cronMatches } from '../utils/cron';
 import { reconcileProxyUsage } from './ProxyUsageService';
 import { checkInterfaceErrors, purgeInterfaceErrorEvents } from './interfaceErrors';
-import { checkResources } from './resourceAlerts';
+import { checkResources, checkTemperatures } from './resourceAlerts';
 import { checkOptics, purgeOpticReadings } from './opticLevels';
 import { checkWireGuardStale } from './wireguardStale';
 import { checkRoutingPeers } from './routingPeerAlerts';
@@ -687,6 +687,7 @@ export class PollerService {
       if (now - (await this.getTimestamp(resourceKey)) > 60_000) {
         await this.setTimestamp(resourceKey, now, 60_000);
         checkResources().catch((e) => console.error('[Poller] CPU and memory check failed:', e));
+        checkTemperatures().catch((e) => console.error('[Poller] Temperature check failed:', e));
       }
       const ifErrPurgeKey = 'task:interface_errors_purge';
       const lastIfErrPurge = await this.getTimestamp(ifErrPurgeKey);

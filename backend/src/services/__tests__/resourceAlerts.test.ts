@@ -1,10 +1,10 @@
 jest.mock('../../config/database', () => ({ query: jest.fn() }));
 jest.mock('../AlertService', () => ({ alertService: { getRule: jest.fn(), dispatch: jest.fn() } }));
-jest.mock('../latestMetrics', () => ({ latestResources: jest.fn() }));
-import { checkResources } from '../resourceAlerts';
+jest.mock('../latestMetrics', () => ({ latestResources: jest.fn(), latestTemperatures: jest.fn() }));
+import { checkResources, checkTemperatures } from '../resourceAlerts';
 import { query } from '../../config/database';
 import { alertService } from '../AlertService';
-import { latestResources } from '../latestMetrics';
+import { latestResources, latestTemperatures } from '../latestMetrics';
 
 const dispatch = jest.mocked(alertService.dispatch);
 const MIN = 60_000;
@@ -48,5 +48,16 @@ it('ignores an old reading, and does nothing while both rules are off', async ()
   jest.mocked(latestResources).mockClear();
   await checkResources(start + 7 * MIN);
   expect(latestResources).not.toHaveBeenCalled();
+  expect(dispatch).not.toHaveBeenCalled();
+});
+it('alerts on a temperature at the limit, and says nothing without a sensor or with the rule off', async () => {
+  jest.mocked(query).mockResolvedValue([{ id: 1, name: 'RB' }, { id: 2, name: 'Frio' }, { id: 3, name: 'Sem sensor' }]);
+  jest.mocked(latestTemperatures).mockResolvedValue(new Map([['1', { sensor: 'cpu_temperature', value: 52.4 }], ['2', { sensor: 'temperature', value: 49.9 }]]));
+  jest.mocked(alertService.getRule).mockResolvedValue({ event_type: 'high_temperature', enabled: true, threshold: 50, cooldown_min: 60 });
+  await checkTemperatures();
+  expect(dispatch.mock.calls).toEqual([['high_temperature', 'RB temperature is 52 °C (alert at 50 °C).', { deviceId: 1, deviceName: 'RB' }]]);
+  dispatch.mockClear();
+  jest.mocked(alertService.getRule).mockResolvedValue({ event_type: 'high_temperature', enabled: false, threshold: 50, cooldown_min: 60 });
+  await checkTemperatures();
   expect(dispatch).not.toHaveBeenCalled();
 });

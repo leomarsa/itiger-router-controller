@@ -6,6 +6,15 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.15.0 - 2026-12-26
+
+### What's new
+- **CPU, memory and temperature charts**: the device's health over time, from 1 hour to 30 days, on the PPPoE concentrator page and on each device's Overview. The CPU chart shows the average and the peak. Readings the panel had already stored appear right away.
+- **High temperature alert**: tells you when a device reaches 50 °C, on every device with a sensor. Change the threshold under Settings, Alerting.
+
+### Improvements
+- The high CPU alert now comes turned on, at 70% for 5 minutes in a row. If you had already turned it on or changed its threshold, your choice stays.
+
 ## 2.14.1 - 2026-12-26
 
 ### Improvements

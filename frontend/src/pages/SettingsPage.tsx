@@ -497,8 +497,9 @@ export default function SettingsPage() {
     device_online: 'Device comes back online',
     log_error: 'Log error detected',
     log_warning: 'Log warning detected',
-    high_cpu: 'High CPU usage',
-    high_memory: 'High memory usage',
+    high_cpu: 'High CPU usage for 5 minutes in a row (threshold, %)',
+    high_memory: 'High memory usage for 5 minutes in a row (threshold, %)',
+    high_temperature: 'High temperature: the processor, or the hottest sensor of a device without that one (threshold, °C)',
     cert_expiry: 'Certificate expiring soon',
     device_discovered: 'New device discovered',
     device_degraded: 'Device degraded (power supply, fan or temperature)',
@@ -2095,7 +2096,7 @@ export default function SettingsPage() {
                         </button>
                       </td>
                       <td className="py-2.5 pr-4 text-center">
-                        {['high_cpu', 'high_memory', 'cert_expiry', 'wireguard_stale', 'interface_errors', 'interface_flapping', 'optic_degraded', 'routing_peer_down', 'tunnel_down', 'ppp_mass_drop', 'ppp_user_down', 'ptp_link_down', 'ptp_signal_low', 'ptp_rate_low'].includes(rule.event_type) ? (
+                        {['high_cpu', 'high_memory', 'high_temperature', 'cert_expiry', 'wireguard_stale', 'interface_errors', 'interface_flapping', 'optic_degraded', 'routing_peer_down', 'tunnel_down', 'ppp_mass_drop', 'ppp_user_down', 'ptp_link_down', 'ptp_signal_low', 'ptp_rate_low'].includes(rule.event_type) ? (
                           <NumberSetting
                             className="input w-20 text-center py-1 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                             value={rule.threshold ?? ''}

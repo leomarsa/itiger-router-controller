@@ -1,6 +1,6 @@
 import { query } from '../config/database';
 import { alertService } from './AlertService';
-import { latestResources, type LatestResources } from './latestMetrics';
+import { latestResources, latestTemperatures, type LatestResources } from './latestMetrics';
 
 /**
  * The high_cpu and high_memory rules. They could be turned on but nothing
@@ -55,4 +55,27 @@ export async function checkResources(now = Date.now()): Promise<void> {
     }
   }
   for (const key of over.keys()) if (!seen.has(key)) over.delete(key);
+}
+
+export const DEFAULT_TEMPERATURE_C = 50;
+
+/**
+ * The high_temperature rule. A temperature moves slowly and is read every few
+ * minutes, so one reading at the limit is enough; the cooldown spaces the rest.
+ */
+export async function checkTemperatures(): Promise<void> {
+  const rule = await alertService.getRule('high_temperature');
+  if (!rule?.enabled) return;
+  const limit = rule.threshold && rule.threshold > 0 ? rule.threshold : DEFAULT_TEMPERATURE_C;
+  const [latest, devices] = await Promise.all([
+    latestTemperatures(),
+    query<{ id: number; name: string }>(`SELECT id, name FROM devices WHERE status = 'online'`),
+  ]);
+  for (const d of devices) {
+    const t = latest.get(String(d.id));
+    if (!t || t.value < limit) continue;
+    const name = d.name.trim();
+    await alertService.dispatch('high_temperature', `${name} temperature is ${Math.floor(t.value)} °C (alert at ${limit} °C).`,
+      { deviceId: d.id, deviceName: name });
+  }
 }

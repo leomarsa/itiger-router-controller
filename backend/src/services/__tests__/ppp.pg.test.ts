@@ -17,7 +17,9 @@ jest.mock('../../middleware/auth', () => ({
 }));
 
 const vitals = jest.fn();
-jest.mock('../latestMetrics', () => ({ ...jest.requireActual('../latestMetrics'), deviceVitals: (id: number) => vitals(id) }));
+const vitalsHistory = jest.fn();
+jest.mock('../latestMetrics', () => ({ ...jest.requireActual('../latestMetrics'), deviceVitals: (id: number) => vitals(id),
+  deviceVitalsHistory: (...a: unknown[]) => vitalsHistory(...a) }));
 
 const PG = process.env.PG_E2E_URL;
 const suite = PG ? describe : describe.skip;
@@ -66,6 +68,7 @@ suite('PPP concentrators', () => {
     await require('../../routes/alerts').ensureDefaultRules();
     const app = express();
     app.use(express.json());
+    app.use('/ppp/metrics', require('../../routes/metrics').default);
     app.use('/ppp', require('../../routes/ppp').default);
     await new Promise<void>((resolve) => {
       const s = app.listen(0, () => { base = `http://127.0.0.1:${(s.address() as AddressInfo).port}/ppp`; close = () => s.close(); resolve(); });
@@ -113,6 +116,15 @@ suite('PPP concentrators', () => {
     expect(await get(`/${device}/health`)).toEqual(expect.objectContaining({ has_sensor: false }));
     vitals.mockResolvedValue({ ...read, temperatures: [{ sensor: 'cpu_temperature', value: 51 }] });
     expect(await get(`/${device}/health`)).toEqual(expect.objectContaining({ has_sensor: true }));
+    const past = { resources: [{ time: at(60).toISOString(), cpu: 12, cpu_peak: 40, memory_used: 1, memory_total: 4 }], temperatures: [] };
+    vitalsHistory.mockResolvedValue(past);
+    const vitalsUrl = `${base}/metrics/device/${device}/vitals`;
+    const over = async (range: string) => (await fetch(`${vitalsUrl}?range=${range}`)).json();
+    expect(await over('7d')).toEqual({ ...past, has_sensor: false });
+    expect(vitalsHistory).toHaveBeenLastCalledWith(device, 168, 3600);
+    expect((await fetch(`${vitalsUrl}?range=2y`)).status).toBe(400);
+    vitalsHistory.mockRejectedValue(new Error('down'));
+    expect((await fetch(vitalsUrl)).status).toBe(503);
     vitals.mockRejectedValue(new Error('down'));
     expect((await fetch(`${base}/${device}/health`)).status).toBe(503);
   });

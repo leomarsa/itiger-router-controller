@@ -1,4 +1,4 @@
-import type { PppClient, PppConcentrator, PppHealth } from '../services/api';
+import type { PppClient, PppConcentrator, PppHealth, VitalsHistory } from '../services/api';
 import { EN, LOCALE } from '../i18n/language';
 
 /** What the Concentrador PPPoE page shows. Its texts are ours, so they are written in Portuguese. */
@@ -71,6 +71,16 @@ export function mainTemperature(h: PppHealth): { value: number; sensors: string 
   const sensors = sorted.length === 1 ? sensorName(main.sensor)
     : sorted.slice(0, 3).map((t) => `${sensorName(t.sensor)} ${Math.round(t.value)} °C`).join(', ');
   return { value: main.value, sensors };
+}
+
+/** The sensor the temperature card shows, over time: the processor's, else the hottest at the last reading. */
+export function temperatureSeries(points: VitalsHistory['temperatures']): { sensor: string; points: { time: string; value: number }[] } | null {
+  const last = points[points.length - 1];
+  if (!last) return null;
+  const seen = points.some((p) => p.sensors.cpu_temperature !== undefined);
+  const key = seen ? 'cpu_temperature' : Object.entries(last.sensors).sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (!key) return null;
+  return { sensor: sensorName(key), points: points.flatMap((p) => (p.sensors[key] === undefined ? [] : [{ time: p.time, value: p.sensors[key]! }])) };
 }
 
 export type SortKey = 'client' | 'service' | 'address' | 'time' | 'download' | 'upload' | 'used';

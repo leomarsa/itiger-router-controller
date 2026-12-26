@@ -21,7 +21,8 @@ cooldown that prevents a flapping device from flooding your channels.
 | Event | Notes |
 |---|---|
 | `device_offline` / `device_online` | Raised by the poller; recovery closes the outage record |
-| `high_cpu` / `high_memory` | CPU or memory at the threshold or more (percent, default 90; off by default) for 5 minutes in a row. Checked every minute from the polled readings |
+| `high_cpu` / `high_memory` | CPU or memory at the threshold or more (percent) for 5 minutes in a row. CPU is on by default at 70; memory is off, at 90. Checked every minute from the polled readings |
+| `high_temperature` | The device's temperature is at the threshold or more, in °C (default 50; on by default, with a 60-minute cooldown). It's the processor's temperature, or the hottest sensor's on a device that doesn't report one; models without a sensor never alert. Read with the slow poll. Apart from the hardware health limit (85 °C), which marks the device degraded |
 | `cert_expiry` | Certificate approaching expiry |
 | `firmware_update_available` | A newer RouterOS release exists for the device |
 | `cve_active` | A RouterOS version the fleet runs is affected by a CVE that's known to be exploited, or rated critical or high (from the [vulnerability list](security.md)). Off by default. Checked after the daily list refresh and as soon as the rule is turned on; each CVE and version is announced once. Uncertain matches don't alert |

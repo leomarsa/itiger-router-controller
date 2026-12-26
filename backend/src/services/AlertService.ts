@@ -18,6 +18,7 @@ export type AlertEventType =
   | 'log_warning'
   | 'high_cpu'
   | 'high_memory'
+  | 'high_temperature'
   | 'cert_expiry'
   | 'device_discovered'
   | 'firmware_update_available'
@@ -82,6 +83,7 @@ const EVENT_LABELS: Record<string, string> = {
   log_warning:              'Log Warning Detected',
   high_cpu:                 'High CPU Usage',
   high_memory:              'High Memory Usage',
+  high_temperature:         'High Temperature',
   cert_expiry:              'Certificate Expiring Soon',
   device_discovered:        'New Device Discovered',
   firmware_update_available: 'Firmware Update Available',
@@ -115,6 +117,7 @@ const EVENT_EMOJI: Record<string, string> = {
   log_warning:              '⚠️',
   high_cpu:                 '🔥',
   high_memory:              '🔥',
+  high_temperature:         '🌡️',
   cert_expiry:              '🔐',
   device_discovered:        '🔍',
   firmware_update_available: '🔄',
@@ -503,7 +506,7 @@ export class AlertService {
    * channel stays worth being woken by.
    */
   private ntfyPriority(eventType: string): number {
-    if (['device_offline', 'device_degraded', 'device_identity_changed', 'log_error', 'high_cpu', 'high_memory'].includes(eventType)) return 4;
+    if (['device_offline', 'device_degraded', 'device_identity_changed', 'log_error', 'high_cpu', 'high_memory', 'high_temperature'].includes(eventType)) return 4;
     if (['device_online', 'device_health_restored', 'device_discovered'].includes(eventType)) return 2;
     return 3;
   }
@@ -556,7 +559,7 @@ export class AlertService {
 
   private slackColor(eventType: string): string {
     if (eventType === 'device_online') return 'good';
-    if (['device_offline', 'log_error', 'high_cpu', 'high_memory'].includes(eventType)) return 'danger';
+    if (['device_offline', 'log_error', 'high_cpu', 'high_memory', 'high_temperature'].includes(eventType)) return 'danger';
     return 'warning';
   }
 

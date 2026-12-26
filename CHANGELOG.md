@@ -6,6 +6,15 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.15.0 - 2026-12-26
+
+### Novidades
+- **Gráficos de CPU, memória e temperatura**: a saúde do equipamento ao longo do tempo, de 1 hora a 30 dias, no Concentrador PPPoE e na Visão geral de cada equipamento. O gráfico de CPU mostra a média e o pico. As leituras que o painel já tinha guardado aparecem na hora.
+- **Alerta de temperatura alta**: avisa quando um equipamento chega a 50 °C, em todos os que têm sensor. O limite muda em Configurações, Alertas.
+
+### Melhorias
+- O alerta de CPU alta passa a vir ligado, em 70% por 5 minutos seguidos. Quem já tinha ligado o alerta ou mudado o limite continua com a sua escolha.
+
 ## 2.14.1 - 2026-12-26
 
 ### Melhorias

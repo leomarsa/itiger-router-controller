@@ -124,6 +124,82 @@ export async function deviceVitals(deviceId: number): Promise<DeviceVitals> {
 }
 
 /**
+ * Each device's temperature now, by device id: the processor's when it has
+ * one, else its hottest sensor, as the panel shows it. The health is read with
+ * the slow poll, so it looks back further than the rest. Throws if Influx
+ * cannot be read.
+ */
+export async function latestTemperatures(): Promise<Map<string, { sensor: string; value: number }>> {
+  const out = new Map<string, { sensor: string; value: number }>();
+  await run(`
+    from(bucket: ${fluxString(bucket)})
+      |> range(start: -20m)
+      |> filter(fn: (r) => r["_measurement"] == "health_temps")
+      |> group(columns: ["device_id", "_field"])
+      |> last()`, (o) => {
+    const id = String(o['device_id'] || '');
+    const sensor = String(o['_field'] || '');
+    const value = Number(o['_value']);
+    if (!id || !Number.isFinite(value)) return;
+    const was = out.get(id);
+    if (!was || sensor === 'cpu_temperature' || (was.sensor !== 'cpu_temperature' && value > was.value)) out.set(id, { sensor, value });
+  });
+  return out;
+}
+
+export interface VitalsHistory {
+  /** Averages of each step, with the CPU's highest reading in it: a short burst to 100% hides in an average. */
+  resources: { time: string; cpu: number | null; cpu_peak: number | null; memory_used: number | null; memory_total: number | null }[];
+  /** In °C, by sensor. Apart, because they are read less often. */
+  temperatures: { time: string; sensors: Record<string, number> }[];
+}
+
+/** One device's CPU, memory and temperatures over the last `hours`, a point every `stepSeconds`. Throws if Influx cannot be read. */
+export async function deviceVitalsHistory(deviceId: number, hours: number, stepSeconds: number): Promise<VitalsHistory> {
+  const resources = new Map<string, VitalsHistory['resources'][number]>();
+  const temperatures = new Map<string, VitalsHistory['temperatures'][number]>();
+  // From the edge of a step, so every query cuts the same windows and their points line up.
+  const stepMs = stepSeconds * 1000;
+  const start = new Date(Math.floor((Date.now() - hours * 3_600_000) / stepMs) * stepMs).toISOString();
+  const base = (measurement: string) => `
+    from(bucket: ${fluxString(bucket)})
+      |> range(start: time(v: ${fluxString(start)}))
+      |> filter(fn: (r) => r["_measurement"] == ${fluxString(measurement)} and r["device_id"] == ${fluxString(String(deviceId))})`;
+  // By field only, so a device renamed meanwhile stays one line.
+  const windowed = (fn: 'mean' | 'max') => `
+      |> group(columns: ["_field"])
+      |> aggregateWindow(every: ${Math.floor(stepSeconds)}s, fn: ${fn}, createEmpty: false, timeSrc: "_start")`;
+  const resource = (o: Record<string, unknown>, set: (p: VitalsHistory['resources'][number], v: number) => void) => {
+    const time = timeOf(o);
+    const v = Number(o['_value']);
+    if (!time || !Number.isFinite(v)) return;
+    const p = resources.get(time) ?? { time, cpu: null, cpu_peak: null, memory_used: null, memory_total: null };
+    set(p, v);
+    resources.set(time, p);
+  };
+  await Promise.all([
+    run(`${base('device_resources')}
+      |> filter(fn: (r) => r["_field"] == "cpu_load" or r["_field"] == "memory_total" or r["_field"] == "memory_used")${windowed('mean')}`, (o) => resource(o, (p, v) => {
+      if (o['_field'] === 'cpu_load') p.cpu = v;
+      else if (o['_field'] === 'memory_total') p.memory_total = v;
+      else if (o['_field'] === 'memory_used') p.memory_used = v;
+    })),
+    run(`${base('device_resources')}
+      |> filter(fn: (r) => r["_field"] == "cpu_load")${windowed('max')}`, (o) => resource(o, (p, v) => { p.cpu_peak = v; })),
+    run(`${base('health_temps')}${windowed('mean')}`, (o) => {
+      const time = timeOf(o);
+      const v = Number(o['_value']);
+      if (!time || !Number.isFinite(v)) return;
+      const p = temperatures.get(time) ?? { time, sensors: {} };
+      p.sensors[String(o['_field'] ?? '')] = v;
+      temperatures.set(time, p);
+    }),
+  ]);
+  const inOrder = <T extends { time: string }>(m: Map<string, T>) => [...m.values()].sort((a, b) => a.time.localeCompare(b.time));
+  return { resources: inOrder(resources), temperatures: inOrder(temperatures) };
+}
+
+/**
  * Latest cumulative rx/tx byte counters per device and interface, one query for
  * the whole fleet. Throws if Influx cannot be read (callers decide how to report it).
  */

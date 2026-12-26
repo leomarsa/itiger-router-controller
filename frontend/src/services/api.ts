@@ -2067,6 +2067,7 @@ export const metricsApi = {
       `/metrics/interface/${deviceId}/${encodeURIComponent(iface)}/drops`, { params: { range } }),
   deviceResources: (deviceId: number, range = '24h') =>
     api.get<ResourcePoint[]>(`/metrics/device/${deviceId}/resources`, { params: { range } }),
+  deviceVitals: (deviceId: number, range: PppRange) => api.get<VitalsHistory>(`/metrics/device/${deviceId}/vitals`, { params: { range } }),
   deviceAvailability: (deviceId: number, range = '30d') =>
     api.get<DeviceAvailability>(`/metrics/device/${deviceId}/availability`, { params: { range } }),
   devicePoe: (deviceId: number) =>
@@ -3629,6 +3630,13 @@ export interface PppHealth {
   status: string; ros_version: string | null; firmware_version: string | null; boot_at: string | null; read_at: string | null;
   cpu: number | null; memory_used: number | null; memory_total: number | null;
   temperatures: { sensor: string; value: number }[]; temperature_limit: number; has_sensor: boolean | null; voltage: number | null;
+}
+/** A device's health over time; temperatures are read less often, so they come apart. */
+export interface VitalsHistory {
+  resources: { time: string; cpu: number | null; cpu_peak: number | null; memory_used: number | null; memory_total: number | null }[];
+  temperatures: { time: string; sensors: Record<string, number> }[];
+  /** False when the model reports no temperature; null when that isn't known. */
+  has_sensor: boolean | null;
 }
 /** A user of a concentrator, with its session when it has one (a row per session). */
 export interface PppClient {

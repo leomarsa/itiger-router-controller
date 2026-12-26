@@ -8,6 +8,8 @@ import { useCanWrite } from '../hooks/useCanWrite';
 import { useDateTimeFormat } from '../hooks/useDateTimeFormat';
 import { apiErrorMessage } from '../utils/apiError';
 import SortableHeader from '../components/common/SortableHeader';
+import HealthCharts from '../components/common/HealthCharts';
+import RangePicker from '../components/common/RangePicker';
 import RouterHealth from '../components/ppp/RouterHealth';
 import ClientPanel from '../components/ppp/ClientPanel';
 import StateBadge from '../components/ppp/StateBadge';
@@ -25,10 +27,6 @@ function savedPageSize(): number {
   const n = Number(localStorage.getItem(PAGE_SIZE_KEY));
   return PAGE_SIZES.includes(n) ? n : PAGE_SIZES[0]!;
 }
-
-const RANGES: { id: PppRange; name: string }[] = [
-  { id: '1h', name: '1 h' }, { id: '6h', name: '6 h' }, { id: '24h', name: '24 h' }, { id: '7d', name: '7 dias' }, { id: '30d', name: '30 dias' },
-];
 
 function Tile({ name, value, note, color }: { name: string; value: string; note?: string; color?: string }) {
   return (
@@ -278,12 +276,8 @@ function Concentrator({ c }: { c: PppConcentrator }) {
         </div>
       </div>
 
-      <div className="flex justify-end gap-1" role="group" aria-label="Período dos gráficos">
-        {RANGES.map((r) => (
-          <button key={r.id} onClick={() => setRange(r.id)} aria-pressed={range === r.id}
-            className={clsx('px-2.5 py-1 rounded-lg text-xs font-medium', range === r.id ? 'bg-surface-3 text-ink' : 'text-ink-3 hover:text-ink')}>{r.name}</button>
-        ))}
-      </div>
+      <RangePicker range={range} onChange={setRange} />
+      <HealthCharts deviceId={c.device_id} range={range} />
       {history.isError ? <p className="card p-4 text-sm text-ink-3">Não foi possível ler o histórico.</p> : (
         <div className="grid lg:grid-cols-2 gap-4">
           <section className="card p-4">

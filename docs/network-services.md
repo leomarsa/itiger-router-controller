@@ -187,6 +187,7 @@ has PPP users and a PPP server turned on, or someone connected, and stays for as
 
 - **The router's health** is at the top: CPU, memory, uptime, temperature and version. CPU and memory
   come with the fast poll and temperature with the slow one. Models without a sensor say so.
+  Charts below show CPU (average and peak), memory and temperature over the chosen period.
 - **Who is connected** comes with the fast poll (30 seconds): address, caller, time connected,
   current speed and traffic of the session. Speeds are as the client sees them, so download is
   what the router sends.

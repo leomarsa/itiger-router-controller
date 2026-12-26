@@ -5731,5 +5731,9 @@
  "PtP link: an end transmits at this percentage below its usual rate for 15 minutes; it can also fall with little traffic (threshold, %)": "Enlace PtP: um lado transmite esta porcentagem abaixo da taxa normal dele por 15 minutos; ela também pode cair com pouco tráfego (limite, %)",
  "PtP link history retention": "Retenção do histórico dos enlaces PtP",
  "Auto-delete the signal and rate history of PtP links older than this many days": "Apaga o histórico de sinal e taxa dos enlaces PtP com mais dias que isto",
- "Access point this radio is connected to": "AP ao qual este rádio está conectado"
+ "Access point this radio is connected to": "AP ao qual este rádio está conectado",
+ "High CPU usage for 5 minutes in a row (threshold, %)": "Uso alto de CPU por 5 minutos seguidos (limite, %)",
+ "High memory usage for 5 minutes in a row (threshold, %)": "Uso alto de memória por 5 minutos seguidos (limite, %)",
+ "High temperature: the processor, or the hottest sensor of a device without that one (threshold, °C)": "Temperatura alta: a do processador ou, se o equipamento não a informar, a do sensor mais quente (limite, °C)",
+ "High temperature": "Temperatura alta"
 }

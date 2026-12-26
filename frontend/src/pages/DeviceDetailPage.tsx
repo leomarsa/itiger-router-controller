@@ -6,7 +6,7 @@ import {
   ArrowLeft, RefreshCw, ExternalLink, TerminalSquare, ShieldCheck, Copy, Check, GitBranch,
 } from 'lucide-react';
 import { hostPort, winboxAddress } from '../utils/deviceAddress';
-import { devicesApi, metricsApi } from '../services/api';
+import { devicesApi, metricsApi, type PppRange } from '../services/api';
 import { useCanWrite, useIsAdminIn } from '../hooks/useCanWrite';
 import { invalidateDevice } from '../utils/invalidateDevice';
 import { useSiteStore, scopeSwitch, SCOPE_SWITCH_WINDOW_MS } from '../store/siteStore';
@@ -41,6 +41,8 @@ import { DeviceIdentityBanner } from '../components/security/IdentityChange';
 import { isWirelessDevice } from '../utils/wireless';
 import { rosDurationSeconds } from '../utils/rosDuration';
 import ResourceCards from '../components/common/ResourceCards';
+import HealthCharts from '../components/common/HealthCharts';
+import RangePicker from '../components/common/RangePicker';
 import SshOnlyBanner from '../components/device-detail/SshOnlyBanner';
 
 type TabKey = 'overview' | 'ports' | 'bridges' | 'dot1x' | 'vlans' | 'routing' | 'firewall' | 'security' | 'queues' | 'connections' | 'config' | 'firmware' | 'config-history' | 'hardware' | 'graphs' | 'tools' | 'radios' | 'alignment' | 'lte';
@@ -53,6 +55,7 @@ export default function DeviceDetailPage() {
   const canWrite = useCanWrite();
   const [searchParams, setSearchParams] = useSearchParams();
   const VALID_TABS: TabKey[] = ['overview', 'ports', 'bridges', 'dot1x', 'vlans', 'routing', 'firewall', 'security', 'queues', 'connections', 'config', 'firmware', 'config-history', 'hardware', 'graphs', 'tools', 'radios', 'alignment', 'lte'];
+  const [chartRange, setChartRange] = useState<PppRange>('24h');
   const requestedTab = searchParams.get('tab') as TabKey | null;
   const [activeTab, setActiveTab] = useState<TabKey>(requestedTab && VALID_TABS.includes(requestedTab) ? requestedTab : 'overview');
   const [autoOpenBridge, setAutoOpenBridge] = useState<string | null>(null);
@@ -349,6 +352,7 @@ export default function DeviceDetailPage() {
         <div className="space-y-4">
           {/* Resource stats (read over the API; none for an SSH-only device, #174) */}
           {!device.ssh_only && (
+          <>
           <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <ResourceCards
               cpu={resources ? parseInt(resources['cpu-load'] || '0', 10) : null}
@@ -357,6 +361,9 @@ export default function DeviceDetailPage() {
               version={device.ros_version} firmware={device.firmware_version}
             />
           </div>
+          <RangePicker range={chartRange} onChange={setChartRange} />
+          <HealthCharts deviceId={deviceId} range={chartRange} />
+          </>
           )}
 
           {/* Availability card */}

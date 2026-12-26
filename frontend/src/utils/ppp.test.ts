@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PppClient, PppHealth } from '../services/api';
-import { bitRate, filterClients, heatLevel, isStale, lasted, mainTemperature, pageOf, routerTime, sortClients, stateOf, volume } from './ppp';
+import { bitRate, filterClients, heatLevel, isStale, lasted, mainTemperature, pageOf, routerTime, sortClients, stateOf, temperatureSeries, volume } from './ppp';
 
 const client = (over: Partial<PppClient>): PppClient => ({
   name: 'joao', user_service: 'l2tp', profile: null, remote_address: null, comment: null, disabled: false, registered: true, watched: false,
@@ -30,6 +30,14 @@ describe("the router's health", () => {
     expect(mainTemperature(health(['switch_temperature', 60], ['cpu_temperature', 51]))).toEqual({ value: 51, sensors: 'CPU 51 °C, Switch 60 °C' });
     expect(mainTemperature(health(['temperature', 38]))).toEqual({ value: 38, sensors: 'Placa' });
     expect(mainTemperature(health())).toBeNull();
+  });
+  it('follows that same sensor over time', () => {
+    const at = (time: string, sensors: Record<string, number>) => ({ time, sensors });
+    expect(temperatureSeries([at('a', { switch_temperature: 60, cpu_temperature: 50 }), at('b', { switch_temperature: 61 })]))
+      .toEqual({ sensor: 'CPU', points: [{ time: 'a', value: 50 }] });
+    expect(temperatureSeries([at('a', { temperature: 38 }), at('b', { temperature: 40 })]))
+      .toEqual({ sensor: 'Placa', points: [{ time: 'a', value: 38 }, { time: 'b', value: 40 }] });
+    expect(temperatureSeries([])).toBeNull();
   });
 });
 

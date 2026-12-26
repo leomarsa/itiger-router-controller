@@ -3,6 +3,7 @@ import { query, queryOne } from '../config/database';
 import { requireAuth, requireWrite } from '../middleware/auth';
 import { activeSite } from '../middleware/site';
 import { deviceHealthNow } from '../services/deviceHealthNow';
+import { CHART_RANGES } from '../utils/chartRanges';
 import { siteScopeByDevice } from '../utils/siteScope';
 import { deviceIdParam, deviceSiteAccess, guardIdParams } from '../utils/siteAccess';
 
@@ -15,12 +16,6 @@ const router = Router();
 router.use(requireAuth);
 router.use(deviceSiteAccess(deviceIdParam));
 guardIdParams(router, ['id'], 'Device not found');
-
-/** A window for the charts, and how wide each point is. */
-const RANGES = new Map([
-  ['1h', { hours: 1, step: 60 }], ['6h', { hours: 6, step: 120 }], ['24h', { hours: 24, step: 600 }],
-  ['7d', { hours: 168, step: 3600 }], ['30d', { hours: 720, step: 14_400 }],
-]);
 
 const SUMMARY = `
   SELECT c.device_id, d.name AS device_name, d.ip_address, d.status AS device_status, c.servers, c.sessions_read_at, c.users_read_at,
@@ -72,8 +67,8 @@ router.get('/:id/users', async (req, res) => {
 // GET /api/ppp/:id/history?range= — clients online and traffic over time. A
 // point's clients are the most there were in it; its traffic is the average.
 router.get('/:id/history', async (req, res) => {
-  const range = RANGES.get(String(req.query.range ?? '24h'));
-  if (!range) return res.status(400).json({ error: `range must be one of ${[...RANGES.keys()].join(', ')}` });
+  const range = CHART_RANGES.get(String(req.query.range ?? '24h'));
+  if (!range) return res.status(400).json({ error: `range must be one of ${[...CHART_RANGES.keys()].join(', ')}` });
   return res.json(await query(
     `SELECT to_timestamp(FLOOR(EXTRACT(EPOCH FROM at) / $3) * $3) AS time, MAX(online)::int AS online, MIN(online)::int AS lowest,
             AVG(upload_bps)::float8 AS upload_bps, AVG(download_bps)::float8 AS download_bps

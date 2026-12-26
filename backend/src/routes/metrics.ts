@@ -9,8 +9,9 @@ import { requireAuth } from '../middleware/auth';
 import { siteScopeDevices, siteScopeByDevice, siteScopeByNullableDevice, clientSeriesTag, siteList } from '../utils/siteScope';
 import { activeSite } from '../middleware/site';
 import { fluxString } from '@influxdata/influxdb-client';
-import { latestResources, latestInterfaceCounters } from '../services/latestMetrics';
+import { deviceVitalsHistory, latestResources, latestInterfaceCounters } from '../services/latestMetrics';
 import { linkSpeedBps, pickBusiest, ifaceSpeed, ifaceOrder, busiestFilter, type GraphIface } from '../utils/deviceGraphs';
+import { CHART_RANGES } from '../utils/chartRanges';
 import { queryLimit } from '../utils/queryLimit';
 
 const router = Router();
@@ -482,6 +483,23 @@ router.get('/device/:deviceId/resources', async (req, res) => {
   }
 
   res.json(Object.values(pivoted).sort((a, b) => String(a['time']).localeCompare(String(b['time']))));
+});
+
+// GET /api/metrics/device/:deviceId/vitals?range= — CPU, memory and temperatures over
+// time, with points as wide as the range asks for. `has_sensor` as in deviceHealthNow.
+router.get('/device/:deviceId/vitals', async (req, res) => {
+  const range = CHART_RANGES.get(String(req.query.range ?? '24h'));
+  if (!range) return res.status(400).json({ error: `range must be one of ${[...CHART_RANGES.keys()].join(', ')}` });
+  const id = Number(req.params.deviceId);
+  const [device] = await query<{ checked_recently: boolean }>(
+    `SELECT COALESCE(health_checked_at > NOW() - INTERVAL '1 hour', FALSE) AS checked_recently FROM devices WHERE id = $1`, [id]);
+  if (!device) return res.status(404).json({ error: 'Device not found' });
+  try {
+    const history = await deviceVitalsHistory(id, range.hours, range.step);
+    return res.json({ ...history, has_sensor: history.temperatures.length > 0 ? true : device.checked_recently ? false : null });
+  } catch {
+    return res.status(503).json({ error: 'The metrics database could not be read, so this data is unavailable right now.' });
+  }
 });
 
 // GET /api/metrics/device/:deviceId/poe - current PoE power per port + 1h time series
