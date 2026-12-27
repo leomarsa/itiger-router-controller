@@ -86,7 +86,7 @@ and report what they found.
 MikroTik Manager is designed to be run on your local network. A few things to keep in mind:
 
 - **Do not expose this application directly to the public internet.** It is intended for LAN or VPN-only access.
-- The `.env` file holds the internal database passwords, and the JWT secret and encryption key if you set them yourself. Left unset, those two are generated on first start and kept in the `app_data` volume, which then needs the same protection. Never commit `.env` to version control.
+- The `.env` file holds the internal database passwords (`install.sh` keeps them [encrypted](docs/secrets.md) instead), and the JWT secret and encryption key if you set them yourself. Left unset, those two are generated on first start and kept in the `app_data` volume, which then needs the same protection. Never commit `.env` to version control.
 - The internal database passwords default to publicly known values. Set your own; see [Internal service passwords](docs/configuration.md#internal-service-passwords).
 - Device passwords are encrypted at rest with AES-256-GCM, and so are backups that contain secrets. Anyone holding both the database and the encryption key can decrypt them, so back up and protect them separately.
 - The included nginx configuration redirects HTTP to HTTPS. Its certificate is self-signed until you upload your own.
@@ -99,7 +99,7 @@ The security measures in this project were designed and implemented with the ass
 
 - **ESLint security rules** — static analysis configured with `eslint-plugin-security` to catch common vulnerabilities (injection risks, unsafe regex, insecure randomness, etc.)
 - **Unit tests** — test coverage for security-critical code paths including AES-256-GCM encryption/decryption, JWT signing and verification, and role-based access control middleware
-- **CI pipeline** — automated linting, type-checking, dependency auditing (`npm audit`), and CodeQL analysis on every push and pull request
+- **CI pipeline** — automated linting, type-checking, and dependency auditing (`npm audit`) on every push and pull request
 - **Credential handling** — encryption-at-rest design for stored device credentials, JWT secret management, and `.env`-based secrets isolation
 
 AI-generated security infrastructure is reviewed and validated the same as any other code. If you discover a gap or vulnerability, please report it using the process above.

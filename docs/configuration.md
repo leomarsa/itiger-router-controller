@@ -46,6 +46,10 @@ databases. Their defaults are public, so set your own. Postgres, InfluxDB and Re
 network of their own that only the backend joins, with no route out, so nothing else can reach
 them. The passwords are a second layer.
 
+Installs made with `install.sh` keep these passwords encrypted instead of in `.env`, and change them another
+way: see [Senhas internas criptografadas](secrets.md). Each of them, and `JWT_SECRET` and `ENCRYPTION_KEY`, can also be read
+from a file: set `DB_PASSWORD_FILE` (or the same with another name) to its path inside the container.
+
 **On a new install**, set them in `.env` before the first `docker compose up -d`. Hex values
 are the easiest, since they need no quoting anywhere:
 
@@ -91,6 +95,18 @@ is bcrypt's: it ignores anything longer, so a longer password changed only at th
 still accept the old one. The login page shows the
 default credentials only until then. An existing install still using admin/admin gets
 the same prompt at its next login.
+
+## Sign-in protection
+
+Before the password is checked, the browser solves a short calculation that the server issues. A person
+doesn't notice it; a bot pays for it at every attempt, and it gets up to 32 times heavier while wrong
+passwords keep coming for the same account or address. Nothing is loaded from the internet, so it works on an isolated LAN.
+
+After 5 wrong passwords for a username, the address they came from waits 15 minutes to try that
+username again. Other addresses can still sign in, so nobody can lock the administrator out from
+elsewhere. **Audit Log** shows failed sign-ins with the account's name.
+
+Turn on two-factor authentication for administrators as well: it holds even when a password leaks.
 
 ## Time display
 

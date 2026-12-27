@@ -1,3 +1,4 @@
+import './config/secretFiles';
 import { antennaAlignment } from './services/AntennaAlignmentService';
 import { clientIpBehindProxy } from './utils/clientIp';
 import express from 'express';

@@ -1,0 +1,48 @@
+# Added by install.sh to either compose file when the passwords are kept
+# encrypted (scripts/segredos.sh, docs/secrets.md). They reach the containers as
+# files held in memory, not as settings: Docker writes a container's settings to
+# disk in plain text. Each service gets only its own.
+x-backend: &backend
+  environment:
+    DB_PASSWORD: ""
+    DB_PASSWORD_FILE: /run/segredos/DB_PASSWORD
+    REDIS_PASSWORD: ""
+    REDIS_PASSWORD_FILE: /run/segredos/REDIS_PASSWORD
+    INFLUXDB_TOKEN: ""
+    INFLUXDB_TOKEN_FILE: /run/segredos/INFLUXDB_TOKEN
+    JWT_SECRET: ""
+    JWT_SECRET_FILE: /run/segredos/JWT_SECRET
+    ENCRYPTION_KEY: ""
+    ENCRYPTION_KEY_FILE: /run/segredos/ENCRYPTION_KEY
+    ENCRYPTION_KEY_PREVIOUS: ""
+    ENCRYPTION_KEY_PREVIOUS_FILE: /run/segredos/ENCRYPTION_KEY_PREVIOUS
+  volumes:
+    - &db { type: bind, source: /run/itiger-segredos/DB_PASSWORD, target: /run/segredos/DB_PASSWORD, read_only: true, bind: { create_host_path: false } }
+    - &redis { type: bind, source: /run/itiger-segredos/REDIS_PASSWORD, target: /run/segredos/REDIS_PASSWORD, read_only: true, bind: { create_host_path: false } }
+    - &influx { type: bind, source: /run/itiger-segredos/INFLUXDB_TOKEN, target: /run/segredos/INFLUXDB_TOKEN, read_only: true, bind: { create_host_path: false } }
+    - { type: bind, source: /run/itiger-segredos/JWT_SECRET, target: /run/segredos/JWT_SECRET, read_only: true, bind: { create_host_path: false } }
+    - { type: bind, source: /run/itiger-segredos/ENCRYPTION_KEY, target: /run/segredos/ENCRYPTION_KEY, read_only: true, bind: { create_host_path: false } }
+    - { type: bind, source: /run/itiger-segredos/ENCRYPTION_KEY_PREVIOUS, target: /run/segredos/ENCRYPTION_KEY_PREVIOUS, read_only: true, bind: { create_host_path: false } }
+
+services:
+  backend: *backend
+  poller: *backend
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ""
+      POSTGRES_PASSWORD_FILE: /run/segredos/DB_PASSWORD
+    volumes: [*db]
+  redis:
+    environment:
+      REDIS_PASSWORD: ""
+      REDIS_PASSWORD_FILE: /run/segredos/REDIS_PASSWORD
+    volumes: [*redis]
+  influxdb:
+    environment:
+      DOCKER_INFLUXDB_INIT_PASSWORD: ""
+      DOCKER_INFLUXDB_INIT_PASSWORD_FILE: /run/segredos/INFLUXDB_ADMIN_PASSWORD
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ""
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN_FILE: /run/segredos/INFLUXDB_TOKEN
+    volumes:
+      - *influx
+      - { type: bind, source: /run/itiger-segredos/INFLUXDB_ADMIN_PASSWORD, target: /run/segredos/INFLUXDB_ADMIN_PASSWORD, read_only: true, bind: { create_host_path: false } }
