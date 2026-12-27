@@ -13,7 +13,7 @@ import { EN } from '../../i18n/language';
 const errorText = (e: unknown, fallback: string) =>
   (e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
 
-function Failure({ error, children }: { error?: unknown; children?: ReactNode }) {
+export function Failure({ error, children }: { error?: unknown; children?: ReactNode }) {
   return (
     <p role="alert" className="text-xs text-red-600 dark:text-red-400 flex items-start gap-1.5">
       <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-px" /><span>{children ?? errorText(error, 'Something went wrong. Try again.')}</span>
@@ -21,7 +21,7 @@ function Failure({ error, children }: { error?: unknown; children?: ReactNode })
   );
 }
 
-function Section({ icon: Icon, title, hint, action, children }: {
+export function Section({ icon: Icon, title, hint, action, children }: {
   icon: LucideIcon; title: string; hint: string; action?: ReactNode; children: ReactNode;
 }) {
   return (

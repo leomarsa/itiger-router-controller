@@ -111,6 +111,49 @@ elsewhere. **Audit Log** shows failed sign-ins with the account's name.
 
 Turn on two-factor authentication for administrators as well: it holds even when a password leaks.
 
+## Codes on the phone
+
+Once [SMS](#sms-infobip) or [WhatsApp](alerting.md#whatsapp-evolution-api) is set up, each user can add
+a phone under **Settings → My Password → Phone for codes**. It is saved when a code sent to it comes back,
+and does one job, chosen by the user:
+
+- **Recover the password.** **I forgot my password** on the sign-in page sends a code, which allows a new
+  password to be set. That doesn't sign in: a second factor, when there is one, is still asked for. All open
+  sessions end. The page answers the same whether or not the account exists.
+- **Second factor.** The code is asked for after the password. Someone in this case who forgets the password
+  needs an administrator to set a new one: if the same phone did both, whoever got the SIM card could
+  sign in knowing nothing.
+
+An authenticator app as second factor, with the phone to recover the password, is the safest combination.
+A code has 6 digits, takes 5 tries and lasts 5 minutes (10 when recovering). An account gets 3 recovery codes
+an hour and 6 a day.
+
+The sign-in page shows whether the server is online, meaning that Infobip answers it, or that Evolution API
+does and its phone is connected. While offline no code is sent and **I forgot my password** is hidden; signing in with
+a password, or with an authenticator app, still works. For a second factor by phone there are **8 backup codes**, shown once
+when it is turned on. Each works once in place of the code. **Make new backup codes** replaces them.
+
+Someone who lost the phone and the backup codes: an administrator uses **Turn off the second factor** in **Users & Roles**.
+If it is the only administrator, on the server, in the installation's folder:
+
+```bash
+docker compose exec postgres psql -U mikrotik -d mikrotik_manager \
+  -c "UPDATE users SET totp_enabled = false, code_use = NULL WHERE username = 'admin'"
+```
+
+### SMS (Infobip)
+
+**Settings → SMS** holds your [Infobip](https://www.infobip.com) account. SMS carries only these codes, not alerts.
+
+| Field | Notes |
+|---|---|
+| **API address (Base URL)** | Your account's own, ending in `.api.infobip.com` |
+| **API key** | With the `sms:message:send` scope. Stored encrypted |
+| **Sender** | One your account may use. A trial account uses Infobip's own, and only sends to the number verified there |
+| **SMS limit per day** | Messages in any 24 hours, 100 at first. Infobip charges for each |
+
+The history shows whether each SMS was delivered, never its text or the whole number.
+
 ## Time display
 
 Times show in 24-hour format unless you choose otherwise, in **Settings → General → Time

@@ -1,8 +1,10 @@
 import SourceNotice from '../components/layout/SourceNotice';
 import { useState, FormEvent, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, AlertCircle, ShieldCheck, LogIn } from 'lucide-react';
-import { authApi } from '../services/api';
+import { authApi, type PhoneCodeLogin } from '../services/api';
+import ServerOnline, { useCodeStatus } from '../components/auth/ServerOnline';
+import PhoneCodeStep from '../components/auth/PhoneCodeStep';
 import { answerLoginChallenge } from '../utils/loginChallenge';
 import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
@@ -29,6 +31,9 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [totpToken, setTotpToken] = useState<string | null>(null);
   const [totpCode, setTotpCode] = useState('');
+  const [phoneCode, setPhoneCode] = useState<PhoneCodeLogin | null>(null);
+  // Offered only where a code could be sent.
+  const [recovery, setRecovery] = useState(false);
   const totpInputRef = useRef<HTMLInputElement>(null);
 
   const [sso, setSso] = useState<{ enabled: boolean; button_label: string }>({ enabled: false, button_label: 'Sign in with SSO' });
@@ -46,6 +51,7 @@ export default function LoginPage() {
     authApi.loginHints().then((r) => {
       setShowDefaultHint(r.data.default_credentials);
       setPasswordLogin(r.data.password_login !== false);
+      setRecovery(r.data.recovery === true);
     }).catch(() => {});
     // An SSO failure comes back as a fixed code. Only our own wording is shown:
     // text taken from the URL could be anyone's (outside review U8).
@@ -56,7 +62,8 @@ export default function LoginPage() {
     }
   }, []);
 
-  const human = useHumanCheck(!totpToken && !loading);
+  const codeStatus = useCodeStatus();
+  const human = useHumanCheck(!totpToken && !phoneCode && !loading);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -90,6 +97,8 @@ export default function LoginPage() {
       if (data.requires_totp && data.totp_token) {
         setTotpToken(data.totp_token);
         setTimeout(() => totpInputRef.current?.focus(), 50);
+      } else if (data.requires_code) {
+        setPhoneCode(data as PhoneCodeLogin);
       } else {
         setAuth(data.token!, data.user!);
         if (data.user?.must_change_password) {
@@ -163,6 +172,16 @@ export default function LoginPage() {
               </button>
               {error && <p className="text-sm text-red-500">{error}</p>}
             </div>
+          ) : phoneCode ? (
+            <PhoneCodeStep
+              login={phoneCode}
+              isDark={isDark}
+              onBack={(message) => { setPhoneCode(null); setError(message ?? ''); human.renew(); }}
+              onDone={(token, signedIn) => {
+                setAuth(token, signedIn);
+                navigate(signedIn.must_change_password ? '/change-password' : '/dashboard');
+              }}
+            />
           ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             {totpToken ? (
@@ -290,6 +309,14 @@ export default function LoginPage() {
                 totpToken ? 'Verify Code' : 'Sign in'
               )}
             </button>
+
+            {recovery && !totpToken && codeStatus?.online && (
+              <p className="text-center">
+                <Link to="/recover" className={`text-sm ${isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700'}`}>Esqueci minha senha</Link>
+              </p>
+            )}
+
+            {!totpToken && <ServerOnline status={codeStatus} isDark={isDark} />}
 
             {sso.enabled && !totpToken && (
               <>

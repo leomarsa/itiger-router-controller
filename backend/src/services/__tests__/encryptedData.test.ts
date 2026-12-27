@@ -35,7 +35,12 @@ describe('reencryptAll', () => {
       if (/FROM devices WHERE ssh_password_encrypted/.test(sql)) return [{ id: 1, value: 'garbage' }];
       if (/FROM credential_presets/.test(sql)) return [];
       if (/FROM device_ssh_keys/.test(sql)) return [{ id: 5, value: 'O:private-key' }];
-      if (/FROM app_settings/.test(sql)) return [{ value: { issuer: 'x', client_secret_encrypted: 'O:oidc' } }];
+      if (/FROM app_settings/.test(sql)) {
+        return [
+          { key: 'oidc_config', value: { issuer: 'x', client_secret_encrypted: 'O:oidc' } },
+          { key: 'sms_infobip', value: { sender: 'iTiger', api_key_encrypted: 'O:sms' } },
+        ];
+      }
       if (/FROM backups/.test(sql)) return [{ id: 9, file_path: backupOld }, { id: 10, file_path: backupCurrent }];
       return [];
     }) as never);
@@ -44,13 +49,14 @@ describe('reencryptAll', () => {
 
   it('re-encrypts old values everywhere and leaves unreadable ones alone', async () => {
     const r = await reencryptAll();
-    expect(r).toEqual({ rewritten: 4, unreadable: 1 });
+    expect(r).toEqual({ rewritten: 5, unreadable: 1 });
 
     const updates = mockQuery.mock.calls.filter((c) => /^UPDATE/.test(String(c[0])));
     expect(updates).toEqual(expect.arrayContaining([
       [expect.stringMatching(/UPDATE devices SET api_password_encrypted/), ['C:pw1', 1]],
       [expect.stringMatching(/UPDATE device_ssh_keys SET private_key_encrypted = \$1 WHERE device_id/), ['C:private-key', 5]],
       [expect.stringMatching(/UPDATE app_settings/), [{ issuer: 'x', client_secret_encrypted: 'C:oidc' }, 'oidc_config']],
+      [expect.stringMatching(/UPDATE app_settings/), [{ sender: 'iTiger', api_key_encrypted: 'C:sms' }, 'sms_infobip']],
     ]));
     // The unreadable SSH password was not overwritten.
     expect(updates.some((c) => /ssh_password_encrypted/.test(String(c[0])))).toBe(false);
@@ -66,6 +72,7 @@ describe('reencryptAll', () => {
     expect(byName['Device API passwords']).toMatchObject({ current: 1, old: 1, unreadable: 0 });
     expect(byName['Device SSH passwords']).toMatchObject({ unreadable: 1 });
     expect(byName['SSO client secret']).toMatchObject({ old: 1 });
+    expect(byName['SMS API key']).toMatchObject({ old: 1 });
     expect(byName['Encrypted backups']).toMatchObject({ current: 1, old: 1 });
     expect(byName['Credential preset API passwords']).toBeUndefined(); // nothing stored there
   });

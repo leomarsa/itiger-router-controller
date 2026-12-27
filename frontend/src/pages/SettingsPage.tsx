@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Building2, MessageCircle,
   Settings, Users, Key, Plus, Trash2, CheckCircle, AlertCircle, Pencil, X,
-  ShieldCheck, ShieldAlert, RefreshCw, Upload, Lock, Bell, Send, ClipboardList, Zap, LogIn,
+  ShieldCheck, ShieldAlert, ShieldOff, Smartphone, RefreshCw, Upload, Lock, Bell, Send, ClipboardList, Zap, LogIn,
   Activity, Moon, Globe, HardDrive, Bot, Flame, Waypoints } from 'lucide-react';
 import { settingsApi, authApi, certApi, alertsApi, auditLogApi, tagsApi } from '../services/api';
 import { docsUrl } from '../version';
@@ -33,6 +33,8 @@ import FleetSshKeysCard from '../components/settings/FleetSshKeysCard';
 import AutomationSettings from '../components/settings/AutomationSettings';
 import RuleChannels from '../components/settings/RuleChannels';
 import WhatsAppSettings from '../components/settings/WhatsAppSettings';
+import SmsSettings from '../components/settings/SmsSettings';
+import PhoneCodeCard from '../components/settings/PhoneCodeCard';
 import OrganizationSettings from '../components/settings/OrganizationSettings';
 import EncryptionKeyCard from '../components/settings/EncryptionKeyCard';
 import OidcSettings from '../components/settings/OidcSettings';
@@ -95,7 +97,7 @@ function siteNames(u: ListedUser): string {
 }
 
 const SETTINGS_TABS = ['general', 'users', 'sso', 'ai', 'security', 'certificate', 'alerting', 'audit', 'tags',
-  'maintenance', 'automation', 'poller', 'darksite', 'sshkeys', 'platformbackup', 'firewalllogs', 'dns', 'whatsapp', 'organization'] as const;
+  'maintenance', 'automation', 'poller', 'darksite', 'sshkeys', 'platformbackup', 'firewalllogs', 'dns', 'whatsapp', 'sms', 'organization'] as const;
 type SettingsTab = typeof SETTINGS_TABS[number];
 
 export default function SettingsPage() {
@@ -207,6 +209,11 @@ export default function SettingsPage() {
 
   const deleteUserMutation = useMutation({
     mutationFn: (id: number) => settingsApi.deleteUser(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['settings-users'] }),
+  });
+
+  const clearSecondFactorMutation = useMutation({
+    mutationFn: (id: number) => settingsApi.clearSecondFactor(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['settings-users'] }),
   });
 
@@ -566,6 +573,7 @@ export default function SettingsPage() {
         ...(isAdmin ? [{ key: 'sshkeys' as const, label: 'SSH Keys', icon: Key }] : []),
         { key: 'alerting' as const, label: 'Alerting', icon: Bell },
         { key: 'whatsapp' as const, label: 'WhatsApp', icon: MessageCircle },
+        { key: 'sms' as const, label: 'SMS', icon: Smartphone },
         { key: 'automation' as const, label: 'Automation', icon: Zap },
         { key: 'firewalllogs' as const, label: 'Firewall Logs', icon: Flame },
         // AdGuard Home sources (#366): the manager calls them with a saved login, so only fleet admins change them.
@@ -1357,6 +1365,19 @@ export default function SettingsPage() {
                           >
                             <Globe className="w-3.5 h-3.5" />
                           </button>}
+                          {u.id !== user?.id && u.second_factor && (
+                            <button
+                              onClick={() => {
+                                if (confirm(`Desligar o segundo fator de "${u.username}"? O celular e o aplicativo autenticador cadastrados são apagados, e a conta volta a entrar só com a senha.`)) {
+                                  clearSecondFactorMutation.mutate(u.id);
+                                }
+                              }}
+                              className="p-1 rounded text-gray-400 hover:text-amber-500 transition-colors"
+                              title="Desligar o segundo fator"
+                            >
+                              <ShieldOff className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           {u.id !== user?.id && (
                             <button
                               onClick={() => {
@@ -1633,6 +1654,8 @@ export default function SettingsPage() {
               </div>
             )}
           </div>
+
+          <PhoneCodeCard totpEnabled={totpStatus?.totp_enabled ?? false} />
         </div>
       )}
 
@@ -2519,6 +2542,7 @@ export default function SettingsPage() {
         </div>
       )}
       {activeTab === 'organization' && <OrganizationSettings isAdmin={isAdmin} />}
+      {activeTab === 'sms' && <SmsSettings isAdmin={isAdmin} />}
       {activeTab === 'whatsapp' && <WhatsAppSettings isAdmin={isAdmin} onOpenAlerting={() => setActiveTab('alerting')} />}
       {/* ── Automation (API tokens, webhooks, scheduled reports) ── */}
       {activeTab === 'automation' && (

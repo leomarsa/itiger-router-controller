@@ -10,6 +10,8 @@ export interface User {
   whatsapp?: string | null;
   role: UserRole;
   auth_provider?: 'local' | 'oidc';
+  /** Signs in with a second factor: authenticator app or a code on the phone. */
+  second_factor?: boolean;
   created_at?: string;
   /** Still on the default password: must change it before using the app. */
   must_change_password?: boolean;

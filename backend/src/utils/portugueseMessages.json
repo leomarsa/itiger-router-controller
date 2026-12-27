@@ -843,6 +843,7 @@
  "Too many requests. Please try again later.": "Muitas solicitações. Tente de novo mais tarde.",
  "Too many wrong codes. Wait 15 minutes, then sign in again.": "Muitos códigos errados. Espere 15 minutos e entre de novo.",
  "Username and password are required": "Informe o usuário e a senha.",
+ "SMS API key": "Chave da API de SMS",
  "Two-factor secrets": "Chaves da verificação em duas etapas",
  "Your sign-in expired. Sign in again.": "O seu acesso expirou. Entre de novo.",
  "Invalid TOTP code": "Código incorreto",

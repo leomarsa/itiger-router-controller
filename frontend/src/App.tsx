@@ -49,6 +49,7 @@ import NetworkServicesDiscoveryPage from './pages/NetworkServicesDiscoveryPage';
 import TrafficAnalyticsPage from './pages/TrafficAnalyticsPage';
 import SecurityPage from './pages/SecurityPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
+import RecoverPasswordPage from './pages/RecoverPasswordPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = useAuthStore((s) => s.token);
@@ -75,6 +76,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/recover" element={<RecoverPasswordPage />} />
         <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route path="/auth/callback" element={<OidcCallbackPage />} />
         <Route

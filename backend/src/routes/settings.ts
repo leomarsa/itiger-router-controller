@@ -9,6 +9,7 @@ import { requireAuth, requireAdmin, requireSettingsRead, canReadSettings } from 
 import { netflowCollector } from '../services/netflow/NetflowCollector';
 import { validatePassword } from '../utils/passwordPolicy';
 import { OIDC_SETTINGS_KEY } from '../services/oidc/oidcConfig';
+import { SMS_SETTINGS_KEY } from '../services/sms/config';
 import { AI_SETTINGS_KEY } from '../services/mcp/settings';
 import { ORGANIZATION_KEY } from '../utils/organization';
 import { isTimeFormat } from '../utils/timeFormat';
@@ -25,7 +26,7 @@ router.use(requireAuth);
 // The AI Connections settings hold an encrypted OAuth client secret the same way
 // (GHSA-qm4w-hmcg-7rq9); they have their own admin-only endpoints too.
 // The organization's record is checked field by field in /api/organization.
-const PROTECTED_SETTING_KEYS = new Set<string>([OIDC_SETTINGS_KEY, AI_SETTINGS_KEY, ORGANIZATION_KEY]);
+const PROTECTED_SETTING_KEYS = new Set<string>([OIDC_SETTINGS_KEY, AI_SETTINGS_KEY, ORGANIZATION_KEY, SMS_SETTINGS_KEY]);
 
 // What a viewer or a site-limited account's pages need from the settings,
 // and nothing else: those accounts see only their own account in Settings,
@@ -214,6 +215,7 @@ function parseName(raw: unknown, label: string): { ok: true; value: string | nul
 }
 
 const USER_COLUMNS = `u.id, u.username, u.first_name, u.last_name, u.email, u.whatsapp, u.role, u.auth_provider, u.created_at,
+  (u.totp_enabled OR COALESCE(u.code_use = '2fa', FALSE)) AS second_factor,
   COALESCE(
     (SELECT json_agg(json_build_object('site_id', usr.site_id, 'site_name', s.name, 'role', usr.role) ORDER BY s.name)
        FROM user_site_roles usr JOIN sites s ON s.id = usr.site_id WHERE usr.user_id = u.id),
@@ -349,6 +351,21 @@ router.put('/users/:id', requireAdmin, async (req, res) => {
 
   const updated = await queryOne(`SELECT ${USER_COLUMNS} FROM users u WHERE u.id = $1`, [userId]);
   return res.json(updated);
+});
+
+// POST /api/settings/users/:id/clear-second-factor - for someone who lost the
+// phone or authenticator. Not for yourself: My Password asks for the password.
+router.post('/users/:id/clear-second-factor', requireAdmin, async (req, res) => {
+  const userId = Number(req.params.id);
+  if (!Number.isInteger(userId)) return res.status(404).json({ error: 'User not found' });
+  if (userId === req.user!.userId) return res.status(400).json({ error: 'Desligue o seu próprio segundo fator em Minha senha.' });
+  const cleared = await query(
+    `UPDATE users SET totp_enabled = FALSE, totp_secret = NULL, totp_pending_secret = NULL,
+            code_phone = NULL, code_channel = NULL, code_use = NULL, backup_codes = NULL WHERE id = $1 RETURNING id`, [userId]);
+  if (cleared.length === 0) return res.status(404).json({ error: 'User not found' });
+  await endAllSessions(userId);
+  forgetSessionAccount(userId);
+  return res.json({ ok: true });
 });
 
 // ─── Encryption key (outside review P2-29) ───────────────────────────────────

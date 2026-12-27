@@ -1,6 +1,8 @@
 import { Router, type Request, type Response } from 'express';
 import { query } from '../config/database';
 import { requireAuth, requireAdmin, requireSettingsRead, fleetOnly } from '../middleware/auth';
+import { forgetCodeStatus } from '../services/codeStatus';
+import { stranded } from '../services/phoneCodes';
 import { isSealed } from '../utils/sealed';
 import { queryLimit } from '../utils/queryLimit';
 import { organizationContacts, whatsAppService } from '../services/whatsapp/WhatsAppService';
@@ -79,14 +81,18 @@ router.put('/', requireAdmin, handle(async (req, res) => {
   if (body.recipients !== undefined) next.recipients = parseRecipients(body.recipients);
   if (body.templates !== undefined) next.templates = parseTemplates(body.templates, EVENT_TYPES);
   await whatsAppService.save(next, body.enabled !== undefined ? Boolean(body.enabled) : channel?.enabled ?? true);
+  forgetCodeStatus();
   whatsAppService.kick();
   res.json({ ok: true });
 }));
 
 /** DELETE /api/whatsapp */
 router.delete('/', requireAdmin, handle(async (_req, res) => {
+  const n = await stranded('whatsapp');
+  if (n > 0) return res.status(409).json({ error: `Usuários que recebem o segundo fator no celular: ${n}. Desligue o segundo fator deles antes, ou eles não conseguem entrar.` });
   await whatsAppService.remove();
-  res.status(204).end();
+  forgetCodeStatus();
+  return res.status(204).end();
 }));
 
 /** GET /api/whatsapp/status: whether the phone is connected, asked now */

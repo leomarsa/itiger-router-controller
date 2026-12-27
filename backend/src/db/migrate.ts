@@ -679,6 +679,40 @@ CREATE TABLE IF NOT EXISTS whatsapp_messages (
 );
 CREATE INDEX IF NOT EXISTS idx_whatsapp_messages_queue ON whatsapp_messages(next_attempt_at) WHERE status = 'queued';
 
+-- Codes by SMS or WhatsApp (services/phoneCodes.ts). A person's phone is saved
+-- once a code sent to it came back, and does one job: recover the password or
+-- be the second factor.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS code_phone VARCHAR(20);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS code_channel VARCHAR(10);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS code_use VARCHAR(10);
+-- Hashes of the single-use codes that work while no code can be sent.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS backup_codes TEXT[];
+CREATE TABLE IF NOT EXISTS phone_codes (
+  id          BIGSERIAL PRIMARY KEY,
+  user_id     INTEGER     NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  purpose     VARCHAR(10) NOT NULL CHECK (purpose IN ('verify','recover','login')),
+  channel     VARCHAR(10) NOT NULL,
+  phone       VARCHAR(20) NOT NULL,
+  code_hash   VARCHAR(64) NOT NULL,
+  attempts    INTEGER     NOT NULL DEFAULT 0,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at  TIMESTAMPTZ NOT NULL,
+  used_at     TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_phone_codes_user ON phone_codes(user_id, purpose, created_at);
+
+-- SMS sent through Infobip: never the text, which holds the code, nor the whole number.
+CREATE TABLE IF NOT EXISTS sms_messages (
+  id           BIGSERIAL PRIMARY KEY,
+  kind         VARCHAR(10)  NOT NULL,
+  phone        VARCHAR(20)  NOT NULL,
+  status       VARCHAR(10)  NOT NULL CHECK (status IN ('sent','delivered','failed')),
+  provider_id  VARCHAR(100),
+  last_error   TEXT,
+  created_at   TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_sms_messages_created ON sms_messages(created_at);
+
 -- Change Guard ledger: committed_at used to be stamped for every terminal status,
 -- so an abandoned or failed guard read as though the change had been kept. It now
 -- means what it says, and resolved_at records when the guard finished either way.

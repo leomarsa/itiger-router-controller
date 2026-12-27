@@ -47,6 +47,10 @@ It works once, for that username, for 2 minutes. It needs `question` too: `GET /
 `{a, b, question, signature}`; send `{question, signature, answer}` with the sum of `a` and `b` as text. Scripts should use an API token instead, which
 needs none of this.
 
+When the second factor is a code on the phone, `/login` answers `requires_code` and a `code_token` for
+`/api/auth/code/verify` (`{code_token, code}`); `/api/auth/code/send` asks for another code. A backup
+code is accepted as `code` too. `GET /api/auth/code-status` says whether the server can send codes now.
+
 Setting up two-factor again (`/api/auth/totp/setup`) doesn't touch the authenticator in use:
 the new secret replaces it only when `/api/auth/totp/confirm` accepts a code from it. Before
 0.24.50 starting setup and abandoning it locked the user out.

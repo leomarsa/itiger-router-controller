@@ -176,6 +176,49 @@ export interface LanguagePreference { language: Language | null; company_languag
 
 export interface LoginQuestion { a: number; b: number; question: string; signature: string }
 
+export type CodeChannel = 'sms' | 'whatsapp';
+export type CodeUse = 'recovery' | '2fa';
+/** A right password on an account whose second factor is a code on the phone. */
+export interface PhoneCodeLogin {
+  requires_code: true; code_token: string; code_channel: CodeChannel; code_channels: Record<CodeChannel, boolean>;
+  /** The phone's last four digits. */
+  code_phone: string;
+  /** Why the code wasn't sent, if it wasn't. */
+  code_error: string | null;
+}
+type RobotCheck = {
+  challenge: { challenge: string; signature: string; solution: string };
+  question: { question: string; signature: string; answer: string };
+};
+
+/** Codes by SMS or WhatsApp: the second factor, password recovery and the person's own phone. */
+export const phoneCodeApi = {
+  status: () => api.get<{ configured: boolean; online: boolean }>('/auth/code-status', { timeout: 15_000 }),
+  send: (code_token: string, channel: CodeChannel) => api.post('/auth/code/send', { code_token, channel }, { timeout: 60_000 }),
+  verify: (code_token: string, code: string) =>
+    api.post<{ token: string; user: import('../types').User }>('/auth/code/verify', { code_token, code }),
+  recover: (username: string, check: RobotCheck) => api.post('/auth/recover/start', { username, ...check }),
+  newPassword: (username: string, code: string, password: string) => api.post('/auth/recover/finish', { username, code, password }),
+  mine: () => api.get<{ phone: string | null; channel: CodeChannel | null; use: CodeUse | null; channels: Record<CodeChannel, boolean> }>('/auth/phone'),
+  start: (data: { phone: string; channel: CodeChannel; password: string }) => api.post('/auth/phone/start', data, { timeout: 60_000 }),
+  confirm: (code: string, use: CodeUse) => api.post<{ backup_codes: string[] | null }>('/auth/phone/confirm', { code, use }),
+  setUse: (use: CodeUse, password: string) => api.post<{ backup_codes: string[] | null }>('/auth/phone/use', { use, password }),
+  remove: (password: string) => api.post('/auth/phone/remove', { password }),
+};
+
+export interface SmsSettingsData { configured: boolean; base_url: string; api_key: string; sender: string; daily_limit: number }
+export interface SmsRecord {
+  id: string; kind: 'test' | 'verify' | 'recover' | 'login'; phone: string; status: 'sent' | 'delivered' | 'failed'; last_error: string | null; created_at: string;
+}
+/** Settings → SMS: the Infobip account that sends the codes. */
+export const infobipApi = {
+  get: () => api.get<SmsSettingsData>('/sms'),
+  save: (data: Omit<SmsSettingsData, 'configured'>) => api.put('/sms', data),
+  remove: () => api.delete('/sms'),
+  test: (phone: string) => api.post('/sms/test', { phone }, { timeout: 30_000 }),
+  messages: () => api.get<SmsRecord[]>('/sms/messages', { timeout: 30_000 }),
+};
+
 export const authApi = {
   /** What the browser must solve before a password try; see utils/loginChallenge.ts. */
   loginChallenge: (username: string) =>
@@ -187,7 +230,7 @@ export const authApi = {
     challenge: { challenge: string; signature: string; solution: string },
     question: { question: string; signature: string; answer: string },
   ) =>
-    api.post<{ token?: string; user?: import('../types').User; requires_totp?: boolean; totp_token?: string }>(
+    api.post<{ token?: string; user?: import('../types').User; requires_totp?: boolean; totp_token?: string } & Partial<PhoneCodeLogin>>(
       '/auth/login',
       { username, password, challenge, question }
     ),
@@ -210,7 +253,7 @@ export const authApi = {
   changePassword: (currentPassword: string, newPassword: string) =>
     api.put<{ message: string; token?: string; user?: import('../types').User }>('/auth/password', { currentPassword, newPassword }),
   /** Public: whether the login page should still show the default credentials. */
-  loginHints: () => api.get<{ default_credentials: boolean; password_login?: boolean; language?: Language }>('/auth/login-hints'),
+  loginHints: () => api.get<{ default_credentials: boolean; password_login?: boolean; recovery?: boolean; language?: Language }>('/auth/login-hints'),
   securityStatus: () =>
     api.get<{ warnings: string[] }>('/auth/security-status'),
   oidcStatus: () =>
@@ -2463,6 +2506,7 @@ export const settingsApi = {
   updateUser: (id: number, data: { role?: string; password?: string; first_name?: string; last_name?: string; whatsapp?: string; email?: string; site_roles?: Array<{ site_id: number; role: string }>; group_roles?: Array<{ group_id: number; role: string }> }) =>
     api.put(`/settings/users/${id}`, data),
   deleteUser: (id: number) => api.delete(`/settings/users/${id}`),
+  clearSecondFactor: (id: number) => api.post(`/settings/users/${id}/clear-second-factor`),
 };
 
 export interface CertInfo {

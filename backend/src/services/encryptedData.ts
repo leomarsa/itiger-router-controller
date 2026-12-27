@@ -46,7 +46,11 @@ const COLUMNS: Array<{ table: string; id: string; column: string; label: string 
   { table: 'firmware_mirrors', id: 'id', column: 'password_encrypted', label: 'Package mirror logins' },
 ];
 
-const OIDC_KEY = 'oidc_config';
+/** Settings rows that hold one encrypted value: the row's key, the field, and a name for the UI. */
+const SETTINGS = [
+  { key: 'oidc_config', field: 'client_secret_encrypted', label: 'SSO client secret' },
+  { key: 'sms_infobip', field: 'api_key_encrypted', label: 'SMS API key' },
+] as const;
 
 type Row = { id: number; value: string };
 
@@ -55,11 +59,14 @@ async function columnRows(c: (typeof COLUMNS)[number]): Promise<Row[]> {
   return query<Row>(`SELECT ${c.id} AS id, ${c.column} AS value FROM ${c.table} WHERE ${c.column} IS NOT NULL AND ${c.column} <> ''`);
 }
 
-async function oidcSecret(): Promise<{ config: Record<string, unknown>; value: string } | null> {
-  const rows = await query<{ value: Record<string, unknown> }>(`SELECT value FROM app_settings WHERE key = $1`, [OIDC_KEY]);
-  const config = rows[0]?.value;
-  const value = config?.['client_secret_encrypted'];
-  return typeof value === 'string' && value ? { config, value } : null;
+async function settingSecrets(): Promise<Array<(typeof SETTINGS)[number] & { config: Record<string, unknown>; value: string }>> {
+  const rows = await query<{ key: string; value: Record<string, unknown> }>(
+    `SELECT key, value FROM app_settings WHERE key = ANY($1)`, [SETTINGS.map((s) => s.key)]);
+  return SETTINGS.flatMap((s) => {
+    const config = rows.find((r) => r.key === s.key)?.value;
+    const value = config && new Map(Object.entries(config)).get(s.field);
+    return typeof value === 'string' && value ? [{ ...s, config, value }] : [];
+  });
 }
 
 /** Alert channels whose settings hold secrets (sealed or not), with their type. */
@@ -142,8 +149,7 @@ export async function encryptionStatus(includeFiles = true): Promise<LocationSta
     const rows = await columnRows(c);
     out.push(tally(c.label, rows.map((r) => ciphertextKeyState(r.value))));
   }
-  const oidc = await oidcSecret();
-  if (oidc) out.push(tally('SSO client secret', [ciphertextKeyState(oidc.value)]));
+  for (const s of await settingSecrets()) out.push(tally(s.label, [ciphertextKeyState(s.value)]));
   const channelStates = (await alertChannels()).flatMap((ch) => sealedFields(ch.type, ch.config).map(([, c]) => ciphertextKeyState(c)));
   out.push(tally('Alert channel secrets', channelStates));
   const hookStates = (await webhookSecrets()).map((w) => sealedCiphertext(w.secret)).filter((c): c is string => !!c).map(ciphertextKeyState);
@@ -184,13 +190,12 @@ export async function reencryptAll(): Promise<ReencryptResult> {
     }
   }
 
-  const oidc = await oidcSecret();
-  if (oidc) {
-    const state = ciphertextKeyState(oidc.value);
+  for (const s of await settingSecrets()) {
+    const state = ciphertextKeyState(s.value);
     if (state === 'none') unreadable++;
     else if (state === 'old') {
-      const config = { ...oidc.config, client_secret_encrypted: encrypt(decrypt(oidc.value)) };
-      await query(`UPDATE app_settings SET value = $1, updated_at = NOW() WHERE key = $2`, [config, OIDC_KEY]);
+      const config = { ...s.config, [s.field]: encrypt(decrypt(s.value)) };
+      await query(`UPDATE app_settings SET value = $1, updated_at = NOW() WHERE key = $2`, [config, s.key]);
       rewritten++;
     }
   }

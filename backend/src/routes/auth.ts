@@ -1,4 +1,3 @@
-import { createHash } from 'crypto';
 import { Router, Response } from 'express';
 import { revokeSessionToken, forgetSessionAccount } from '../utils/sessionState';
 import bcrypt from 'bcryptjs';
@@ -15,21 +14,14 @@ import { companyLanguage } from '../utils/language';
 import { challengeSolved, checkQuestion, newChallenge, newQuestion } from '../utils/loginChallenge';
 import { blockedMinutes, recentFailures, recordRightPassword, recordWrongPassword } from '../utils/loginGuard';
 import { seal, unseal } from '../utils/sealed';
+import { pendingLoginBinding } from '../utils/pendingLogin';
+import { availableChannels, CodeError, sendCodeOnline, type CodeChannel, type CodeUse } from '../services/phoneCodes';
+import { SmsError } from '../services/sms/infobipClient';
+import { SmsInputError } from '../services/sms/config';
+import { EvolutionError } from '../services/whatsapp/evolutionClient';
 import { totpLockedOut, recordTotpFailure, claimTotpStep } from '../utils/totpGuard';
 
 const router = Router();
-
-/**
- * What a password-accepted, code-pending login is bound to: the
- * account's session version, which a password change or "end all sessions"
- * raises, and a fingerprint of its 2FA secret, which a new enrollment changes.
- */
-async function pendingLoginBinding(userId: number): Promise<{ sv: number; tf: string }> {
-  const r = await queryOne<{ session_version: number | null; totp_secret: string | null }>(
-    `SELECT session_version, totp_secret FROM users WHERE id = $1`, [userId]);
-  const tf = createHash('sha256').update(unseal(r?.totp_secret ?? '')).digest('base64url').slice(0, 16);
-  return { sv: r?.session_version ?? 0, tf };
-}
 
 /**
  * Steps that check the account's password or a 2FA code inside a session:
@@ -81,6 +73,8 @@ router.get('/login-hints', async (_req, res) => {
   // password_login: false hides the username/password form for SSO-only
   // installs (#226).
   return res.json({ default_credentials: parseInt(row?.n ?? '0', 10) > 0, password_login: await passwordLoginEnabled(),
+    // Whether a phone can be used, so "Forgot my password" isn't offered where no code could be sent.
+    recovery: Object.values(await availableChannels().catch(() => ({}))).some(Boolean),
     // So a new browser's login page opens in the company's language.
     language: await companyLanguage().catch(() => 'pt-BR' as const) });
 });
@@ -143,7 +137,10 @@ router.post('/login', loginRateLimit(), async (req, res) => {
     role: string;
     totp_enabled: boolean;
     must_change_password: boolean;
-  }>(`SELECT id, username, password_hash, role, totp_enabled, must_change_password, session_version FROM users WHERE username = $1`, [username]);
+    code_phone: string | null;
+    code_channel: CodeChannel | null;
+    code_use: CodeUse | null;
+  }>(`SELECT id, username, password_hash, role, totp_enabled, must_change_password, session_version, code_phone, code_channel, code_use FROM users WHERE username = $1`, [username]);
 
   // The same work whether or not the account exists (or has only SSO), so the
   // time an answer takes doesn't tell which usernames are real.
@@ -160,6 +157,22 @@ router.post('/login', loginRateLimit(), async (req, res) => {
     // sessions or a new 2FA enrollment in the next five minutes voids it.
     const totpToken = signRawToken({ userId: user.id, partial: true, ...(await pendingLoginBinding(user.id)) }, { expiresIn: '5m' });
     return res.json({ requires_totp: true, totp_token: totpToken });
+  }
+  if (user.code_use === '2fa' && user.code_phone && user.code_channel) {
+    const codeToken = signRawToken({ userId: user.id, partial: true, step: 'phone', ...(await pendingLoginBinding(user.id)) }, { expiresIn: '10m' });
+    let codeError: string | null = null;
+    let channel = user.code_channel;
+    try {
+      channel = await sendCodeOnline(user.id, 'login', user.code_channel, user.code_phone);
+    } catch (err) {
+      // Told, not refused: the page can ask for the code by the other channel.
+      if (!(err instanceof CodeError || err instanceof SmsError || err instanceof SmsInputError || err instanceof EvolutionError)) throw err;
+      codeError = err.message;
+    }
+    return res.json({
+      requires_code: true, code_token: codeToken, code_channel: channel, code_channels: await availableChannels(),
+      code_phone: user.code_phone.slice(-4), code_error: codeError,
+    });
   }
 
   return res.json(await sessionResponse(user));
@@ -268,9 +281,11 @@ router.post('/totp/confirm', requireAuth, credentialRecheck, async (req, res) =>
   const delta = totp.validate({ token: code.replace(/\s/g, ''), window: 1 });
   if (delta === null) return res.status(400).json({ error: 'Invalid code', code: 'credential_rejected' });
 
-  // Only now does the new authenticator replace the old one.
+  // Only now does the new authenticator replace the old one, and a code on the
+  // phone: that phone is left to recover the password.
   await query(
-    `UPDATE users SET totp_secret = totp_pending_secret, totp_pending_secret = NULL, totp_enabled = true WHERE id = $1`,
+    `UPDATE users SET totp_secret = totp_pending_secret, totp_pending_secret = NULL, totp_enabled = true,
+            code_use = CASE WHEN code_use = '2fa' THEN 'recovery' ELSE code_use END, backup_codes = NULL WHERE id = $1`,
     [req.user!.userId]);
   return res.json({ ok: true });
 });

@@ -48,7 +48,7 @@ const isVolatile = (table: string, column: string, timestamps: Set<string>) =>
   || (RUNTIME_COLUMNS[table]?.includes(column) ?? false);
 
 /** Hashes and secrets: compared, never shown, and named plainly. */
-const SECRET_COLUMNS = new Set(['password_hash', 'token_hash', 'totp_secret', 'totp_pending_secret']);
+const SECRET_COLUMNS = new Set(['password_hash', 'token_hash', 'totp_secret', 'totp_pending_secret', 'backup_codes']);
 
 const TABLE_LABEL: Record<string, string> = {
   sites: 'Sites', users: 'Users', tags: 'Tags', credential_presets: 'Credential presets', jump_hosts: 'Jump hosts', devices: 'Devices',
