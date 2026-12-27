@@ -6,6 +6,11 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.20.1 - 2026-12-27
+
+### Improvements
+- **Supporting the project**: the text in the Pix window makes it clear that contributing is optional and changes nothing in the access to the system.
+
 ## 2.20.0 - 2026-12-27
 
 ### What's new

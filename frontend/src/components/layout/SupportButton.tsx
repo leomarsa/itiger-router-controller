@@ -77,9 +77,9 @@ function SupportDialog({ onClose }: { onClose: () => void }) {
           <div className="flex-1 min-w-0 p-6 flex flex-col gap-4">
             <Heart className="w-7 h-7" style={{ color: 'var(--support)' }} aria-hidden />
             <div>
-              <h2 id="support-title" className="text-[20px] leading-tight font-semibold">Apoie o projeto</h2>
+              <h2 id="support-title" className="text-[20px] leading-tight font-semibold">Apoio ao projeto</h2>
               <p className="mt-2 text-[14px] leading-normal" style={{ color: 'var(--ink-2)' }}>
-                O iTiger é gratuito e de código aberto. Se ele ajuda no seu trabalho, contribua com um Pix de qualquer valor.
+                O iTiger é gratuito e de código aberto, e vai continuar assim. Se ele ajuda no seu trabalho e você quiser apoiar o projeto, um Pix de qualquer valor é bem-vindo. A contribuição é opcional e não muda nada no seu acesso ao sistema.
               </p>
             </div>
             <div>
@@ -105,7 +105,7 @@ function SupportDialog({ onClose }: { onClose: () => void }) {
             {/* White in the dark theme too: bank apps need dark on light. */}
             <div role="img" aria-label="QR code do Pix" className="w-[196px] h-[196px] overflow-hidden rounded-lg bg-white [&>svg]:block [&>svg]:w-full [&>svg]:h-full"
               dangerouslySetInnerHTML={{ __html: qr }} />
-            <p className="text-[13px] leading-normal" style={{ color: 'var(--ink-2)' }}>Leia com o app do seu banco e escolha o valor.</p>
+            <p className="text-[13px] leading-normal" style={{ color: 'var(--ink-2)' }}>Para contribuir, leia com o app do seu banco. Você escolhe o valor.</p>
           </div>
         </div>
         <p className="px-6 py-3 text-[12.5px] leading-normal" style={{ color: 'var(--ink-3)', borderTop: '1px solid var(--line-soft)' }}>

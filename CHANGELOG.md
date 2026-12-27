@@ -6,6 +6,11 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.20.1 - 2026-12-27
+
+### Melhorias
+- **Apoio ao projeto**: o texto da janela do Pix deixa claro que a contribuição é opcional e não muda nada no acesso ao sistema.
+
 ## 2.20.0 - 2026-12-27
 
 ### Novidades
