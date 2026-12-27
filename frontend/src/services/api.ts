@@ -1764,7 +1764,26 @@ export interface KitResult {
   guard?: { confirmed: boolean; auto_reverting: boolean };
 }
 
+export interface HotspotRouter {
+  id: number; name: string; site_id: number | null; site_name: string | null;
+  state: 'online' | 'offline' | 'unreachable';
+  servers: { name: string; interface: string; disabled: boolean }[];
+  /** Guests the router's licence lets on at once; null when unlimited or unknown. */
+  max_active: number | null;
+  can_write: boolean; is_admin: boolean;
+}
+export interface HotspotGuest {
+  device_id: number; id: string; user: string; kind: 'voucher' | 'free' | 'login';
+  ip: string; mac: string; server: string; since: string; ends_at: string | null; downloaded: number; uploaded: number;
+  registration_id: number | null;
+}
+export interface HotspotsOnline { routers: HotspotRouter[]; guests: HotspotGuest[] }
+
 export const guestWifiApi = {
+  /** Every hotspot in view and who is on it; `all` looks again at routers that had none. */
+  online: (all = false) => api.get<HotspotsOnline>('/guest-wifi/online', { params: all ? { all: 1 } : {}, timeout: 120_000 }),
+  takeOffline: (g: HotspotGuest, block: boolean) =>
+    api.post('/guest-wifi/online/end', { deviceId: g.device_id, id: g.id, mac: g.mac, block }, { timeout: 60_000 }),
   planKit: (deviceId: number, options: Partial<KitOptions>) =>
     api.post<KitPlan>('/guest-wifi/kit/plan', { deviceId, options }, { timeout: 60_000 }),
   applyKit: (deviceId: number, options: KitOptions) =>
@@ -1783,9 +1802,6 @@ export const guestWifiApi = {
     api.post<{ created: number; codes: string[]; warning?: string }>('/guest-wifi/vouchers', { deviceId, ...data }, { timeout: 300_000 }),
   deleteUser: (deviceId: number, id: string) =>
     api.delete(`/guest-wifi/users/${encodeURIComponent(id)}`, { params: { deviceId } }),
-  active: (deviceId: number) => api.get<HS[]>('/guest-wifi/active', { params: { deviceId } }),
-  disconnect: (deviceId: number, id: string) =>
-    api.delete(`/guest-wifi/active/${encodeURIComponent(id)}`, { params: { deviceId } }),
   walledGarden: (deviceId: number) => api.get<HS[]>('/guest-wifi/walled-garden', { params: { deviceId } }),
   addWalledGarden: (deviceId: number, dstHost: string, comment?: string) =>
     api.post('/guest-wifi/walled-garden', { deviceId, dstHost, comment }),

@@ -8,6 +8,8 @@ import { canSeeDeviceSecrets, maskSecretsForReadOnly, SECRET_MASK } from '../uti
 import { generateCode, isVoucher, maskVouchersForReadOnly } from '../utils/voucherCodes';
 import { isIsolated } from '../utils/guestIsolation';
 import { forgetVoucher, saveVouchers, vouchersOf, type VoucherMode } from '../services/guestVouchers';
+import { forgetReading, hotspotsOnline, takeOffline } from '../services/hotspotOnline';
+import { activeSite } from '../middleware/site';
 import { applyKit } from '../services/routerKit/apply';
 import { HOTSPOT, planKit, type KitOptions } from '../services/routerKit/plan';
 import { installPages } from '../services/guestPortal/routerPages';
@@ -24,6 +26,11 @@ router.use(maskSecretsForReadOnly);
 router.use(maskVouchersForReadOnly);
 // One write at a time per device, so a Change Guard revert can't undo another write.
 router.use(deviceWriteLock(deviceIdFromQuery));
+// Whatever changes on a router, the list of who is online reads it again.
+router.use((req, res, next) => {
+  if (req.method !== 'GET') res.on('finish', () => forgetReading(requestDeviceId(req)));
+  next();
+});
 
 async function getDevice(id: number): Promise<DeviceRow | null> {
   return queryOne<DeviceRow>(`SELECT * FROM devices WHERE id = $1`, [id]);
@@ -307,6 +314,21 @@ router.delete('/active/:id', requireWrite, async (req, res) => {
     return { ok: true };
   });
   if (result !== undefined) res.json(result);
+});
+
+// GET /api/guest-wifi/online?all=1 — every hotspot in view and who is on it.
+// `all` looks again at the routers that had no hotspot.
+router.get('/online', async (req, res) => {
+  res.json(await hotspotsOnline(req.user!, activeSite(req), req.query.all === '1'));
+});
+
+// POST /api/guest-wifi/online/end — take a guest off, or end their login too (`block`)
+router.post('/online/end', requireWrite, async (req, res) => {
+  const { id, mac, block } = req.body as { id?: unknown; mac?: unknown; block?: unknown };
+  if (typeof id !== 'string' || typeof mac !== 'string' || !id || !mac) { res.status(400).json({ error: 'Escolha o visitante na lista.' }); return; }
+  const done = await withDevice(req, res, (c) => takeOffline(requestDeviceId(req), c, id, mac, block === true));
+  if (done === false) res.status(409).json({ error: 'Este visitante já tinha saído. A lista foi atualizada.' });
+  else if (done) res.json({ ok: true });
 });
 
 // ─── Walled garden ────────────────────────────────────────────────────────────

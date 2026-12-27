@@ -166,6 +166,16 @@ Centrally provisioned access points are modelled separately — see [CAPsMAN](ca
 
 ## Guest WiFi
 
+The page has three tabs. **Users online** lists everyone on every hotspot in view, each with the
+router they are on, the time left and the data used. **Disconnect** offers two ways: off now but
+free to log in again, or end the login for every phone that uses it. **Routers** shows each router
+with a hotspot, how it is doing and how close it is to its licence's limit, and is where another
+one is set up. **Registrations** is for administrators ([the guests' page](guest-portal.md)).
+
+The list is read from the routers when the page is open, at most every 10 seconds each, and isn't
+stored. A router with no hotspot is looked at again after 10 minutes, or with **Refresh**. Read-only
+accounts see that a voucher is online, not its code.
+
 **Wireless → Guest WiFi** builds a captive portal in one pass: a guest SSID on every radio,
 VLAN segregation, an address pool, DHCP, a hotspot profile, a bandwidth-limited user profile
 and optionally NAT.

@@ -5745,7 +5745,7 @@
  "Adds firewall rules: guests reach the internet, but no private network and not the router itself.": "Cria regras de firewall: os visitantes têm internet, mas não alcançam nenhuma rede privada nem o próprio roteador.",
  "Set up the same way on other devices (optional)": "Configurar igual em outros equipamentos (opcional)",
  "One at a time, after this one. A device that already has a hotspot is left as it is, and each needs an interface with the same name.": "Um de cada vez, depois deste. Equipamento que já tem hotspot fica como está, e cada um precisa ter uma interface com o mesmo nome.",
- "GuestWifiPage#Ends": "Termina",
+ "RouterHotspot#Ends": "Termina",
  "On a date (event)": "Em uma data (evento)",
  "Valid until": "Válido até",
  "Valid until {0}": "Válido até {0}",
@@ -5760,7 +5760,7 @@
  "Isolate guests": "Isolar visitantes",
  "The router's license allows {0}": "A licença do roteador permite {0}",
  "Print unused ({0})": "Imprimir não usados ({0})",
- "GuestWifiPage#expired": "encerrado",
+ "RouterHotspot#expired": "encerrado",
  "Delete voucher {0}? A guest using it loses access.": "Excluir o voucher {0}? O visitante que estiver usando perde o acesso.",
  "vouchers#{0} from the first login": "{0} após o primeiro acesso",
  "vouchers#{0} online": "{0} de uso",
@@ -5768,6 +5768,6 @@
  "By time online": "Por tempo de uso",
  "Access and vouchers": "Acesso e vouchers",
  "Guests' page": "Página do visitante",
- "GuestWifiPage#Registrations": "Cadastros",
+ "RouterHotspot#Registrations": "Cadastros",
  "No routers yet.": "Nenhum roteador ainda."
 }

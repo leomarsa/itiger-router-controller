@@ -6,6 +6,14 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.24.0 - 2026-12-27
+
+### Novidades
+- **Usuários online de todos os hotspots**: uma aba mostra quem está conectado agora, em qual roteador, há quanto tempo, quando termina e quanto usou. Busque pelo acesso, IP ou aparelho e filtre por roteador.
+- **Desconectar de dois jeitos**: só tirar da internet, e a pessoa pode entrar de novo, ou encerrar o acesso de vez.
+- **Roteadores com hotspot em um só lugar**: a situação de cada um, quantos visitantes tem e quanto falta para o limite da licença. É ali que se configura outro roteador.
+- **Wi-Fi de visitantes reorganizado**: as abas agora são Usuários online, Roteadores e Cadastros. Vouchers e a página do visitante ficam dentro de cada roteador.
+
 ## 2.23.0 - 2026-12-27
 
 ### Novidades

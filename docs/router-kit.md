@@ -1,6 +1,6 @@
 # Configurar a RB inteira
 
-Deixa um MikroTik sem configuração pronto como hotspot. Fica em **Wi-Fi de visitantes**, ao escolher um roteador que ainda
+Deixa um MikroTik sem configuração pronto como hotspot. Fica em **Wi-Fi de visitantes**, aba **Roteadores**, ao escolher um que ainda
 não tem hotspot. Os dois kits são a RB760iGS (hEX S), para redes pequenas, e a RB4011, para as maiores. Outros modelos com
 RouterOS 7.9 ou mais novo também servem.
 

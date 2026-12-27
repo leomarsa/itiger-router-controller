@@ -6,6 +6,14 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.24.0 - 2026-12-27
+
+### What's new
+- **Users online on every hotspot**: one tab shows who is connected now, on which router, for how long, when it ends and how much they used. Search by login, IP or device and filter by router.
+- **Two ways to disconnect**: just take someone offline, and they can log in again, or end the login for good.
+- **Routers with a hotspot in one place**: how each one is doing, how many guests it has and how close it is to its license's limit. Another router is set up there too.
+- **Guest Wi-Fi reorganized**: the tabs are now Users online, Routers and Registrations. Vouchers and the guests' page are inside each router.
+
 ## 2.23.0 - 2026-12-27
 
 ### What's new

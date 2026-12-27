@@ -1,7 +1,8 @@
 # Página do visitante
 
 A página que o visitante vê ao entrar no Wi-Fi: ele se cadastra, aceita os termos e entra com um voucher ou com um
-tempo grátis. Fica em **Wi-Fi de visitantes**, nas abas **Página do visitante** e **Cadastros**.
+tempo grátis. Fica em **Wi-Fi de visitantes**: a
+**Página do visitante** dentro de cada roteador, e a aba **Cadastros**.
 
 A página roda separada do painel, em portas próprias. Por ela não se chega ao login, à API nem a nenhum arquivo do
 painel. Enquanto nenhuma página está aberta, ela só responde 404.

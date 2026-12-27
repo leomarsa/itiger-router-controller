@@ -252,4 +252,99 @@ suite('guest Wi-Fi', () => {
       });
     });
   });
+
+  describe('who is online, on every router', () => {
+    const MAC = 'AA:BB:CC:00:00:01';
+    const routers = new Map<number, FakeRouter>();
+    let otherId: number;
+    let sites: number[];
+    let connect: jest.SpyInstance;
+    const online = async (q = '') => (await request(app).get(`/g/online${q}`)).body as {
+      routers: Record<string, unknown>[]; guests: Record<string, unknown>[];
+    };
+    const end = (body: object) => request(app).post('/g/online/end').send({ deviceId, id: '*A', mac: MAC, ...body });
+    const hotspot = (r: FakeRouter) => r.rows(HS).push({ '.id': '*1', name: 'visitantes', interface: 'bridge-Hotspot', disabled: 'false' });
+
+    beforeEach(async () => {
+      await db.query(`DELETE FROM sites WHERE name IN ('Praça', 'Evento')`);
+      sites = (await db.query<{ id: number }>(`INSERT INTO sites (name) VALUES ('Praça'), ('Evento') RETURNING id`)).map((r) => r.id);
+      await db.query(`UPDATE devices SET site_id = $2, name = 'a' WHERE id = $1`, [deviceId, sites[0]]);
+      otherId = (await db.query<{ id: number }>(
+        `INSERT INTO devices (name, ip_address, api_username, api_password_encrypted, status, site_id) SELECT 'b', '198.51.100.2', 'x', api_password_encrypted, 'online', $2 FROM devices WHERE id = $1 RETURNING id`,
+        [deviceId, sites[1]]))[0]!.id;
+      routers.clear();
+      routers.set(deviceId, router).set(otherId, new FakeRouter());
+      connect = jest.spyOn(Collector.prototype, 'connect').mockImplementation(async function (this: unknown) {
+        const c = this as { client: unknown; device: { id: number } };
+        c.client = routers.get(c.device.id);
+      });
+      hotspot(router);
+      hotspot(routers.get(otherId)!);
+      router.rows(`${HS}/user`).push({ '.id': '*U', name: 'ABCD-2345' });
+      router.rows(`${HS}/active`).push({ '.id': '*A', user: 'ABCD-2345', address: '10.50.0.10', 'mac-address': MAC, server: 'visitantes', uptime: '10m', 'session-time-left': '20m', 'bytes-in': '5', 'bytes-out': '70' });
+      router.rows(`${HS}/cookie`).push({ '.id': '*C', user: 'ABCD-2345', 'mac-address': MAC }, { '.id': '*D', user: 'ABCD-2345', 'mac-address': 'AA:BB:CC:00:00:02' });
+      routers.get(otherId)!.rows(`${HS}/active`).push({ '.id': '*A', user: 'g-0123456789ab', address: '10.50.0.11', 'mac-address': MAC, uptime: '1m' });
+    });
+    afterEach(() => { connect.mockImplementation(async function (this: unknown) { (this as { client: unknown }).client = router; }); });
+
+    it('lists each guest with their router, and the registration for whoever may open it', async () => {
+      const portal = (await db.query<{ id: number }>(`INSERT INTO guest_portals (device_id, public_id, config) VALUES ($1, 'p1', '{}') RETURNING id`, [deviceId]))[0]!.id;
+      const text = (await db.query<{ id: number }>(`INSERT INTO guest_portal_texts (portal_id, terms, privacy) VALUES ($1, 't', 'p') RETURNING id`, [portal]))[0]!.id;
+      const reg = async (n: string, mac: string) => {
+        const { id } = (await db.query<{ id: number }>(`INSERT INTO guest_registrations (portal_id, data_encrypted, cpf_hash, token_hash, text_id) VALUES ($1, 'x', $2, $2, $3) RETURNING id`, [portal, n.repeat(64), text]))[0]!;
+        await db.query(`INSERT INTO guest_accesses (registration_id, kind, username, mac) VALUES ($1, 'voucher', 'ABCD-2345', $2)`, [id, mac]);
+        return id;
+      };
+      const mine = await reg('1', MAC);
+      await reg('2', 'AA:BB:CC:00:00:02');
+      await db.query(`INSERT INTO hotspot_vouchers (device_id, name, mode, expires_at) VALUES ($1, 'ABCD-2345', 'until', NOW() + INTERVAL '5 minutes')`, [deviceId]);
+
+      const { routers: list, guests } = await online();
+      expect(list.map((r) => [r.name, r.site_name, r.state, r.can_write])).toEqual([['a', 'Praça', 'online', true], ['b', 'Evento', 'online', true]]);
+      expect(guests).toEqual([
+        expect.objectContaining({ device_id: deviceId, user: 'ABCD-2345', kind: 'voucher', registration_id: mine, downloaded: 70, uploaded: 5 }),
+        expect.objectContaining({ device_id: otherId, user: 'g-0123456789ab', kind: 'free', registration_id: null, ends_at: null }),
+      ]);
+      // Whatever comes first ends it: here the voucher's deadline, not the time left online.
+      expect(new Date(guests[0]!.ends_at as string).getTime()).toBeLessThan(Date.now() + 6 * 60_000);
+    });
+
+    it("shows an account its own sites, and codes only where it may use them", async () => {
+      currentUser = { userId: 2, role: 'operator', siteRoles: { [sites[0]!]: 'viewer', [sites[1]!]: 'operator' } };
+      const { routers: list, guests } = await online();
+      expect(list.map((r) => [r.can_write, r.is_admin])).toEqual([[false, false], [true, false]]);
+      expect(guests[0]!.user).not.toContain('ABCD');
+      expect(guests[1]!.user).toBe('g-0123456789ab');
+      expect((await end({})).status).toBe(403);
+      expect(router.rows(`${HS}/active`)).toHaveLength(1);
+    });
+
+    it('disconnects the phone and its cookie, or ends the login for good', async () => {
+      await online();
+      expect((await end({ mac: 'AA:BB:CC:00:00:09' })).status).toBe(409);
+      expect((await end({ id: '' })).status).toBe(400);
+      expect((await end({})).status).toBe(200);
+      expect(router.rows(`${HS}/cookie`).map((c) => c['.id'])).toEqual(['*D']);
+      expect(router.rows(`${HS}/user`)[0]!['disabled']).toBeUndefined();
+      // Not the reading from before.
+      expect((await online()).guests.map((g) => g.device_id)).toEqual([otherId]);
+
+      router.rows(`${HS}/active`).push({ '.id': '*A', user: 'ABCD-2345', 'mac-address': MAC }, { '.id': '*B', user: 'ABCD-2345', 'mac-address': 'AA:BB:CC:00:00:02' });
+      expect((await end({ block: true })).status).toBe(200);
+      expect(router.rows(`${HS}/user`)[0]!['disabled']).toBe('yes');
+      expect([router.rows(`${HS}/active`), router.rows(`${HS}/cookie`)]).toEqual([[], []]);
+    });
+
+    it('leaves out routers with no hotspot, and lists one that is known but does not answer', async () => {
+      routers.get(otherId)!.tables = {};
+      expect((await online()).routers.map((r) => r.id)).toEqual([deviceId]);
+      hotspot(routers.get(otherId)!);
+      expect((await online()).routers).toHaveLength(1);
+      expect((await online('?all=1')).routers).toHaveLength(2);
+
+      await db.query(`UPDATE devices SET status = 'offline'`);
+      await db.query(`INSERT INTO guest_portals (device_id, public_id, config) VALUES ($1, 'p1', '{}')`, [deviceId]);
+      expect((await online()).routers).toEqual([expect.objectContaining({ id: deviceId, state: 'offline', servers: [] })]);
+    });
+  });
 });

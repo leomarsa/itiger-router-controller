@@ -49,6 +49,11 @@ import {
   type WifiRole,
 } from './capsman';
 
+/** A hotspot as the router had it at one moment (`at`, in milliseconds). */
+export interface HotspotReading {
+  at: number; servers: Record<string, string>[]; active: Record<string, string>[]; maxActive: number | null;
+}
+
 /**
  * How each device's legacy wireless scan is read (#295), learned on the first
  * scan: 'script' when its API reply leaves out the privacy flag and the
@@ -4970,6 +4975,47 @@ export class DeviceCollector {
   /** Who is on the hotspot now. Throws when it can't be read: empty means nobody. */
   async getHotspotSessions(): Promise<Record<string, string>[]> {
     return this.client.execute('/ip/hotspot/active/print', { '.proplist': '.id,user,address,mac-address,uptime' });
+  }
+
+  /** The hotspot and who is on it, or null when this router has none. Throws when it can't be read. */
+  async readHotspot(): Promise<HotspotReading | null> {
+    let servers: Record<string, string>[];
+    try {
+      servers = await this.client.execute('/ip/hotspot/print', { '.proplist': '.id,name,interface,disabled' });
+    } catch (err) {
+      // An access point or router without the hotspot package.
+      if (isNoSuchCommand(err)) return null;
+      throw err;
+    }
+    if (servers.length === 0) return null;
+    const active = await this.client.execute('/ip/hotspot/active/print',
+      { '.proplist': '.id,server,user,address,mac-address,uptime,session-time-left,bytes-in,bytes-out' });
+    return { at: Date.now(), servers, active, maxActive: await this.getHotspotLimit() };
+  }
+
+  /**
+   * Take one phone off the hotspot and return the login it used; null when it
+   * isn't there any more. `block` ends the login itself, for every phone on it.
+   */
+  async endHotspotSession(id: string, mac: string, block: boolean): Promise<string | null> {
+    const active = await this.client.execute('/ip/hotspot/active/print', { '.proplist': '.id,user,mac-address' });
+    const session = active.find((a) => a['.id'] === id && a['mac-address'] === mac);
+    if (!session) return null;
+    const name = session['user'] ?? '';
+    if (block) {
+      const users = await this.client.execute('/ip/hotspot/user/print', { '.proplist': '.id,name' });
+      const user = users.find((u) => u['name'] === name);
+      if (!user) throw new Error('Este acesso não foi criado neste roteador, então não dá para encerrá-lo aqui. Use Desconectar.');
+      await this.endHotspotUser(user['.id'], name, active.filter((a) => a['user'] === name).map((a) => a['.id']));
+      return name;
+    }
+    // Its cookie would sign the phone in again at once.
+    const cookies = await this.client.execute('/ip/hotspot/cookie/print', { '.proplist': '.id,user,mac-address' }).catch(() => [] as Record<string, string>[]);
+    for (const c of cookies) {
+      if (c['user'] === name && c['mac-address'] === mac) await this.client.execute('/ip/hotspot/cookie/remove', { '.id': c['.id'] }).catch(() => []);
+    }
+    await this.client.execute('/ip/hotspot/active/remove', { '.id': id });
+    return name;
   }
 
   /** End a hotspot user: no new logins, and off the network now. */

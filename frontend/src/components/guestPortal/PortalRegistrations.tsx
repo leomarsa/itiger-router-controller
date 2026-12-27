@@ -84,7 +84,7 @@ export default function PortalRegistrations({ deviceId }: { deviceId: number }) 
 
 // ─── One registration ────────────────────────────────────────────────────────
 
-function RecordDialog({ deviceId, id, onClose }: { deviceId: number; id: number; onClose: () => void }) {
+export function RecordDialog({ deviceId, id, onClose }: { deviceId: number; id: number; onClose: () => void }) {
   const qc = useQueryClient();
   const { formatDateTime } = useDateTimeFormat();
   const [editing, setEditing] = useState(false);

@@ -11,6 +11,9 @@ import { canSeeDeviceSecrets, SECRET_MASK } from './redactSecrets';
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_IN_TEXT = /(?<![A-Za-z0-9-])[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}(?![A-Za-z0-9-])/g;
 
+/** Whether a hotspot login is one of our codes: then the name alone lets anyone in. */
+export const isVoucherCode = (name: string): boolean => /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/.test(name);
+
 export function generateCode(len = 8): string {
   const n = CODE_CHARS.length;
   // Rejection sampling: discard bytes at or above the largest multiple of n so

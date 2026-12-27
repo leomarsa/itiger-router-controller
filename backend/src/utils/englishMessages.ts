@@ -211,6 +211,9 @@ const MESSAGES: ReadonlyArray<readonly [string, string]> = [
   ['A RB mudou desde a conferência, ou alguma opção não serve. Confira de novo.', "The router changed since it was checked, or one of the options won't do. Check again."],
   ['Confira a configuração antes de aplicar.', 'Check the configuration before applying it.'],
   ['Configuração automática da RB', 'Automatic router configuration'],
+  ['Escolha o visitante na lista.', 'Choose the guest in the list.'],
+  ['Este visitante já tinha saído. A lista foi atualizada.', 'This guest had already left. The list was updated.'],
+  ['Este acesso não foi criado neste roteador, então não dá para encerrá-lo aqui. Use Desconectar.', "This login wasn't created on this router, so it can't be ended here. Use Disconnect."],
 ];
 
 /** One of our messages in English; any other text as it is. */
