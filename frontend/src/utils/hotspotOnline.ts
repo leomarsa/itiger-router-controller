@@ -28,3 +28,6 @@ export function timeTo(at: string, now = Date.now()): string {
 
 /** How full a router is against its licence, 0 to 1; 0 with no limit. */
 export const fullness = (guests: number, max: number | null): number => (max ? Math.min(1, guests / max) : 0);
+
+/** The router's name typed by hand, whatever the case: a phone's keyboard picks its own. */
+export const sameName = (typed: string, name: string): boolean => typed.trim() !== '' && typed.trim().toLowerCase() === name.trim().toLowerCase();

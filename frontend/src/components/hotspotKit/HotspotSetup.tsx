@@ -4,6 +4,8 @@ import { AlertTriangle, CheckCircle, RefreshCw, Router, Undo2 } from 'lucide-rea
 import clsx from 'clsx';
 import { guestWifiApi, type KitId, type KitOptions, type KitPlan, type KitResult } from '../../services/api';
 import { problemText, stepText } from '../../utils/routerKit';
+import type { Device } from '../../types';
+import ConfirmRouter from '../hotspot/ConfirmRouter';
 
 const errorText = (e: unknown): string =>
   (e as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Não foi possível falar com a RB. Tente de novo.';
@@ -51,15 +53,16 @@ function Done({ result, onDone, onPage }: { result: KitResult; onDone: () => voi
   );
 }
 
-function KitForm({ deviceId, first, onDone, onPage }: { deviceId: number; first: KitPlan; onDone: () => void; onPage: () => void }) {
+function KitForm({ device, first, onDone, onPage }: { device: Device; first: KitPlan; onDone: () => void; onPage: () => void }) {
   const [form, setForm] = useState<KitOptions>(first.options);
   const [plan, setPlan] = useState(first);
+  const [asking, setAsking] = useState(false);
   const check = useMutation({
     meta: { inlineError: true },
-    mutationFn: (o: KitOptions) => guestWifiApi.planKit(deviceId, o).then((r) => r.data),
+    mutationFn: (o: KitOptions) => guestWifiApi.planKit(device.id, o).then((r) => r.data),
     onSuccess: setPlan,
   });
-  const apply = useMutation({ meta: { inlineError: true }, mutationFn: () => guestWifiApi.applyKit(deviceId, plan.options).then((r) => r.data) });
+  const apply = useMutation({ meta: { inlineError: true }, mutationFn: (typed: string) => guestWifiApi.applyKit(device.id, plan.options, typed).then((r) => r.data) });
   if (apply.data) return <Done result={apply.data} onDone={onDone} onPage={onPage} />;
 
   const set = (change: Partial<KitOptions>) => { apply.reset(); setForm((f) => ({ ...f, ...change })); };
@@ -136,25 +139,31 @@ function KitForm({ deviceId, first, onDone, onPage }: { deviceId: number; first:
                 {check.isPending && <RefreshCw className="w-4 h-4 animate-spin" />}Conferir
               </button>
             ) : (
-              <button className="btn-primary inline-flex items-center gap-2" disabled={busy} onClick={() => apply.mutate()}>
+              <button className="btn-primary inline-flex items-center gap-2" disabled={busy} onClick={() => setAsking(true)}>
                 {apply.isPending && <RefreshCw className="w-4 h-4 animate-spin" />}Configurar agora
               </button>
             )}
           </div>
         </>
       )}
+      {asking && (
+        <ConfirmRouter device={device} onClose={() => setAsking(false)} onConfirm={(typed) => { setAsking(false); apply.mutate(typed); }}>
+          <h3 className="font-semibold text-gray-900 dark:text-white mb-2">O que será feito nesta RB</h3>
+          <ol className="list-decimal pl-5 space-y-1.5">{plan.steps.map((s) => <li key={s.code}>{stepText(s)}</li>)}</ol>
+        </ConfirmRouter>
+      )}
     </div>
   );
 }
 
 /** A router with no hotspot: configure all of it, or only the hotspot by hand (children). */
-export default function HotspotSetup({ deviceId, wired, onDone, onPage, children }: {
-  deviceId: number; wired: boolean; onDone: () => void; onPage: () => void; children: ReactNode;
+export default function HotspotSetup({ device, wired, onDone, onPage, children }: {
+  device: Device; wired: boolean; onDone: () => void; onPage: () => void; children: ReactNode;
 }) {
   const [manual, setManual] = useState(!wired);
   // Read once: configuring changes the answer, and the result has to stay on screen.
   const first = useQuery({
-    queryKey: ['router-kit', deviceId], queryFn: () => guestWifiApi.planKit(deviceId, {}).then((r) => r.data),
+    queryKey: ['router-kit', device.id], queryFn: () => guestWifiApi.planKit(device.id, {}).then((r) => r.data),
     enabled: !manual, staleTime: Infinity, gcTime: 0, retry: false, refetchOnWindowFocus: false,
   });
   return (
@@ -163,7 +172,7 @@ export default function HotspotSetup({ deviceId, wired, onDone, onPage, children
         {manual ? 'Configurar a RB inteira automaticamente' : 'Prefiro criar só o hotspot, escolhendo cada opção'}
       </button>
       {manual ? children : first.data ? (
-        <KitForm deviceId={deviceId} first={first.data} onDone={onDone} onPage={onPage} />
+        <KitForm device={device} first={first.data} onDone={onDone} onPage={onPage} />
       ) : first.error ? (
         <div className="card p-6 max-w-2xl space-y-4">
           <Note tone="error">{errorText(first.error)}</Note>

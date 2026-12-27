@@ -123,7 +123,7 @@ suite('guest portal', () => {
     await db.query(`DELETE FROM devices`);
     await db.query(`DELETE FROM audit_log`);
     deviceId = (await db.query<{ id: number }>(
-      `INSERT INTO devices (name, ip_address, api_username, api_password_encrypted, status) VALUES ('r', '198.51.100.1', 'x', $1, 'online') RETURNING id`,
+      `INSERT INTO devices (name, ip_address, api_username, api_password_encrypted, status, hotspot_enabled) VALUES ('r', '198.51.100.1', 'x', $1, 'online', TRUE) RETURNING id`,
       [require('../../utils/crypto').encrypt('x')]))[0]!.id;
     expect((await api('put', '/settings', { host: 'https://WiFi.exemplo.com.br/' })).body).toEqual({ host: 'wifi.exemplo.com.br', auto_certificate: false });
   });

@@ -14,6 +14,7 @@ import { useSitePresets } from '../../hooks/useSitePresets';
 import SiteField, { siteFieldPayload, useDefaultSiteField, type SiteFieldValue } from './SiteField';
 import JumpHostField from './JumpHostField';
 import SiteDetailsFields from './SiteDetailsFields';
+import HotspotOption from './HotspotOption';
 import { useMapsEnabled } from '../../hooks/useMapsEnabled';
 import { siteDetailsErrors, siteDetailsForm, siteDetailsPayload, type SiteDetailsPayload } from '../../utils/siteDetails';
 
@@ -74,6 +75,7 @@ export default function AddDeviceModal({
   const mapsEnabled = useMapsEnabled();
   const [savedDetails] = useState(() => siteDetailsForm());
   const [details, setDetails] = useState(savedDetails);
+  const [hotspot, setHotspot] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [duplicateSerial, setDuplicateSerial] = useState<DuplicateSerialError | null>(null);
@@ -125,6 +127,7 @@ export default function AddDeviceModal({
   ) => {
     const extra = {
       ...siteDetails,
+      ...(hotspot ? { hotspot_enabled: true } : {}),
       combine_with_device_id: opts.combineWithDeviceId,
       force_replace_existing_by_serial: opts.forceReplace,
       force_add: opts.forceAdd,
@@ -508,6 +511,8 @@ export default function AddDeviceModal({
               </span>
             </span>
           </label>
+
+          <HotspotOption type={form.device_type} checked={hotspot} onChange={setHotspot} />
 
           <details className="group">
             <summary className="cursor-pointer text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider select-none">

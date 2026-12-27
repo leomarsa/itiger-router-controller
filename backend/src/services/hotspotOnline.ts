@@ -3,7 +3,7 @@
  *
  * It is read from the routers when someone looks, never stored. A reading is
  * kept a few seconds, so several people with the page open cost each router one
- * connection, and a router with no hotspot is left alone for a while.
+ * connection. Only devices marked for Guest Wi-Fi are ever asked.
  */
 import { query } from '../config/database';
 import type { AuthPayload } from '../middleware/auth';
@@ -17,7 +17,6 @@ import { isVoucherCode } from '../utils/voucherCodes';
 import { DeviceCollector, type DeviceRow, type HotspotReading } from './mikrotik/DeviceCollector';
 
 const FRESH_MS = 10_000;
-const NO_HOTSPOT_MS = 10 * 60_000;
 
 interface Kept { at: number; reading: Promise<HotspotReading | null> }
 const kept = new Map<number, Kept>();
@@ -36,15 +35,9 @@ async function read(device: DeviceRow): Promise<HotspotReading | null> {
 }
 
 /** The router's hotspot now, or a few seconds ago; null when it has none. */
-async function readingOf(device: DeviceRow, everyRouter: boolean): Promise<HotspotReading | null> {
+function readingOf(device: DeviceRow): Promise<HotspotReading | null> {
   const last = kept.get(device.id);
-  if (last && Date.now() - last.at < NO_HOTSPOT_MS) {
-    const reading = await last.reading;
-    if (reading ? Date.now() - last.at < FRESH_MS : !everyRouter) return reading;
-    // Someone else asked again while this one waited.
-    const newer = kept.get(device.id);
-    if (newer && newer !== last) return newer.reading;
-  }
+  if (last && Date.now() - last.at < FRESH_MS) return last.reading;
   const mine: Kept = { at: Date.now(), reading: read(device) };
   kept.set(device.id, mine);
   // A router that couldn't be read is tried again the next time.
@@ -54,7 +47,8 @@ async function readingOf(device: DeviceRow, everyRouter: boolean): Promise<Hotsp
 
 export interface OnlineRouter {
   id: number; name: string; site_id: number | null; site_name: string | null;
-  state: 'online' | 'offline' | 'unreachable';
+  /** `none`: it answered and has no hotspot yet. */
+  state: 'online' | 'none' | 'offline' | 'unreachable';
   servers: { name: string; interface: string; disabled: boolean }[];
   /** Guests the licence lets on at once; null when unlimited or unknown. */
   max_active: number | null;
@@ -69,7 +63,7 @@ export interface OnlineGuest {
   registration_id: number | null;
 }
 
-type Row = DeviceRow & { site_id: number | null; site_name: string | null; known: boolean };
+type Row = DeviceRow & { site_id: number | null; site_name: string | null };
 interface Link { device_id: number; username: string; mac: string | null; registration_id: number }
 interface Deadline { device_id: number; name: string; expires_at: Date }
 
@@ -79,32 +73,24 @@ function registrationOf(links: Link[], user: string, mac: string): number | null
   return (used.find((l) => l.mac === mac) ?? used[0])?.registration_id ?? null;
 }
 
-export async function hotspotsOnline(user: AuthPayload, scope: SiteScope, everyRouter = false): Promise<{ routers: OnlineRouter[]; guests: OnlineGuest[] }> {
+export async function hotspotsOnline(user: AuthPayload, scope: SiteScope): Promise<{ routers: OnlineRouter[]; guests: OnlineGuest[] }> {
   const inScope = siteScopeDevices(scope, 'd');
   const devices = await query<Row>(
-    `SELECT d.*, s.name AS site_name,
-            (EXISTS (SELECT 1 FROM guest_portals p WHERE p.device_id = d.id)
-              OR EXISTS (SELECT 1 FROM hotspot_vouchers v WHERE v.device_id = d.id)) AS known
-       FROM devices d LEFT JOIN sites s ON s.id = d.site_id
-      WHERE d.device_type IN ('router', 'wireless_ap')${inScope ? ` AND ${inScope}` : ''} ORDER BY d.name, d.id`);
+    `SELECT d.*, s.name AS site_name FROM devices d LEFT JOIN sites s ON s.id = d.site_id
+      WHERE d.hotspot_enabled AND d.device_type IN ('router', 'wireless_ap')${inScope ? ` AND ${inScope}` : ''} ORDER BY d.name, d.id`);
 
   const readings = await mapWithConcurrency(devices, FLEET_ACTION_CONCURRENCY, async (d) => {
     if (d.status !== 'online') return 'offline' as const;
     try {
-      return await readingOf(d, everyRouter);
+      return (await readingOf(d)) ?? ('none' as const);
     } catch (e) {
       console.warn(`[hotspot] ${logSafe(d.name)}: ${logSafe((e as Error).message)}`);
       return 'unreachable' as const;
     }
   });
 
-  const shown = devices.flatMap((device, i) => {
-    const reading = readings[i];
-    // A router that doesn't answer is listed only when it is known to have a hotspot.
-    return reading === null || (typeof reading === 'string' && !device.known) ? [] : [{ device, reading }];
-  });
-  const ids = shown.map((s) => s.device.id);
-  const names = [...new Set(shown.flatMap((s) => (typeof s.reading === 'string' ? [] : s.reading!.active.map((a) => a['user'] ?? ''))))];
+  const ids = devices.map((d) => d.id);
+  const names = [...new Set(readings.flatMap((r) => (typeof r === 'string' ? [] : r.active.map((a) => a['user'] ?? ''))))];
   const [links, deadlines] = names.length === 0 ? [[], []] : await Promise.all([
     query<Link>(
       `SELECT p.device_id, a.username, a.mac, a.registration_id
@@ -117,10 +103,11 @@ export async function hotspotsOnline(user: AuthPayload, scope: SiteScope, everyR
 
   const routers: OnlineRouter[] = [];
   const guests: OnlineGuest[] = [];
-  for (const { device, reading } of shown) {
+  for (const [i, device] of devices.entries()) {
+    const reading = readings.at(i) ?? 'unreachable';
     const role = roleInSite(user, device.site_id) ?? undefined;
     const sees = canSeeDeviceSecrets({ role });
-    const answered = typeof reading === 'string' || !reading ? null : reading;
+    const answered = typeof reading === 'string' ? null : reading;
     routers.push({
       id: device.id, name: device.name, site_id: device.site_id, site_name: device.site_name,
       state: typeof reading === 'string' ? reading : 'online',

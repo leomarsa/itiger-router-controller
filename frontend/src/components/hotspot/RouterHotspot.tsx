@@ -12,6 +12,7 @@ import HotspotSetup from '../hotspotKit/HotspotSetup';
 import PortalEditor from '../guestPortal/PortalEditor';
 import type { Device } from '../../types';
 import Tabs from './Tabs';
+import ConfirmRouter from './ConfirmRouter';
 import FastTrackNote from '../common/FastTrackNote';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
 import { cardsFor, limitLabel, poolSize, voucherState, type VoucherCard } from '../../utils/vouchers';
@@ -74,14 +75,16 @@ function printVouchers(vouchers: VoucherCard[], network: string) {
 
 // ─── Setup wizard ─────────────────────────────────────────────────────────────
 
-function SetupWizard({ deviceId, interfaces, isAP, others, onDone }: {
-  deviceId: number;
+function SetupWizard({ device, interfaces, isAP, others, onDone }: {
+  device: Device;
   /** The other online routers and access points, to set up the same way. */
   others: Device[];
   interfaces: { name: string; type: string }[];
   isAP: boolean;
   onDone: () => void;
 }) {
+  const deviceId = device.id;
+  const [asking, setAsking] = useState(false);
   const [mode, setMode] = useState<'ssid' | 'existing'>(isAP ? 'ssid' : 'existing');
   const [form, setForm] = useState({
     name: 'guest',
@@ -295,11 +298,17 @@ function SetupWizard({ deviceId, interfaces, isAP, others, onDone }: {
       <div className="mt-5 flex justify-end">
         <button className="btn-primary flex items-center gap-2"
           disabled={mutation.isPending || (mode === 'ssid' ? !form.ssid.trim() : !form.interfaceName)}
-          onClick={() => mutation.mutate()}>
+          onClick={() => setAsking(true)}>
           {mutation.isPending ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
           {mutation.isPending ? 'Setting up…' : 'Create Guest Network'}
         </button>
       </div>
+      {asking && (
+        <ConfirmRouter device={device} onClose={() => setAsking(false)} onConfirm={() => { setAsking(false); mutation.mutate(); }}>
+          <p>{mode === 'ssid' ? `Cria a rede Wi-Fi ${form.ssid} e o hotspot ${form.name}, com a rede ${form.gatewayCidr}.` : `Cria o hotspot ${form.name} na interface ${form.interfaceName}, com a rede ${form.gatewayCidr}.`}</p>
+          {also.length > 0 && <p className="mt-2">{`A mesma configuração vai também para: ${others.filter(o => also.includes(o.id)).map(o => o.name).join(', ')}.`}</p>}
+        </ConfirmRouter>
+      )}
     </div>
   );
 }
@@ -523,7 +532,7 @@ export default function RouterHotspot({ device, others, onBack, onOnline }: {
         </div>
       ) : !hasServer ? (
         canWrite
-          ? <HotspotSetup key={devId} deviceId={devId} wired={!hasRadios(device)} onDone={invalidateAll} onPage={() => { invalidateAll(); setTab('page'); }}><SetupWizard deviceId={devId} others={others} interfaces={overview?.interfaces ?? []} isAP={hasRadios(device)} onDone={invalidateAll} /></HotspotSetup>
+          ? <HotspotSetup key={devId} device={device} wired={!hasRadios(device)} onDone={invalidateAll} onPage={() => { invalidateAll(); setTab('page'); }}><SetupWizard device={device} others={others} interfaces={overview?.interfaces ?? []} isAP={hasRadios(device)} onDone={invalidateAll} /></HotspotSetup>
           : <div className="card p-10 text-center text-sm text-gray-400 dark:text-slate-500">No guest network configured on this device.</div>
       ) : (
         <>

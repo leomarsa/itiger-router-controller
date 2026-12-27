@@ -1766,7 +1766,8 @@ export interface KitResult {
 
 export interface HotspotRouter {
   id: number; name: string; site_id: number | null; site_name: string | null;
-  state: 'online' | 'offline' | 'unreachable';
+  /** `none`: it answered and has no hotspot yet. */
+  state: 'online' | 'none' | 'offline' | 'unreachable';
   servers: { name: string; interface: string; disabled: boolean }[];
   /** Guests the router's licence lets on at once; null when unlimited or unknown. */
   max_active: number | null;
@@ -1780,14 +1781,15 @@ export interface HotspotGuest {
 export interface HotspotsOnline { routers: HotspotRouter[]; guests: HotspotGuest[] }
 
 export const guestWifiApi = {
-  /** Every hotspot in view and who is on it; `all` looks again at routers that had none. */
-  online: (all = false) => api.get<HotspotsOnline>('/guest-wifi/online', { params: all ? { all: 1 } : {}, timeout: 120_000 }),
+  /** Every router marked for a hotspot, and who is on it. */
+  online: () => api.get<HotspotsOnline>('/guest-wifi/online', { timeout: 120_000 }),
   takeOffline: (g: HotspotGuest, block: boolean) =>
     api.post('/guest-wifi/online/end', { deviceId: g.device_id, id: g.id, mac: g.mac, block }, { timeout: 60_000 }),
   planKit: (deviceId: number, options: Partial<KitOptions>) =>
     api.post<KitPlan>('/guest-wifi/kit/plan', { deviceId, options }, { timeout: 60_000 }),
-  applyKit: (deviceId: number, options: KitOptions) =>
-    api.post<KitResult>('/guest-wifi/kit', { deviceId, options }, { timeout: 300_000 }),
+  /** `confirmName`: the router's name, as the person typed it. */
+  applyKit: (deviceId: number, options: KitOptions, confirmName: string) =>
+    api.post<KitResult>('/guest-wifi/kit', { deviceId, options, confirm_name: confirmName }, { timeout: 300_000 }),
   overview: (deviceId: number) =>
     api.get<GuestWifiOverview>('/guest-wifi/overview', { params: { deviceId }, timeout: 60_000 }),
   setup: (deviceId: number, data: GuestSetup) =>

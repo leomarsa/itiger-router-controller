@@ -11,6 +11,7 @@ import { isValidDeviceAddress, classifyAddress, addressFieldValue, sameAddress }
 import type { Device, DeviceType, IpAddress } from '../../types';
 import JumpHostField from './JumpHostField';
 import SiteDetailsFields from './SiteDetailsFields';
+import HotspotOption from './HotspotOption';
 import { useMapsEnabled } from '../../hooks/useMapsEnabled';
 import { siteDetailsErrors, siteDetailsForm, siteDetailsPayload } from '../../utils/siteDetails';
 
@@ -57,6 +58,7 @@ export default function EditDeviceModal({ device, onClose, onSuccess }: Props) {
   const mapsEnabled = useMapsEnabled();
   const [savedDetails] = useState(() => siteDetailsForm(device));
   const [details, setDetails] = useState(savedDetails);
+  const [hotspot, setHotspot] = useState(!!device.hotspot_enabled);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
@@ -179,6 +181,7 @@ export default function EditDeviceModal({ device, onClose, onSuccess }: Props) {
         device_type: form.device_type as DeviceType,
         notes: form.notes,
         ...siteDetails,
+        hotspot_enabled: hotspot,
       };
       if (apiSslChoice !== null) payload.api_tls = apiSslChoice;
       if (jumpHostId !== (device.jump_host_id ?? null)) payload.jump_host_id = jumpHostId;
@@ -477,6 +480,8 @@ export default function EditDeviceModal({ device, onClose, onSuccess }: Props) {
             </div>
           </details>
           )}
+
+          <HotspotOption type={form.device_type} checked={hotspot} onChange={setHotspot} />
 
           <details className="group">
             <summary className="cursor-pointer text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider select-none">

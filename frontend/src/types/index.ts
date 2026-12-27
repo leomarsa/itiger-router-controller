@@ -115,6 +115,8 @@ export interface Device {
   location_lng?: number | null;
   /** Who to call where it is installed; all optional. */
   contact_name?: string | null;
+  /** Marked in its registration for Guest Wi-Fi, which shows and changes no other. */
+  hotspot_enabled?: boolean;
   /** Digits with the country code. */
   contact_whatsapp?: string | null;
   contact_email?: string | null;

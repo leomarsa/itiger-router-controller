@@ -686,7 +686,7 @@ router.patch('/:id/location', requireWrite, async (req, res) => {
 router.put('/:id', requireWrite, async (req, res) => {
   const {
     name, ip_address: rawIpAddress, device_type, notes, credential_preset_id,
-    unlock_name,
+    unlock_name, hotspot_enabled,
   } = req.body as {
     name?: string;
     ip_address?: string;
@@ -695,7 +695,12 @@ router.put('/:id', requireWrite, async (req, res) => {
     credential_preset_id?: number | null;
     /** "Use the router's identity" in Edit Device — see name_locked below. */
     unlock_name?: boolean;
+    /** Whether Guest Wi-Fi may see and change it. */
+    hotspot_enabled?: unknown;
   };
+  if (hotspot_enabled !== undefined && typeof hotspot_enabled !== 'boolean') {
+    return res.status(400).json({ error: 'Hotspot: escolha ligado ou desligado.' });
+  }
 
   // Where it is installed and who to call there; only the fields sent change.
   let details: SiteDetails;
@@ -891,7 +896,9 @@ router.put('/:id', requireWrite, async (req, res) => {
 
   const params: unknown[] = [name, nameLockedUpdate, ip_address, api_port, api_username, encPass, ssh_port, ssh_username, encSshPass, device_type, notes, req.params.id, replaceSsh, api_tls, !keepSavedSshPassword,
     jump_host_id, clearSsh];
-  const detailSets = siteDetailSets(details, params).map((s) => `${s}, `).join('');
+  const sets = siteDetailSets(details, params);
+  if (hotspot_enabled !== undefined) sets.push(`hotspot_enabled = $${params.push(hotspot_enabled)}`);
+  const detailSets = sets.map((s) => `${s}, `).join('');
   await query(
     `UPDATE devices SET
        -- "Use the router's identity" switches the name at once to the identity

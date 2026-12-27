@@ -9,9 +9,11 @@ publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes es
 ## 2.24.0 - 2026-12-27
 
 ### Novidades
+- **Opção Hotspot no cadastro do equipamento**: vem desligada, e o Wi-Fi de visitantes só mostra e só altera os equipamentos marcados. As RBs que já tinham vouchers, página do visitante ou hotspot feito pelo painel continuam marcadas. Se faltar alguma, edite o equipamento e marque **Hotspot**.
+- **Confirmação antes de configurar**: uma janela mostra o nome, o IP, o modelo e o site da RB e o que será feito nela. O botão só é liberado quando você digita o nome da RB.
 - **Usuários online de todos os hotspots**: uma aba mostra quem está conectado agora, em qual roteador, há quanto tempo, quando termina e quanto usou. Busque pelo acesso, IP ou aparelho e filtre por roteador.
 - **Desconectar de dois jeitos**: só tirar da internet, e a pessoa pode entrar de novo, ou encerrar o acesso de vez.
-- **Roteadores com hotspot em um só lugar**: a situação de cada um, quantos visitantes tem e quanto falta para o limite da licença. É ali que se configura outro roteador.
+- **Roteadores com hotspot em um só lugar**: a situação de cada um, quantos visitantes tem e quanto falta para o limite da licença.
 - **Wi-Fi de visitantes reorganizado**: as abas agora são Usuários online, Roteadores e Cadastros. Vouchers e a página do visitante ficam dentro de cada roteador.
 
 ## 2.23.0 - 2026-12-27

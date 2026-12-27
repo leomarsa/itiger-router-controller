@@ -127,6 +127,7 @@ export async function resolveUnknownDeviceSerial(device: DeviceRow, reported: st
                              THEN target.location_lat ELSE source.location_lat END,
          location_lng = CASE WHEN COALESCE(source.location_address, source.location_lat::text) IS NULL
                              THEN target.location_lng ELSE source.location_lng END,
+         hotspot_enabled = target.hotspot_enabled OR source.hotspot_enabled,
          contact_name = COALESCE(source.contact_name, target.contact_name),
          contact_whatsapp = COALESCE(source.contact_whatsapp, target.contact_whatsapp),
          contact_email = COALESCE(source.contact_email, target.contact_email),

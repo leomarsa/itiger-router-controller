@@ -2409,6 +2409,20 @@ CREATE TABLE IF NOT EXISTS guest_accesses (
 );
 CREATE INDEX IF NOT EXISTS idx_guest_accesses_user ON guest_accesses (username, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_guest_accesses_registration ON guest_accesses (registration_id);
+-- Only devices marked for it show in Guest Wi-Fi. When the mark was added, the
+-- ones the manager had already set up a hotspot on were given it, once.
+DO $mark$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                  WHERE table_schema = current_schema() AND table_name = 'devices' AND column_name = 'hotspot_enabled') THEN
+    ALTER TABLE devices ADD COLUMN hotspot_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+    UPDATE devices d SET hotspot_enabled = TRUE
+     WHERE EXISTS (SELECT 1 FROM guest_portals p WHERE p.device_id = d.id)
+        OR EXISTS (SELECT 1 FROM hotspot_vouchers v WHERE v.device_id = d.id)
+        OR EXISTS (SELECT 1 FROM device_change_guards g WHERE g.device_id = d.id AND g.status = 'committed'
+                      AND g.change_kind IN ('hotspot.setup', 'hotspot.kit', 'hotspot.isolation'));
+  END IF;
+END $mark$;
 -- When a registered guest was connected, and with which local address. Never
 -- what they visited: Marco Civil da Internet, art. 14.
 CREATE TABLE IF NOT EXISTS guest_connections (

@@ -32,7 +32,7 @@ export default function OnlineGuests({ data, router, onRouter, onOpenRouter }: {
   const [record, setRecord] = useState<Row | null>(null);
   const rows = findGuests(data, { text, router });
   const shown = rows.slice(0, limit);
-  const silent = data.routers.filter((r) => r.state !== 'online' && (router === null || r.id === router));
+  const silent = data.routers.filter((r) => (r.state === 'offline' || r.state === 'unreachable') && (router === null || r.id === router));
 
   return (
     <div className="space-y-4">

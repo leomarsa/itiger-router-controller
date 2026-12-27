@@ -7,7 +7,7 @@ RouterOS 7.9 ou mais novo também servem.
 ## O que você faz
 
 Só o necessário para a RB ficar online: um endereço IP, uma senha e os serviços API e SSH. Depois, cadastre-a em
-**Equipamentos**. Em uma RB sem nenhuma configuração, ligada pela ether1:
+**Equipamentos** e marque a opção **Hotspot**. Sem ela, a RB não aparece no Wi-Fi de visitantes. Em uma RB sem nenhuma configuração, ligada pela ether1:
 
 ```
 /ip dhcp-client add interface=ether1 disabled=no
@@ -19,7 +19,8 @@ Se o servidor não alcança a RB, por exemplo em outro local, use o script de [A
 
 ## O que o painel faz
 
-A tela mostra cada passo antes de aplicar:
+A tela mostra cada passo antes de aplicar. Ao confirmar, uma janela mostra o nome, o IP, o modelo e o site da RB, e o botão
+só é liberado quando você digita o nome dela. Os passos são:
 
 1. Cria a `bridge-Hotspot` com a ether4 e a ether5, ou usa a que já existe. As portas podem ser trocadas.
 2. Cria a rede dos visitantes (10.50.0.1/24 na RB760iGS, 10.50.0.1/22 na RB4011), com DHCP, hotspot e limite de velocidade.

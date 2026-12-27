@@ -13,6 +13,9 @@ jest.mock('../../services/changeGuard/deviceLock', () => ({
   ...jest.requireActual('../../services/changeGuard/deviceLock'),
   deviceWriteLock: () => pass, tryDeviceLock: jest.fn(async () => () => {}),
 }));
+jest.mock('../../services/changeGuard/guardedRoute', () => ({
+  withGuardedChange: async (id: number, _q: unknown, res: { json: (body: unknown) => void }, meta: { kind: string }) => res.json({ guarded: id, kind: meta.kind }),
+}));
 
 import * as fs from 'fs';
 import * as os from 'os';
@@ -100,7 +103,7 @@ suite('guest Wi-Fi', () => {
     router = new FakeRouter();
     await db.query(`DELETE FROM devices`);
     deviceId = (await db.query<{ id: number }>(
-      `INSERT INTO devices (name, ip_address, api_username, api_password_encrypted, status) VALUES ('r', '198.51.100.1', 'x', $1, 'online') RETURNING id`,
+      `INSERT INTO devices (name, ip_address, api_username, api_password_encrypted, status, hotspot_enabled) VALUES ('r', '198.51.100.1', 'x', $1, 'online', TRUE) RETURNING id`,
       [require('../../utils/crypto').encrypt('x')]))[0]!.id;
   });
 
@@ -270,7 +273,7 @@ suite('guest Wi-Fi', () => {
       sites = (await db.query<{ id: number }>(`INSERT INTO sites (name) VALUES ('Praça'), ('Evento') RETURNING id`)).map((r) => r.id);
       await db.query(`UPDATE devices SET site_id = $2, name = 'a' WHERE id = $1`, [deviceId, sites[0]]);
       otherId = (await db.query<{ id: number }>(
-        `INSERT INTO devices (name, ip_address, api_username, api_password_encrypted, status, site_id) SELECT 'b', '198.51.100.2', 'x', api_password_encrypted, 'online', $2 FROM devices WHERE id = $1 RETURNING id`,
+        `INSERT INTO devices (name, ip_address, api_username, api_password_encrypted, status, site_id, hotspot_enabled) SELECT 'b', '198.51.100.2', 'x', api_password_encrypted, 'online', $2, TRUE FROM devices WHERE id = $1 RETURNING id`,
         [deviceId, sites[1]]))[0]!.id;
       routers.clear();
       routers.set(deviceId, router).set(otherId, new FakeRouter());
@@ -335,16 +338,44 @@ suite('guest Wi-Fi', () => {
       expect([router.rows(`${HS}/active`), router.rows(`${HS}/cookie`)]).toEqual([[], []]);
     });
 
-    it('leaves out routers with no hotspot, and lists one that is known but does not answer', async () => {
+    it('shows how each router marked for it is doing', async () => {
       routers.get(otherId)!.tables = {};
-      expect((await online()).routers.map((r) => r.id)).toEqual([deviceId]);
-      hotspot(routers.get(otherId)!);
-      expect((await online()).routers).toHaveLength(1);
-      expect((await online('?all=1')).routers).toHaveLength(2);
+      expect((await online()).routers.map((r) => r.state)).toEqual(['online', 'none']);
+      await db.query(`UPDATE devices SET status = 'offline' WHERE id = $1`, [deviceId]);
+      expect((await online()).routers[0]).toMatchObject({ id: deviceId, state: 'offline', servers: [] });
+    });
 
-      await db.query(`UPDATE devices SET status = 'offline'`);
-      await db.query(`INSERT INTO guest_portals (device_id, public_id, config) VALUES ($1, 'p1', '{}')`, [deviceId]);
-      expect((await online()).routers).toEqual([expect.objectContaining({ id: deviceId, state: 'offline', servers: [] })]);
+    it('never shows, reads or changes a router that is not marked for it', async () => {
+      await db.query(`UPDATE devices SET hotspot_enabled = FALSE WHERE id = $1`, [deviceId]);
+      connect.mockClear();
+      expect((await online()).routers.map((r) => r.id)).toEqual([otherId]);
+      connect.mockClear();
+      for (const path of ['kit', 'kit/plan', 'setup', 'vouchers', 'online/end']) {
+        expect((await request(app).post(`/g/${path}`).send({ deviceId })).body).toMatchObject({ code: 'hotspot_off' });
+      }
+      expect((await request(app).get(`/g/overview?deviceId=${deviceId}`)).status).toBe(403);
+      expect(connect).not.toHaveBeenCalled();
+    });
+
+    it('configures a router only with its name typed', async () => {
+      const kit = (confirm_name?: string) => request(app).post('/g/kit')
+        .send({ deviceId, confirm_name, options: { kit: 'hex', ports: ['ether4'], gateway: '10.50.0.1/24', rate: '' } });
+      connect.mockClear();
+      for (const name of [undefined, '', 'b']) expect((await kit(name)).body.error).toMatch('nome digitado');
+      expect(connect).not.toHaveBeenCalled();
+      expect((await kit(' A ')).body).toEqual({ guarded: deviceId, kind: 'hotspot.kit' });
+    });
+
+    it('marks, once, the routers that already had a hotspot from the panel', async () => {
+      const { runMigrations } = require('../../db/migrate');
+      const marked = async () => (await db.query<{ id: number }>(`SELECT id FROM devices WHERE hotspot_enabled ORDER BY id`)).map((r) => r.id);
+      await db.query(`INSERT INTO hotspot_vouchers (device_id, name, mode) VALUES ($1, 'ABCD-2345', 'until')`, [deviceId]);
+      await db.query(`ALTER TABLE devices DROP COLUMN hotspot_enabled`);
+      await runMigrations();
+      expect(await marked()).toEqual([deviceId]);
+      await db.query(`UPDATE devices SET hotspot_enabled = FALSE`);
+      await runMigrations();
+      expect(await marked()).toEqual([]);
     });
   });
 });

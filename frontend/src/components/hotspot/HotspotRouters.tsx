@@ -1,24 +1,19 @@
-import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { Plus, Router as RouterIcon } from 'lucide-react';
+import { Router as RouterIcon } from 'lucide-react';
 import type { HotspotsOnline } from '../../services/api';
-import type { Device } from '../../types';
 import { fullness } from '../../utils/hotspotOnline';
-import { hasRadios } from '../../utils/wireless';
-import DevicePicker from '../common/DevicePicker';
 
-const STATES = { online: ['Funcionando', 'bg-green-500'], off: ['Hotspot desligado', 'bg-gray-400'], offline: ['Roteador offline', 'bg-red-500'], unreachable: ['Sem resposta', 'bg-amber-500'] } as const;
+const STATES = { online: ['Funcionando', 'bg-green-500'], off: ['Hotspot desligado', 'bg-gray-400'], none: ['Falta configurar', 'bg-blue-500'], offline: ['Roteador offline', 'bg-red-500'], unreachable: ['Sem resposta', 'bg-amber-500'] } as const;
 
-/** Every router with a hotspot, how it is doing, and the way to set up another. */
-export default function HotspotRouters({ data, hosts, canAdd, onOpen, onGuests }: {
-  data: HotspotsOnline; hosts: Device[]; canAdd: boolean; onOpen: (id: number) => void; onGuests: (id: number) => void;
+/** Every router marked for a hotspot, and how it is doing. */
+export default function HotspotRouters({ data, onOpen, onGuests }: {
+  data: HotspotsOnline; onOpen: (id: number) => void; onGuests: (id: number) => void;
 }) {
-  const [adding, setAdding] = useState<number | null>(null);
-  const without = hosts.filter((d) => !data.routers.some((r) => r.id === d.id));
   return (
     <div className="space-y-5">
       {data.routers.length === 0 ? (
-        <p className="card p-8 text-center text-sm text-gray-500 dark:text-slate-400">Nenhum roteador com hotspot ainda.</p>
+        <p className="card p-8 text-center text-sm text-gray-500 dark:text-slate-400">Nenhum equipamento liberado para o Wi-Fi de visitantes ainda.</p>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.routers.map((r) => {
@@ -49,7 +44,7 @@ export default function HotspotRouters({ data, hosts, canAdd, onOpen, onGuests }
                   </div>
                 )}
                 <div className="flex flex-wrap gap-2 mt-auto">
-                  <button className="btn-primary" aria-label={`Gerenciar ${r.name}`} onClick={() => onOpen(r.id)}>Gerenciar</button>
+                  <button className="btn-primary" aria-label={r.state === 'none' ? `Configurar ${r.name}` : `Gerenciar ${r.name}`} onClick={() => onOpen(r.id)}>{r.state === 'none' ? 'Configurar' : 'Gerenciar'}</button>
                   {guests > 0 && <button className="btn-secondary" aria-label={`Ver usuários de ${r.name}`} onClick={() => onGuests(r.id)}>Ver usuários</button>}
                 </div>
               </li>
@@ -57,21 +52,9 @@ export default function HotspotRouters({ data, hosts, canAdd, onOpen, onGuests }
           })}
         </ul>
       )}
-      {canAdd && without.length > 0 && (
-        <section className="card p-5 space-y-3">
-          <div>
-            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Configurar outro roteador</h2>
-            <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">Escolha um equipamento já cadastrado. Você confere cada passo antes de aplicar.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <DevicePicker className="w-full sm:w-80" devices={without} aria-label="Equipamento" pickOnly
-              describe={(d) => (d.device_type === 'wireless_ap' ? 'AP' : hasRadios(d) ? 'Router with Wi-Fi' : 'Router')}
-              unavailable={(d) => (d.status === 'online' ? null : 'offline')}
-              value={adding} onChange={setAdding} />
-            <button className="btn-primary flex items-center gap-1.5" disabled={adding === null} onClick={() => { if (adding !== null) onOpen(adding); }}><Plus className="w-4 h-4" />Configurar</button>
-          </div>
-        </section>
-      )}
+      <p className="text-sm text-gray-500 dark:text-slate-400">
+        Só aparecem aqui os equipamentos com a opção Hotspot ligada. Para liberar outro, abra <Link className="text-blue-600 dark:text-blue-400 hover:underline" to="/devices">Equipamentos</Link>, edite o equipamento e marque Hotspot.
+      </p>
     </div>
   );
 }

@@ -124,6 +124,8 @@ export interface CreateDeviceInput {
   location_lat?: unknown;
   location_lng?: unknown;
   contact_name?: unknown;
+  /** Whether Guest Wi-Fi may see and change it; off unless asked for. */
+  hotspot_enabled?: unknown;
   contact_whatsapp?: unknown;
   contact_email?: unknown;
 }
@@ -195,10 +197,11 @@ export async function createDeviceFromBody(
   if (result.ok && Number.isInteger(deviceId)) {
     const params: unknown[] = [];
     const sets = siteDetailSets(details, params);
+    if (input.hotspot_enabled === true) sets.push('hotspot_enabled = TRUE');
     if (sets.length) {
       params.push(deviceId);
       await query(`UPDATE devices SET ${sets.join(', ')} WHERE id = $${params.length}`, params);
-      return { ...result, body: { ...result.body, ...details } };
+      return { ...result, body: { ...result.body, ...details, ...(input.hotspot_enabled === true && { hotspot_enabled: true }) } };
     }
   }
   return result;

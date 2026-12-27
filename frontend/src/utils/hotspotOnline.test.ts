@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HotspotGuest, HotspotRouter } from '../services/api';
-import { findGuests, fullness, timeTo } from './hotspotOnline';
+import { findGuests, fullness, sameName, timeTo } from './hotspotOnline';
 
 const router = (id: number, name: string, site_name: string | null = null): HotspotRouter =>
   ({ id, name, site_id: null, site_name, state: 'online', servers: [], max_active: 200, can_write: true, is_admin: true });
@@ -29,6 +29,10 @@ describe('hotspot guests online', () => {
     expect(timeTo('2026-01-02T22:15:00Z', now)).toBe('1 h 45 min');
     expect(timeTo('2026-01-03T20:00:00Z', now)).toBe('20 h');
     expect(timeTo('2025-12-29T23:00:00Z', now)).toBe('4 d');
+  });
+
+  it('accepts only the name of the router, in any case', () => {
+    expect([sameName(' rb-core ', 'RB-CORE'), sameName('rb-cor', 'RB-CORE'), sameName(' ', ' ')]).toEqual([true, false, false]);
   });
 
   it('measures how full a router is', () => {

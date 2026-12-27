@@ -4,6 +4,7 @@ import { query, queryOne } from '../config/database';
 import { requireAdmin, requireAuth, requireSiteAdmin } from '../middleware/auth';
 import { deviceIdQuery, deviceSiteAccess, guardIdParams, strictId } from '../utils/siteAccess';
 import { withGuardedChange } from '../services/changeGuard/guardedRoute';
+import { hotspotEnabled } from '../middleware/hotspotEnabled';
 import { deviceIdFromQuery, deviceWriteLock } from '../services/changeGuard/deviceLock';
 import { decrypt } from '../utils/crypto';
 import { DEFAULT_CONFIG, parseConfig, parseHost, parseLogo, PortalError } from '../services/guestPortal/config';
@@ -76,7 +77,7 @@ router.get('/', async (req, res) => {
   });
 });
 
-router.put('/', requireSiteAdmin, async (req, res) => {
+router.put('/', requireSiteAdmin, hotspotEnabled, async (req, res) => {
   const body = req.body as { config?: unknown; logo?: unknown; enabled?: unknown; reviewed?: unknown };
   const id = deviceId(req);
   if (!await queryOne(`SELECT 1 FROM devices WHERE id = $1`, [id])) throw new PortalError('Equipamento não encontrado.', 404);
@@ -99,7 +100,7 @@ router.post('/preview', requireSiteAdmin, (req, res) => {
 
 // ─── On the router ───────────────────────────────────────────────────────────
 
-router.post('/router', requireSiteAdmin, deviceWriteLock(deviceIdFromQuery), async (req, res) => {
+router.post('/router', requireSiteAdmin, hotspotEnabled, deviceWriteLock(deviceIdFromQuery), async (req, res) => {
   const portal = await needPortal(req);
   const { host } = await portalSettings();
   if (!portal.enabled || !host) throw new PortalError('Ative e salve a página antes de colocá-la no roteador.');

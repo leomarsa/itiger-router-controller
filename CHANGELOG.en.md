@@ -9,9 +9,11 @@ were published; servers still showed them as 1.1.42. What came before is in [doc
 ## 2.24.0 - 2026-12-27
 
 ### What's new
+- **Hotspot option in the device's registration**: it starts off, and Guest Wi-Fi only shows and only changes the devices that have it. Routers that already had vouchers, a guests' page or a hotspot made by the panel stay marked. If one is missing, edit the device and tick **Hotspot**.
+- **Confirmation before configuring**: a window shows the router's name, IP, model and site and what will be done to it. The button is enabled only when you type the router's name.
 - **Users online on every hotspot**: one tab shows who is connected now, on which router, for how long, when it ends and how much they used. Search by login, IP or device and filter by router.
 - **Two ways to disconnect**: just take someone offline, and they can log in again, or end the login for good.
-- **Routers with a hotspot in one place**: how each one is doing, how many guests it has and how close it is to its license's limit. Another router is set up there too.
+- **Routers with a hotspot in one place**: how each one is doing, how many guests it has and how close it is to its license's limit.
 - **Guest Wi-Fi reorganized**: the tabs are now Users online, Routers and Registrations. Vouchers and the guests' page are inside each router.
 
 ## 2.23.0 - 2026-12-27

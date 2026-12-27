@@ -17,5 +17,5 @@ export const DEVICE_BASE_COLUMNS = `
   health_status, health_issues, health_checked_at, health_ignored,
   intermittent, intermittent_alert_after_min, ros_identity,
   ssh_only, api_checked_at, api_check_error, boot_at, jump_host_id,
-  contact_name, contact_whatsapp, contact_email
+  contact_name, contact_whatsapp, contact_email, hotspot_enabled
 `.trim();

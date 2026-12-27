@@ -9,6 +9,7 @@ import { generateCode, isVoucher, maskVouchersForReadOnly } from '../utils/vouch
 import { isIsolated } from '../utils/guestIsolation';
 import { forgetVoucher, saveVouchers, vouchersOf, type VoucherMode } from '../services/guestVouchers';
 import { forgetReading, hotspotsOnline, takeOffline } from '../services/hotspotOnline';
+import { hotspotEnabled } from '../middleware/hotspotEnabled';
 import { activeSite } from '../middleware/site';
 import { applyKit } from '../services/routerKit/apply';
 import { HOTSPOT, planKit, type KitOptions } from '../services/routerKit/plan';
@@ -20,6 +21,7 @@ const router = Router();
 router.use(requireAuth);
 // A site-scoped account only reaches devices in its own sites, with its role there (P1-7).
 router.use(deviceSiteAccess(deviceIdQuery));
+router.use(hotspotEnabled);
 // Viewers and read-only tokens never receive device secrets (Wi-Fi keys,
 // WireGuard private keys, SNMP communities, hotspot passwords).
 router.use(maskSecretsForReadOnly);
@@ -165,6 +167,12 @@ router.post('/kit', requireWrite, async (req, res) => {
   const options = kitOptions((req.body as { options?: unknown }).options);
   if (!options.kit || !options.ports || !options.gateway || options.rate === undefined) {
     res.status(400).json({ error: 'Confira a configuração antes de aplicar.' });
+    return;
+  }
+  // The person types the router's name, so the wrong one is never configured by a slip.
+  const typed = (req.body as { confirm_name?: unknown }).confirm_name;
+  if (typeof typed !== 'string' || typed.trim().toLowerCase() !== device.name.trim().toLowerCase()) {
+    res.status(400).json({ error: 'O nome digitado não é o desta RB. Nada foi alterado.' });
     return;
   }
   // Many steps on a router that may be far away: only on one that can restore itself.
@@ -316,10 +324,9 @@ router.delete('/active/:id', requireWrite, async (req, res) => {
   if (result !== undefined) res.json(result);
 });
 
-// GET /api/guest-wifi/online?all=1 — every hotspot in view and who is on it.
-// `all` looks again at the routers that had no hotspot.
+// GET /api/guest-wifi/online — every device marked for a hotspot in view, and who is on it
 router.get('/online', async (req, res) => {
-  res.json(await hotspotsOnline(req.user!, activeSite(req), req.query.all === '1'));
+  res.json(await hotspotsOnline(req.user!, activeSite(req)));
 });
 
 // POST /api/guest-wifi/online/end — take a guest off, or end their login too (`block`)
