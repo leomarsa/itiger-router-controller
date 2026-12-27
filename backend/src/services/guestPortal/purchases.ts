@@ -9,7 +9,8 @@ import { PaymentError } from '../payments/providers';
 import { BOUGHT, createLogin, createShortLogin, letIn, loginUrl, onRouter, recordAccess, routerOf } from './access';
 import { PortalError } from './config';
 import type { GuestData } from './registrations';
-import { openPortal, type Portal } from './store';
+import { openPortal, textOf, type Portal } from './store';
+import { explainsTime } from './texts';
 import { sendVouchers } from './voucherMessage';
 
 /**
@@ -19,7 +20,9 @@ import { sendVouchers } from './voucherMessage';
  * The gateway is asked while the page is open and by the poller after that, so
  * a guest who closes the page still gets what was paid for.
  */
-export type SoldPlan = Pick<Plan, 'name' | 'minutes' | 'down_mbps' | 'up_mbps' | 'max_devices'>;
+export type SoldPlan = Pick<Plan, 'name' | 'minutes' | 'down_mbps' | 'up_mbps' | 'max_devices'>
+  // Absent on what was sold before plans had it: those run from the first login.
+  & Partial<Pick<Plan, 'use_within_minutes'>>;
 export interface Purchase {
   id: number; public_id: string; portal_id: number | null; device_id: number | null; registration_id: number | null; gateway_id: number | null;
   test: boolean; plan: SoldPlan; amount_cents: number; status: 'pending' | 'paid' | 'expired' | 'failed';
@@ -32,7 +35,10 @@ export async function plansOf(portal: Portal): Promise<Plan[]> {
   if (!portal.config.pix || !portal.config.gateway_id) return [];
   const account = await gatewayAccount(portal.config.gateway_id);
   if (account?.provider !== SELLS) return [];
-  return (await listPlans()).filter((p) => p.active && (p.all_routers || p.device_ids.includes(portal.device_id)));
+  const plans = (await listPlans()).filter((p) => p.active && (p.all_routers || p.device_ids.includes(portal.device_id)));
+  // The terms guests accept here must already say how that time counts.
+  const explained = !plans.some((p) => p.use_within_minutes) || explainsTime((await textOf(portal.text_id))?.terms);
+  return explained ? plans : plans.filter((p) => !p.use_within_minutes);
 }
 
 export const purchaseOf = (portal: Portal, publicId: string): Promise<Purchase | null> =>
@@ -43,6 +49,8 @@ export const openPurchaseOf = (registrationId: number): Promise<Purchase | null>
   `SELECT p.* FROM guest_purchases p LEFT JOIN hotspot_vouchers v ON v.device_id = p.device_id AND v.name = p.code
     WHERE p.registration_id = $1 AND ((p.status = 'pending' AND p.pix_code IS NOT NULL AND p.expires_at > NOW())
        OR (p.status = 'paid' AND (p.delivered_at IS NULL OR (v.id IS NOT NULL AND v.expired_at IS NULL AND (v.expires_at IS NULL OR v.expires_at > NOW())))))
+      -- Time that counts by use may be over before its deadline.
+      AND NOT EXISTS (SELECT 1 FROM guest_accesses a WHERE a.registration_id = p.registration_id AND a.username = p.code AND a.left_seconds = 0)
     ORDER BY p.status = 'paid' DESC, p.id DESC LIMIT 1`, [registrationId]);
 
 export async function buy(portal: Portal, registrationId: number, guest: GuestData, planId: unknown, mac: string | null, link: string): Promise<string> {
@@ -54,8 +62,8 @@ export async function buy(portal: Portal, registrationId: number, guest: GuestDa
   if (again) return again.public_id;
 
   const account = (await gatewayAccount(portal.config.gateway_id!))!;
-  const { name, minutes, down_mbps, up_mbps, max_devices } = plan;
-  const sold: SoldPlan = { name, minutes, down_mbps, up_mbps, max_devices };
+  const { name, minutes, use_within_minutes, down_mbps, up_mbps, max_devices } = plan;
+  const sold: SoldPlan = { name, minutes, use_within_minutes, down_mbps, up_mbps, max_devices };
   const publicId = randomBytes(18).toString('base64url').replace(/[-_]/g, 'x');
   const row = (await queryOne<{ id: number }>(
     `INSERT INTO guest_purchases (public_id, portal_id, device_id, registration_id, gateway_id, provider, test, place, plan_id, plan, amount_cents, link, mac, expires_at)
@@ -81,7 +89,7 @@ async function deliver(p: Purchase): Promise<void> {
   const open = portal && await openPortal(portal.public_id);
   if (!open) return;
   const { device, server } = await routerOf(open);
-  await createLogin(device, server, { name: p.code, password: '', seconds: p.plan.minutes * 60, comment: `${BOUGHT}${p.public_id}`, limits: p.plan });
+  await createLogin(device, server, { name: p.code, password: '', seconds: p.plan.minutes * 60, useWithin: p.plan.use_within_minutes ? p.plan.use_within_minutes * 60 : null, comment: `${BOUGHT}${p.public_id}`, limits: p.plan });
   await query(
     `UPDATE guest_purchases SET delivered_at = NOW(), whatsapp = CASE WHEN $2 THEN 'waiting' END, whatsapp_at = CASE WHEN $2 THEN NOW() END
       WHERE id = $1 AND delivered_at IS NULL`, [p.id, open.config.pix_whatsapp]);

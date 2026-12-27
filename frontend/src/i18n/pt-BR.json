@@ -5763,6 +5763,7 @@
  "RouterHotspot#expired": "encerrado",
  "Delete voucher {0}? A guest using it loses access.": "Excluir o voucher {0}? O visitante que estiver usando perde o acesso.",
  "vouchers#{0} from the first login": "{0} após o primeiro acesso",
+ "vouchers#{0} online, within {1} of the first login": "{0} conectado, em até {1} após o primeiro acesso",
  "vouchers#{0} online": "{0} de uso",
  "After the first login": "Após o 1º acesso",
  "By time online": "Por tempo de uso",

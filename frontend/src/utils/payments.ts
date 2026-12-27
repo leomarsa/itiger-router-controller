@@ -1,6 +1,7 @@
 import type { HotspotPayment } from '../services/api';
 
 export type Period = 'today' | '7' | '30' | 'month' | 'all';
+export const PERIODS: Record<Period, string> = { today: 'Hoje', 7: 'Últimos 7 dias', 30: 'Últimos 30 dias', month: 'Este mês', all: 'Desde o início' };
 
 /** Where a period starts, at midnight on this computer; null for everything. */
 export function periodStart(period: Period, now = new Date()): string | null {

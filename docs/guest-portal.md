@@ -36,6 +36,7 @@ As portas mudam com `GUEST_HTTP_PORT` e `GUEST_HTTPS_PORT`, e `GUEST_BIND_ADDRES
 | E-mail | Só na compra por Pix: o Mercado Pago exige um para gerar a cobrança |
 | Endereço | Só se a opção estiver ligada, e nunca é obrigatório. O CEP preenche a rua pelo ViaCEP ou BrasilAPI |
 | Aparelho (MAC), IP na rede, início e fim da conexão | Registrados pelo sistema. Os sites visitados não são |
+| Quanto foi baixado e enviado | Só com **Guardar o consumo de cada acesso** marcado |
 
 O tempo grátis vale uma vez por CPF e por aparelho no intervalo escolhido. Voltando em até 30 dias no mesmo aparelho, o
 visitante não preenche tudo de novo, a menos que os textos tenham mudado.
@@ -46,7 +47,7 @@ Por enquanto, só com o Mercado Pago.
 
 1. No Mercado Pago, cadastre uma chave Pix na conta. Sem ela, a cobrança não é gerada.
 2. Em **Configurações, Gateway de Pagamento**, adicione a conta com o Access Token. Comece com uma chave de teste.
-3. Em **Wi-Fi de visitantes, Planos**, cadastre nome, valor, duração e velocidade, ou crie a tabela pronta e mude o que quiser.
+3. Em **Wi-Fi de visitantes, Planos**, cadastre nome, valor, duração, como o tempo conta e velocidade, ou crie a tabela pronta e mude o que quiser.
 4. Na **Página do visitante** do roteador, marque **Vender os planos por Pix**, escolha a conta que recebe e informe o
    endereço de quem vende. Só o administrador geral liga a venda ou troca a conta.
 5. Se a tela pedir, use **Atualizar no roteador**: as páginas novas levam o visitante de volta à compra.
@@ -68,6 +69,33 @@ plano não altera as compras já feitas.
 
 Em **WhatsApp de atendimento**, o número aparece com link na página de acesso, na da compra e na mensagem com o código.
 Sem ele, aparece o contato para privacidade.
+
+## Como o tempo conta
+
+Cada plano escolhe uma forma:
+
+- **Por uso**, sugerida para planos de horas: o tempo só passa enquanto o visitante está conectado. O plano tem também um
+  prazo para usar, contado desde o primeiro acesso (24 horas, por padrão); depois dele, o que sobrou se perde.
+- **Desde a ativação**, sugerida para diárias e eventos: corre sem parar desde o primeiro acesso.
+
+O roteador soma o tempo conectado e corta no limite. O prazo é controlado pelo servidor, que confere a cada minuto: se ele
+não alcançar o roteador, o código continua valendo até o limite de tempo conectado. Um aparelho que sai sem avisar leva
+cerca de 2 minutos para ser desconectado, e esse tempo conta.
+
+A regra aparece ao lado de cada plano, na página da compra, no WhatsApp com o código e nos termos de uso. Nas páginas
+abertas antes da versão 2.30.0, os planos por uso só aparecem depois que você confere os textos novos, marca que foram
+revisados e salva a página. Os visitantes fazem o aceite de novo no próximo acesso. O que já foi vendido não muda.
+
+## Acompanhar o uso
+
+A aba **Histórico de uso** mostra cada acesso de cada visitante: quando usou, por quanto tempo ficou online, quanto baixou e
+enviou, e quanto falta, mesmo com ele desconectado. Dá para filtrar por período, situação e roteador, e buscar por código,
+CPF ou aparelho. O nome abre o cadastro, com o uso e as conexões dele. Só administradores veem, e cada consulta fica na
+auditoria. Os números são lidos dos roteadores a cada minuto, então o último minuto de uma conexão pode ficar de fora.
+
+O consumo só é guardado com **Guardar o consumo de cada acesso** marcado na página do visitante, porque o aviso de
+privacidade precisa dizer isso. Nas páginas criadas antes da versão 2.30.0 a opção vem desligada. Os sites visitados nunca
+são registrados. Quem entra sem passar pela página do visitante não aparece no histórico.
 
 ## Acompanhar as vendas
 

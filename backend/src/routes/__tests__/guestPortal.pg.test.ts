@@ -262,6 +262,72 @@ suite('guest portal', () => {
     expect((await api('get', '/')).body.counts).toBeNull();
   });
 
+  it('keeps what each access used and what is left, for administrators', async () => {
+    const page = await open();
+    const usage = async (over: object = {}) => (await request(app).post('/p/usage').send(over)).body;
+    const free = await enter(page, { ...GUEST, kind: 'free' });
+    expect(free.status).toBe(200);
+    const login = String(router.rows(`${HS}/user`)[0]!['name']);
+    await enter(page, { ...GUEST, cpf: '123.456.789-09', code: 'DADO-2345', mac: 'AA:BB:CC:00:11:33' });
+    await enter(page, { ...GUEST, cpf: '390.533.447-05', code: 'ERRO-9999', mac: 'AA:BB:CC:00:11:55' });
+    // A voucher that counts the time online and has a data limit; the router leaves the open session out of the user.
+    router.rows(`${HS}/user`).push({ '.id': '*90', name: 'DADO-2345', uptime: '10m', 'bytes-in': '100', 'bytes-out': '900', 'limit-uptime': '1h', 'limit-bytes-total': '10000' });
+    const active = [
+      { '.id': '*A', user: login, address: '10.5.50.9', 'mac-address': MAC, uptime: '5m', 'bytes-in': '200', 'bytes-out': '3000' },
+      { '.id': '*B', user: 'DADO-2345', address: '10.5.50.8', 'mac-address': 'AA:BB:CC:00:11:33', uptime: '20m', 'bytes-in': '1000', 'bytes-out': '2000' }];
+    router.tables[`${HS}/active`] = active;
+    await access.watchConnections();
+    await db.query(`UPDATE hotspot_vouchers SET first_used_at = NOW() - INTERVAL '5 minutes', expires_at = NOW() + INTERVAL '25 minutes' WHERE name = $1`, [login]);
+    active[0]!['bytes-out'] = '5000';
+    await access.watchConnections();
+    const all = await usage();
+    // The code that never let anyone in isn't there.
+    expect(all.rows).toMatchObject([
+      { code: 'DADO-2345', kind: 'voucher', state: 'online', name: 'Marina C.', total_seconds: 3600, left_seconds: 1800, total_bytes: 10_000, left_bytes: 6000, downloaded: 2000, uploaded: 1000, connections: 1 },
+      { code: login, kind: 'free', state: 'online', total_seconds: 1800, left_seconds: null, downloaded: 5000, uploaded: 200 }]);
+    expect(all.rows[1].online_seconds).toBeGreaterThanOrEqual(300);
+    expect(all).toMatchObject({ more: false, totals: { accesses: 2, online: 2, downloaded: 7000, uploaded: 1200 }, routers: [{ id: deviceId, keeps: true }] });
+    expect(JSON.stringify(all)).not.toMatch(/12345678909|data_encrypted|99999/);
+
+    // Out and back within the minute: the count starts again, and nothing is lost.
+    Object.assign(active[0]!, { uptime: '10s', 'bytes-out': '40', 'bytes-in': '10' });
+    router.tables[`${HS}/active`] = [active[0]!];
+    await access.watchConnections();
+    expect((await usage({ text: login })).rows).toMatchObject([{ connections: 2, downloaded: 5040, uploaded: 210 }]);
+    expect((await usage({ state: 'active' })).rows).toMatchObject([{ code: 'DADO-2345', left_seconds: 3000 }]);
+
+    // Deleted or ended by hand, and later off the router: the history stays.
+    router.tables[`${HS}/active`] = [];
+    await db.query(`UPDATE hotspot_vouchers SET expires_at = NOW() - INTERVAL '1 second', expired_at = NOW() WHERE name = $1`, [login]);
+    await access.watchConnections();
+    expect(await db.query(`SELECT 1 FROM hotspot_vouchers`)).toEqual([]);
+    const { rows: [over] } = await usage({ state: 'ended' });
+    expect(over).toMatchObject({ code: login, total_seconds: 1800, downloaded: 5040 });
+    expect((await api('get', `/registrations/${over.registration_id}`)).body).toMatchObject({ usage: [{ code: login }], connections: [{ downloaded: 40 }, { downloaded: 5000 }] });
+
+    expect((await usage({ text: '529.982.247-25' })).rows).toHaveLength(1);
+    expect((await usage({ text: 'aa:bb:cc:00:11:33' })).rows).toHaveLength(1);
+    expect((await usage({ from: new Date(Date.now() + 60_000).toISOString() })).rows).toEqual([]);
+    expect((await usage({ device_id: deviceId + 999 })).error).toMatch(/Filtro inválido/);
+    const lines = async () => Number((await db.query<{ n: string }>(`SELECT COUNT(*) AS n FROM audit_log`))[0]!.n);
+    const before = await lines();
+    await usage({ again: true });
+    expect(await lines()).toBe(before);
+    currentUser = { userId: 2, username: 'op', role: 'operator' };
+    expect(await usage()).toMatchObject({ rows: [], routers: [] });
+  });
+
+  it("keeps no amount of data while the page's notice doesn't mention it", async () => {
+    const page = await open();
+    await enter(page, GUEST);
+    expect((await db.query<{ privacy: string }>(`SELECT privacy FROM guest_portal_texts`))[0]!.privacy).toMatch(/CONSUMO DO SEU ACESSO/);
+    await db.query(`UPDATE guest_portals SET config = config - 'keep_usage'`);
+    expect((await api('get', '/')).body.config.keep_usage).toBe(false);
+    router.rows(`${HS}/active`).push({ '.id': '*A', user: 'ABCD-2345', address: '10.5.50.9', 'mac-address': MAC, uptime: '5m', 'bytes-in': '200', 'bytes-out': '3000' });
+    await access.watchConnections();
+    expect((await request(app).post('/p/usage').send({})).body).toMatchObject({ rows: [{ downloaded: null, uploaded: null, connections: 1 }], routers: [{ keeps: false }] });
+  });
+
   it('deletes by itself when the time is up', async () => {
     const page = await open({ retention_months: 3 });
     await enter(page, GUEST);

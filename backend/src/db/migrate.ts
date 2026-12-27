@@ -2398,6 +2398,8 @@ CREATE TABLE IF NOT EXISTS guest_registrations (
 );
 CREATE INDEX IF NOT EXISTS idx_guest_registrations_cpf ON guest_registrations (portal_id, cpf_hash);
 CREATE INDEX IF NOT EXISTS idx_guest_registrations_seen ON guest_registrations (portal_id, last_access_at);
+-- The time online it gives, when that is what counts; valid_seconds is then how long there is to use it.
+ALTER TABLE hotspot_vouchers ADD COLUMN IF NOT EXISTS online_seconds INTEGER;
 -- Which hotspot login each registration used.
 CREATE TABLE IF NOT EXISTS guest_accesses (
   id               SERIAL PRIMARY KEY,
@@ -2452,6 +2454,8 @@ CREATE TABLE IF NOT EXISTS hotspot_plans (
   created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+-- Null: the time runs from the first login. A number: only the time online counts, and it must be used within these minutes of the first login.
+ALTER TABLE hotspot_plans ADD COLUMN IF NOT EXISTS use_within_minutes INTEGER;
 CREATE TABLE IF NOT EXISTS hotspot_plan_routers (
   plan_id    INTEGER NOT NULL REFERENCES hotspot_plans(id) ON DELETE CASCADE,
   device_id  INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
@@ -2512,6 +2516,14 @@ CREATE TABLE IF NOT EXISTS guest_connections (
   last_seen_at TIMESTAMPTZ NOT NULL,
   ended_at    TIMESTAMPTZ
 );
+ALTER TABLE guest_connections ADD COLUMN IF NOT EXISTS downloaded BIGINT;
+ALTER TABLE guest_connections ADD COLUMN IF NOT EXISTS uploaded BIGINT;
+-- What the login was worth, kept after it leaves the router (services/guestPortal/usage).
+ALTER TABLE guest_accesses ADD COLUMN IF NOT EXISTS ends_at TIMESTAMPTZ;
+ALTER TABLE guest_accesses ADD COLUMN IF NOT EXISTS total_seconds INTEGER;
+ALTER TABLE guest_accesses ADD COLUMN IF NOT EXISTS left_seconds INTEGER;
+ALTER TABLE guest_accesses ADD COLUMN IF NOT EXISTS total_bytes BIGINT;
+ALTER TABLE guest_accesses ADD COLUMN IF NOT EXISTS left_bytes BIGINT;
 CREATE INDEX IF NOT EXISTS idx_guest_connections_access ON guest_connections (access_id);
 CREATE INDEX IF NOT EXISTS idx_guest_connections_open ON guest_connections (access_id) WHERE ended_at IS NULL;
 -- What a guest asks about their own data (LGPD, art. 18).

@@ -10,12 +10,13 @@ import PortalRegistrations from '../components/guestPortal/PortalRegistrations';
 import { errorText, Failure } from '../components/guestPortal/parts';
 import HotspotPayments from '../components/hotspot/HotspotPayments';
 import HotspotRouters from '../components/hotspot/HotspotRouters';
+import HotspotUsage from '../components/hotspot/HotspotUsage';
 import HotspotPlans from '../components/hotspot/HotspotPlans';
 import OnlineGuests from '../components/hotspot/OnlineGuests';
 import RouterHotspot from '../components/hotspot/RouterHotspot';
 import Tabs from '../components/hotspot/Tabs';
 
-type Tab = 'online' | 'routers' | 'plans' | 'payments' | 'registrations';
+type Tab = 'online' | 'usage' | 'routers' | 'plans' | 'payments' | 'registrations';
 
 /** Every hotspot in one place: who is online, the routers, the plans, and who registered. The tab and router are in the address. */
 export default function GuestWifiPage() {
@@ -30,7 +31,7 @@ export default function GuestWifiPage() {
   // Only what was marked for it in its registration, so a production router is never one click away.
   const hosts = ((devices.data ?? []) as Device[]).filter((d) => d.hotspot_enabled && (d.device_type === 'wireless_ap' || d.device_type === 'router'));
   const administered = hosts.filter((d) => isAdminIn(d.site_id));
-  const tab: Tab = wanted === 'routers' || ((wanted === 'plans' || wanted === 'payments') && isFleetAdmin) || (wanted === 'registrations' && administered.length > 0) ? wanted : 'online';
+  const tab: Tab = wanted === 'routers' || ((wanted === 'plans' || wanted === 'payments') && isFleetAdmin) || ((wanted === 'registrations' || wanted === 'usage') && administered.length > 0) ? wanted : 'online';
   const open = tab === 'routers' ? hosts.find((d) => d.id === routerId) : undefined;
 
   const { data, error, isFetching, refetch } = useQuery({
@@ -56,7 +57,9 @@ export default function GuestWifiPage() {
       </div>
 
       <Tabs value={tab} onChange={(t) => go(t)} tabs={[
-        ['online', 'Usuários online'], ['routers', 'Roteadores'],
+        ['online', 'Usuários online'],
+        ...(administered.length > 0 ? [['usage', 'Histórico de uso'] as [Tab, string]] : []),
+        ['routers', 'Roteadores'],
         ...(isFleetAdmin ? [['plans', 'Planos'], ['payments', 'Pagamentos']] as [Tab, string][] : []),
         ...(administered.length > 0 ? [['registrations', 'Cadastros'] as [Tab, string]] : []),
       ]} />
@@ -68,6 +71,8 @@ export default function GuestWifiPage() {
         <HotspotPlans routers={hosts} />
       ) : tab === 'payments' ? (
         <HotspotPayments routers={hosts} />
+      ) : tab === 'usage' ? (
+        <HotspotUsage onPage={(id) => go('routers', id)} />
       ) : tab === 'registrations' && chosen ? (
         <>
           <div className="flex flex-wrap items-center gap-3 text-sm text-gray-700 dark:text-slate-300">

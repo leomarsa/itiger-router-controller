@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -17,6 +18,10 @@ function duration(minutes: number): string {
   return `${amount} minutos`;
 }
 
+/** How the minutes count, for who sells. */
+const counting = (p: HotspotPlan): string => (p.use_within_minutes
+  ? `Conta por uso, em até ${duration(p.use_within_minutes)} depois da ativação` : 'Conta desde a ativação');
+
 function Form({ plan, routers, onClose, onSaved }: { plan: HotspotPlan | null; routers: Device[]; onClose: () => void; onSaved: () => void }) {
   const id = useId();
   const time = splitMinutes(plan?.minutes ?? UNITS.days);
@@ -24,6 +29,12 @@ function Form({ plan, routers, onClose, onSaved }: { plan: HotspotPlan | null; r
   const [price, setPrice] = useState(plan ? (plan.price_cents / 100).toFixed(2).replace('.', ',') : '');
   const [amount, setAmount] = useState(String(time.amount));
   const [unit, setUnit] = useState<Unit>(time.unit);
+  // Until somebody chooses: hours count by use, days from the first login.
+  const [picked, setPicked] = useState<'use' | 'clock' | null>(plan ? (plan.use_within_minutes ? 'use' : 'clock') : null);
+  const mode = picked ?? (unit === 'days' ? 'clock' : 'use');
+  const limit = splitMinutes(plan?.use_within_minutes ?? UNITS.days);
+  const [within, setWithin] = useState(String(limit.unit === 'days' && limit.amount === 1 ? 24 : limit.amount));
+  const [withinUnit, setWithinUnit] = useState<Unit>(limit.unit === 'days' && limit.amount === 1 ? 'hours' : limit.unit);
   const [down, setDown] = useState(plan?.down_mbps ? String(plan.down_mbps) : '');
   const [up, setUp] = useState(plan?.up_mbps ? String(plan.up_mbps) : '');
   const [devices, setDevices] = useState(String(plan?.max_devices ?? 1));
@@ -45,7 +56,8 @@ function Form({ plan, routers, onClose, onSaved }: { plan: HotspotPlan | null; r
       <form className="space-y-4" onSubmit={(e) => {
         e.preventDefault();
         if (cents !== null) save.mutate({
-          name, price_cents: cents, minutes: Math.round(Number(amount) * UNITS[unit]), down_mbps: speed(down), up_mbps: speed(up),
+          name, price_cents: cents, minutes: Math.round(Number(amount) * UNITS[unit]),
+          use_within_minutes: mode === 'use' ? Math.round(Number(within) * UNITS[withinUnit]) : null, down_mbps: speed(down), up_mbps: speed(up),
           max_devices: Number(devices), active, all_routers: all, device_ids: all ? [] : chosen,
         });
       }}>
@@ -67,7 +79,6 @@ function Form({ plan, routers, onClose, onSaved }: { plan: HotspotPlan | null; r
                 {(Object.keys(UNITS) as Unit[]).map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
               </select>
             </div>
-            <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">Tempo corrido, a partir da primeira conexão.</p>
           </div>
           <div>
             <label className="label" htmlFor={`${id}-devices`}>Aparelhos ao mesmo tempo</label>
@@ -84,6 +95,24 @@ function Form({ plan, routers, onClose, onSaved }: { plan: HotspotPlan | null; r
           </div>
           <p className="sm:col-span-2 -mt-3 text-xs text-gray-500 dark:text-slate-400">Em branco, vale o limite que já existe no roteador.</p>
         </div>
+        <fieldset className="space-y-2 text-sm text-gray-700 dark:text-slate-300">
+          <legend className="label">Como o tempo conta</legend>
+          <label className="flex items-start gap-2"><input type="radio" className="mt-1" name={`${id}-mode`} checked={mode === 'use'} onChange={() => setPicked('use')} />
+            <span>Por uso<span className="block text-xs text-gray-500 dark:text-slate-400">Só enquanto está conectado. Ao sair, para, e o visitante usa o resto depois.</span></span></label>
+          {mode === 'use' && (
+            <div className="pl-6">
+              <label className="label" htmlFor={`${id}-within`}>Prazo para usar, a partir da primeira conexão</label>
+              <div className="flex gap-2 max-w-xs">
+                <input id={`${id}-within`} type="number" min={1} step={1} required className="input w-24" value={within} onChange={(e) => setWithin(e.target.value)} />
+                <select className="input flex-1 min-w-0" aria-label="Unidade do prazo" value={withinUnit} onChange={(e) => setWithinUnit(e.target.value as Unit)}>
+                  {(Object.keys(UNITS) as Unit[]).map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
+                </select>
+              </div>
+            </div>
+          )}
+          <label className="flex items-start gap-2"><input type="radio" className="mt-1" name={`${id}-mode`} checked={mode === 'clock'} onChange={() => setPicked('clock')} />
+            <span>Desde a ativação<span className="block text-xs text-gray-500 dark:text-slate-400">Sem parar desde a primeira conexão, mesmo desconectado.</span></span></label>
+        </fieldset>
         <fieldset className="space-y-2 text-sm text-gray-700 dark:text-slate-300">
           <legend className="label">Onde vender</legend>
           <label className="flex items-center gap-2"><input type="radio" name={`${id}-where`} checked={all} onChange={() => setAll(true)} />Todos os roteadores com hotspot</label>
@@ -116,6 +145,8 @@ export default function HotspotPlans({ routers }: { routers: Device[] }) {
   const qc = useQueryClient();
   const [editing, setEditing] = useState<HotspotPlan | 'new' | null>(null);
   const { data: plans, error } = useQuery({ queryKey: KEY, queryFn: () => plansApi.list().then((r) => r.data) });
+  const byUse = plans?.some((p) => p.active && p.use_within_minutes) ?? false;
+  const old = useQuery({ queryKey: ['hotspot-plans-old-pages'], queryFn: () => plansApi.oldPages().then((r) => r.data), enabled: byUse });
   const refresh = () => { void qc.invalidateQueries({ queryKey: KEY }); };
   const order = useMutation({ meta: { inlineError: true }, mutationFn: (ids: number[]) => plansApi.order(ids), onSuccess: (r) => qc.setQueryData(KEY, r.data) });
   const starter = useMutation({ meta: { inlineError: true }, mutationFn: () => plansApi.starter(), onSuccess: (r) => qc.setQueryData(KEY, r.data) });
@@ -133,11 +164,17 @@ export default function HotspotPlans({ routers }: { routers: Device[] }) {
         <button className="btn-primary flex items-center gap-1.5 self-start whitespace-nowrap" onClick={() => setEditing('new')}><Plus className="w-4 h-4" />Novo plano</button>
       </div>
       {(order.error || remove.error || starter.error) && <Failure>{errorText(order.error ?? remove.error ?? starter.error, 'Não foi possível salvar a mudança.')}</Failure>}
+      {byUse && old.data && old.data.length > 0 && (
+        <div className="card p-4 text-sm text-gray-700 dark:text-slate-300 space-y-2">
+          <p>Os planos por uso ainda não aparecem ao visitante nestes roteadores, porque os termos em vigor não explicam essa contagem. Abra a página do visitante, confira os textos novos, marque que foram revisados e salve.</p>
+          <p className="flex flex-wrap gap-x-4 gap-y-1">{old.data.map((r) => <Link key={r.id} className="text-blue-600 dark:text-blue-400 hover:underline" to={`?tab=routers&router=${r.id}`}>{r.name}</Link>)}</p>
+        </div>
+      )}
       {plans.length === 0 ? (
         <div className="card p-8 text-center text-sm text-gray-600 dark:text-slate-300 space-y-3">
           <p>Nenhum plano ainda. Crie o seu, ou comece com esta tabela e mude o que quiser:</p>
           <ul className="space-y-1">
-            <li>1 hora por R$ 3,00</li>
+            <li>1 hora por R$ 3,00, contada por uso, em até 24 horas</li>
             <li>1 dia por R$ 8,00</li>
             <li>7 dias por R$ 29,90, para 2 aparelhos</li>
             <li>Evento de 2 dias por R$ 15,00, que começa desligado</li>
@@ -156,6 +193,7 @@ export default function HotspotPlans({ routers }: { routers: Device[] }) {
                 <p className="text-sm text-gray-600 dark:text-slate-300">
                   {[duration(p.minutes), p.down_mbps ? `${p.down_mbps}/${p.up_mbps} Mbps` : 'Velocidade do roteador', p.max_devices === 1 ? '1 aparelho' : `${p.max_devices} aparelhos`].join(' · ')}
                 </p>
+                <p className="text-sm text-gray-600 dark:text-slate-300">{counting(p)}</p>
                 <p className="text-xs text-gray-500 dark:text-slate-400 break-words">{where(p)}</p>
               </div>
               <strong className={clsx('text-lg font-bold tabular-nums text-gray-900 dark:text-white', !p.active && 'opacity-60')}>{money(p.price_cents)}</strong>

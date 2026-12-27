@@ -7,6 +7,8 @@ import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
 import { addressLine, daysLeft, formatCpf, formatMobile, recordText } from '../../utils/guestPortal';
 import { money } from '../../utils/plans';
 import { PaymentBadge } from '../hotspot/PaymentBadge';
+import { accessName, DataOf, LeftOf, OnlineTime, UsageBadge } from '../hotspot/UsageParts';
+import { span } from '../../utils/usage';
 import { Dialog, errorText, Failure, Section } from './parts';
 
 const KINDS: Record<string, string> = { voucher: 'Voucher', free: 'Grátis', pix: 'Pix', pay: 'Tempo para pagar' };
@@ -129,6 +131,23 @@ export function RecordDialog({ deviceId, id, onClose }: { deviceId: number; id: 
               <div key={k}><dt className="text-xs text-gray-500 dark:text-slate-400">{k}</dt><dd className="text-gray-900 dark:text-white break-words">{v}</dd></div>
             ))}
           </dl>
+          {data.usage.length > 0 && (
+            <div>
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1">Uso dos acessos</h3>
+              <ul className="rounded-lg border border-gray-200 dark:border-slate-700 divide-y divide-gray-100 dark:divide-slate-700/50 max-h-80 overflow-y-auto text-sm text-gray-700 dark:text-slate-300">
+                {data.usage.map((u) => (
+                  <li key={u.id} className="px-4 py-3 space-y-2">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="font-medium text-gray-900 dark:text-white">{accessName(u)}</span><UsageBadge state={u.state} /><span className="font-mono text-xs sm:ml-auto">{u.code}</span></div>
+                    <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      <div><dt className="text-xs text-gray-500 dark:text-slate-400">Tempo online</dt><dd><OnlineTime usage={u} /></dd></div>
+                      <div><dt className="text-xs text-gray-500 dark:text-slate-400">Consumo</dt><dd><DataOf down={u.downloaded} up={u.uploaded} /></dd></div>
+                      <div className="max-sm:col-span-2"><dt className="text-xs text-gray-500 dark:text-slate-400">Quanto falta</dt><dd><LeftOf usage={u} /></dd></div>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {data.purchases.length > 0 && (
             <div>
               <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1">Compras</h3>
@@ -145,14 +164,14 @@ export function RecordDialog({ deviceId, id, onClose }: { deviceId: number; id: 
           )}
           <div>
             <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1">Conexões</h3>
-            <p className="text-xs text-gray-500 dark:text-slate-400 mb-2">Só data, aparelho e endereço na rede. Os sites visitados não são registrados.</p>
+            <p className="text-xs text-gray-500 dark:text-slate-400 mb-2">Data, duração, consumo, aparelho e endereço na rede. Os sites visitados não são registrados.</p>
             {data.connections.length === 0 ? <p className="text-sm text-gray-500 dark:text-slate-400">Nenhuma conexão registrada.</p> : (
               <div className="overflow-auto max-h-64 rounded-lg border border-gray-200 dark:border-slate-700">
                 <table className="w-full">
-                  <thead className="bg-gray-50 dark:bg-slate-800"><tr><th className={TH}>Início</th><th className={TH}>Fim</th><th className={TH}>IP</th><th className={TH}>Aparelho</th></tr></thead>
+                  <thead className="bg-gray-50 dark:bg-slate-800"><tr><th className={TH}>Início</th><th className={TH}>Fim</th><th className={TH}>Duração</th><th className={TH}>Consumo</th><th className={TH}>IP</th><th className={TH}>Aparelho</th></tr></thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-slate-700/50">
                     {data.connections.map((c) => (
-                      <tr key={`${c.started_at} ${c.mac}`}><td className={TD}>{formatDateTime(c.started_at)}</td><td className={TD}>{c.ended_at ? formatDateTime(c.ended_at) : 'Online'}</td><td className={TD}>{c.ip}</td><td className={TD}>{c.mac}</td></tr>
+                      <tr key={`${c.started_at} ${c.mac}`}><td className={TD}>{formatDateTime(c.started_at)}</td><td className={TD}>{c.ended_at ? formatDateTime(c.ended_at) : 'Online'}</td><td className={TD}>{span((new Date(c.last_seen_at).getTime() - new Date(c.started_at).getTime()) / 1000)}</td><td className={TD}><DataOf down={c.downloaded} up={c.uploaded} /></td><td className={TD}>{c.ip}</td><td className={TD}>{c.mac}</td></tr>
                     ))}
                   </tbody>
                 </table>

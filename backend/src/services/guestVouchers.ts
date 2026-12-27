@@ -19,24 +19,33 @@ export type VoucherMode = 'usage' | 'first_login' | 'until';
 
 export interface VoucherRow {
   name: string; mode: VoucherMode; valid_seconds: number | null;
+  /** Set when only the time online counts: how much of it. The router stops it there; the deadline is how long there is to use it. */
+  online_seconds: number | null;
   first_used_at: Date | null; expires_at: Date | null; expired_at: Date | null;
 }
 
-export async function saveVouchers(deviceId: number, names: string[], mode: VoucherMode, seconds: number | null, until: Date | null): Promise<void> {
+export async function saveVouchers(deviceId: number, names: string[], mode: VoucherMode, seconds: number | null, until: Date | null, online: number | null = null): Promise<void> {
   if (mode === 'usage' || names.length === 0) return;
   await query(
-    `INSERT INTO hotspot_vouchers (device_id, name, mode, valid_seconds, expires_at)
-     SELECT $1, n, $3, $4, $5 FROM unnest($2::text[]) n
-     ON CONFLICT (device_id, name) DO UPDATE SET mode = EXCLUDED.mode, valid_seconds = EXCLUDED.valid_seconds,
+    `INSERT INTO hotspot_vouchers (device_id, name, mode, valid_seconds, expires_at, online_seconds)
+     SELECT $1, n, $3, $4, $5, $6 FROM unnest($2::text[]) n
+     ON CONFLICT (device_id, name) DO UPDATE SET mode = EXCLUDED.mode, valid_seconds = EXCLUDED.valid_seconds, online_seconds = EXCLUDED.online_seconds,
        expires_at = EXCLUDED.expires_at, first_used_at = NULL, expired_at = NULL, created_at = NOW()`,
-    [deviceId, names, mode, seconds, until]);
+    [deviceId, names, mode, seconds, until, online]);
 }
 
 export const vouchersOf = (deviceId: number): Promise<VoucherRow[]> => query<VoucherRow>(
-  `SELECT name, mode, valid_seconds, first_used_at, expires_at, expired_at FROM hotspot_vouchers WHERE device_id = $1`, [deviceId]);
+  `SELECT name, mode, valid_seconds, online_seconds, first_used_at, expires_at, expired_at FROM hotspot_vouchers WHERE device_id = $1`, [deviceId]);
 
-export const forgetVoucher = (deviceId: number, name: string): Promise<unknown> =>
-  query(`DELETE FROM hotspot_vouchers WHERE device_id = $1 AND name = $2`, [deviceId, name]);
+/** On the history of who used this login: it is worth nothing from now on, if it still was. */
+export const endAccesses = (deviceId: number, name: string): Promise<unknown> => query(
+  `UPDATE guest_accesses SET ends_at = LEAST(ends_at, NOW()) WHERE username = $2 AND registration_id IN (
+     SELECT r.id FROM guest_registrations r JOIN guest_portals p ON p.id = r.portal_id WHERE p.device_id = $1)`, [deviceId, name]);
+
+export async function forgetVoucher(deviceId: number, name: string): Promise<void> {
+  await query(`DELETE FROM hotspot_vouchers WHERE device_id = $1 AND name = $2`, [deviceId, name]);
+  await endAccesses(deviceId, name);
+}
 
 type Pending = VoucherRow & { id: number; created_at: Date };
 

@@ -6,6 +6,11 @@ import { query, queryOne, transaction } from '../config/database';
  */
 export interface Plan {
   id: number; name: string; price_cents: number; minutes: number;
+  /**
+   * How the minutes count. Null: without a pause from the first login. A number:
+   * only while online, and they must be used within this long of the first login.
+   */
+  use_within_minutes: number | null;
   /** Mbps; null leaves the router's own limit. */
   down_mbps: number | null; up_mbps: number | null;
   /** How many of the buyer's devices may be online at once. */
@@ -16,7 +21,7 @@ export interface Plan {
 /** The message is shown to the person as it is. */
 export class PlanError extends Error {}
 
-const SELECT = `SELECT p.id, p.name, p.price_cents, p.minutes, p.down_mbps, p.up_mbps, p.max_devices, p.active, p.all_routers,
+const SELECT = `SELECT p.id, p.name, p.price_cents, p.minutes, p.use_within_minutes, p.down_mbps, p.up_mbps, p.max_devices, p.active, p.all_routers,
     COALESCE((SELECT array_agg(r.device_id ORDER BY r.device_id) FROM hotspot_plan_routers r WHERE r.plan_id = p.id), '{}') AS device_ids
   FROM hotspot_plans p`;
 
@@ -38,20 +43,23 @@ function parse(body: Record<string, unknown>): Omit<Plan, 'id'> {
   const down = speed(body.down_mbps);
   const up = speed(body.up_mbps);
   if ((down === null) !== (up === null)) throw new PlanError('Informe as duas velocidades, ou deixe as duas em branco.');
+  const minutes = whole(body.minutes, 5, 366 * 1440, 'A duração vai de 5 minutos a 366 dias.');
+  const within = body.use_within_minutes === null || body.use_within_minutes === undefined ? null
+    : whole(body.use_within_minutes, minutes, 366 * 1440, 'O prazo para usar não pode ser menor que a duração do plano, nem maior que 366 dias.');
   return {
     name, active: body.active, all_routers: body.all_routers, device_ids: body.all_routers ? [] : ids as number[], down_mbps: down, up_mbps: up,
     price_cents: whole(body.price_cents, 1, 1_000_000, 'O valor vai de R$ 0,01 a R$ 10.000,00.'),
-    minutes: whole(body.minutes, 5, 366 * 1440, 'A duração vai de 5 minutos a 366 dias.'),
+    minutes, use_within_minutes: within,
     max_devices: whole(body.max_devices, 1, 10, 'O plano vale para 1 a 10 aparelhos.'),
   };
 }
 
 /** A first table to start from, in the order guests see it; only the event one starts off. */
 const STARTER = ([
-  ['Uma hora', 300, 60, 10, 5, 1, true], ['Um dia', 800, 1440, 20, 10, 1, true],
-  ['Uma semana', 2990, 10_080, 20, 10, 2, true], ['Evento, dois dias', 1500, 2880, null, null, 1, false],
-] as const).map(([name, price_cents, minutes, down_mbps, up_mbps, max_devices, active]) =>
-  ({ name, price_cents, minutes, down_mbps, up_mbps, max_devices, active, all_routers: true }));
+  ['Uma hora', 300, 60, 1440, 10, 5, 1, true], ['Um dia', 800, 1440, null, 20, 10, 1, true],
+  ['Uma semana', 2990, 10_080, null, 20, 10, 2, true], ['Evento, dois dias', 1500, 2880, null, null, null, 1, false],
+] as const).map(([name, price_cents, minutes, use_within_minutes, down_mbps, up_mbps, max_devices, active]) =>
+  ({ name, price_cents, minutes, use_within_minutes, down_mbps, up_mbps, max_devices, active, all_routers: true }));
 
 /** Only on an empty list: never beside, or over, somebody's own prices. */
 export async function createStarterPlans(): Promise<Plan[]> {
@@ -66,15 +74,15 @@ export async function savePlan(body: Record<string, unknown>, id: number | null)
   if (await queryOne(`SELECT 1 FROM hotspot_plans WHERE LOWER(name) = LOWER($1) AND id IS DISTINCT FROM $2::int`, [p.name, id])) {
     throw new PlanError('Já existe um plano com esse nome.');
   }
-  const values = [p.name, p.price_cents, p.minutes, p.down_mbps, p.up_mbps, p.max_devices, p.active, p.all_routers];
+  const values = [p.name, p.price_cents, p.minutes, p.down_mbps, p.up_mbps, p.max_devices, p.active, p.all_routers, p.use_within_minutes];
   const saved = await transaction(async (client) => {
     const { rows } = id === null
       ? await client.query<{ id: number }>(
-        `INSERT INTO hotspot_plans (name, price_cents, minutes, down_mbps, up_mbps, max_devices, active, all_routers, position)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, (SELECT COALESCE(MAX(position), 0) + 1 FROM hotspot_plans)) RETURNING id`, values)
+        `INSERT INTO hotspot_plans (name, price_cents, minutes, down_mbps, up_mbps, max_devices, active, all_routers, use_within_minutes, position)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, (SELECT COALESCE(MAX(position), 0) + 1 FROM hotspot_plans)) RETURNING id`, values)
       : await client.query<{ id: number }>(
         `UPDATE hotspot_plans SET name = $1, price_cents = $2, minutes = $3, down_mbps = $4, up_mbps = $5, max_devices = $6,
-                active = $7, all_routers = $8, updated_at = NOW() WHERE id = $9 RETURNING id`, [...values, id]);
+                active = $7, all_routers = $8, use_within_minutes = $9, updated_at = NOW() WHERE id = $10 RETURNING id`, [...values, id]);
     const plan = rows[0]?.id;
     if (plan === undefined) return null;
     await client.query(`DELETE FROM hotspot_plan_routers WHERE plan_id = $1`, [plan]);

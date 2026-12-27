@@ -20,7 +20,7 @@ const PG = process.env.PG_E2E_URL;
 const suite = PG ? describe : describe.skip;
 jest.setTimeout(120_000);
 
-const DAY = { name: 'Um dia', price_cents: 500, minutes: 1440, down_mbps: 10, up_mbps: 5, max_devices: 1, active: true, all_routers: true, device_ids: [] as number[] };
+const DAY = { name: 'Um dia', price_cents: 500, minutes: 1440, down_mbps: 10, up_mbps: 5, use_within_minutes: null, max_devices: 1, active: true, all_routers: true, device_ids: [] as number[] };
 
 suite('hotspot plans', () => {
   /* eslint-disable @typescript-eslint/no-require-imports */
@@ -87,7 +87,7 @@ suite('hotspot plans', () => {
   it('refuses what makes no sense', async () => {
     for (const [change, error] of [
       [{ name: 'x' }, /2 a 40/], [{ price_cents: 0 }, /O valor/], [{ price_cents: 5.5 }, /O valor/], [{ price_cents: '500' }, /O valor/], [{ minutes: 4 }, /A duração/],
-      [{ minutes: 1e9 }, /A duração/], [{ down_mbps: 0 }, /A velocidade/], [{ up_mbps: null }, /as duas/], [{ max_devices: 11 }, /1 a 10/], [{ active: 'sim' }, /Preencha/],
+      [{ minutes: 1e9 }, /A duração/], [{ down_mbps: 0 }, /A velocidade/], [{ up_mbps: null }, /as duas/], [{ max_devices: 11 }, /1 a 10/], [{ use_within_minutes: 60 }, /O prazo para usar/], [{ use_within_minutes: '2880' }, /O prazo para usar/], [{ active: 'sim' }, /Preencha/],
       [{ all_routers: false }, /ao menos um/], [{ all_routers: false, device_ids: ['1'] }, /na lista/],
     ] as const) {
       const r = await save({ ...DAY, ...change });
@@ -110,8 +110,8 @@ suite('hotspot plans', () => {
   it('offers a first table only on an empty list', async () => {
     await db.query(`DELETE FROM hotspot_plans`);
     const r = await request(app).post('/g/starter');
-    expect(r.body.map((p: { name: string; price_cents: number; active: boolean }) => [p.name, p.price_cents, p.active]))
-      .toEqual([['Uma hora', 300, true], ['Um dia', 800, true], ['Uma semana', 2990, true], ['Evento, dois dias', 1500, false]]);
+    expect(r.body.map((p: { name: string; price_cents: number; active: boolean; use_within_minutes: number | null }) => [p.name, p.price_cents, p.active, p.use_within_minutes]))
+      .toEqual([['Uma hora', 300, true, 1440], ['Um dia', 800, true, null], ['Uma semana', 2990, true, null], ['Evento, dois dias', 1500, false, null]]);
     expect((await request(app).post('/g/starter')).status).toBe(400);
   });
 

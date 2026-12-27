@@ -43,6 +43,8 @@ export interface PortalConfig {
   support_whatsapp: string;
   /** Months a registration and its connections are kept after the last access. */
   retention_months: number;
+  /** Keep how much data each connection used. The privacy notice says so while it is on. */
+  keep_usage: boolean;
   privacy: string;
   terms: string;
 }
@@ -53,7 +55,7 @@ export const DEFAULT_CONFIG: PortalConfig = {
   voucher: true, free: false, free_minutes: 30, free_every_hours: 24,
   pix: false, gateway_id: null, pix_minutes: 3, pix_times: 0, pix_whatsapp: true, seller_address: '',
   ask_address: false, address_purpose: 'emitir nota ou recibo',
-  controller: '', document: '', contact: '', support_whatsapp: '', retention_months: 12,
+  controller: '', document: '', contact: '', support_whatsapp: '', retention_months: 12, keep_usage: true,
   privacy: DEFAULT_PRIVACY, terms: DEFAULT_TERMS,
 };
 
@@ -101,6 +103,7 @@ export function parseConfig(body: unknown): PortalConfig {
     controller: text('controller'), document: text('document').replace(/[\s./-]/g, '').toUpperCase(), contact: text('contact'),
     support_whatsapp: (typeof b.get('support_whatsapp') === 'string' ? String(b.get('support_whatsapp')) : '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''),
     retention_months: whole(b.get('retention_months'), 1, 60, 'Prazo de guarda'),
+    keep_usage: b.get('keep_usage') === true,
     privacy: text('privacy'), terms: text('terms'),
   };
   // Eight digits too: landlines, and accounts older than the ninth digit, have WhatsApp.

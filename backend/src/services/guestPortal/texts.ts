@@ -70,7 +70,7 @@ Valem as leis do Brasil. Você pode recorrer ao Procon e ao foro da sua cidade.`
 const SALE_PRIVACY = `COMPRA DE ACESSO POR PIX
 Na compra, usamos também o seu e-mail. O e-mail, o primeiro nome e o valor vão para o Mercado Pago, que gera a cobrança e recebe o pagamento, porque sem isso não há como vender (LGPD, art. 7º, V). {{linha_whatsapp}}Guardamos o plano, o valor, a data e a situação da compra. Esse registro, sem o seu nome, pode ficar por mais tempo que o cadastro para cumprir obrigações fiscais e contábeis (LGPD, art. 7º, II). Não vemos nem guardamos os dados da sua conta no banco.`;
 const SALE_TERMS = `COMPRA DE ACESSO POR PIX
-Quem vende é {{controlador}}, documento {{documento}}, com endereço em {{endereco_vendedor}}. O preço, o tempo, a velocidade e a quantidade de aparelhos são os mostrados antes do pagamento. O acesso é liberado quando o Mercado Pago confirma o Pix, e o tempo conta sem pausa a partir da primeira conexão.
+Quem vende é {{controlador}}, documento {{documento}}, com endereço em {{endereco_vendedor}}. O preço, o tempo, a velocidade e a quantidade de aparelhos são os mostrados antes do pagamento. O acesso é liberado quando o Mercado Pago confirma o Pix, e o tempo conta da forma escrita ao lado do plano, explicada em "Como o seu tempo é contado".
 Você pode desistir em até 7 dias depois da compra e receber o valor de volta (Código de Defesa do Consumidor, art. 49). Se o acesso não funcionar, você também pode pedir a solução ou o dinheiro de volta. Fale com {{contato}}.`;
 
 export interface TextValues {
@@ -81,6 +81,21 @@ export interface TextValues {
 }
 
 export const withSale = (which: 'privacy' | 'terms', text: string): string => `${text}\n\n${which === 'privacy' ? SALE_PRIVACY : SALE_TERMS}`;
+
+const TIME_TITLE = 'COMO O SEU TEMPO É CONTADO';
+/** Added to the terms of every page, whatever the venue wrote in them. */
+const TIME_TERMS = `${TIME_TITLE}
+O tempo começa no primeiro acesso com o código. Comprar e ainda não usar não gasta tempo. Cada plano conta de uma destas duas formas, escrita ao lado do preço, antes do pagamento, e na página da compra:
+- Por uso, comum nos planos de horas: o tempo só passa enquanto você está conectado a este Wi-Fi, mesmo sem navegar. Se desconectar, ele para em poucos minutos, e você pode usar o restante depois, com o mesmo código. Há um prazo para isso, escrito ao lado do plano, que corre sem parar desde o primeiro acesso. Depois do prazo, o que sobrou não pode mais ser usado. Se o plano vale para mais de um aparelho, o tempo de todos é somado.
+- Desde a ativação, comum nos planos de dias e eventos: o tempo corre sem parar desde o primeiro acesso, mesmo com o aparelho desconectado ou desligado. Exemplo: um plano de 1 dia ativado às 14h termina às 14h do dia seguinte.
+O tempo grátis, quando existe, corre desde o primeiro acesso. Nos códigos entregues pelo local, vale a forma informada junto com o código.`;
+export const withTime = (text: string): string => `${text}\n\n${TIME_TERMS}`;
+export const explainsTime = (terms: string | undefined): boolean => terms?.includes(TIME_TITLE) === true;
+
+/** Added to the privacy notice while the page keeps how much data each connection used. */
+const USAGE_PRIVACY = `CONSUMO DO SEU ACESSO
+Guardamos também quanto você baixou e enviou em cada conexão, para acompanhar o serviço, mostrar quanto falta do seu acesso e atender você (LGPD, art. 7º, V). É só a quantidade: os sites e aplicativos continuam sem registro. O prazo é o mesmo do cadastro.`;
+export const withUsage = (text: string): string => `${text}\n\n${USAGE_PRIVACY}`;
 
 export function fillText(template: string, v: TextValues): string {
   const values = new Map<string, string>([

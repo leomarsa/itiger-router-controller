@@ -2,7 +2,7 @@ import { writeFile, rm } from 'fs/promises';
 import { Router, type Request } from 'express';
 import { query, queryOne } from '../config/database';
 import { isSiteScoped, requireAdmin, requireAuth, requireSiteAdmin } from '../middleware/auth';
-import { deviceIdQuery, deviceSiteAccess, guardIdParams, strictId } from '../utils/siteAccess';
+import { deviceIdQuery, deviceSiteAccess, guardIdParams, roleInSite, strictId } from '../utils/siteAccess';
 import { withGuardedChange } from '../services/changeGuard/guardedRoute';
 import { hotspotEnabled } from '../middleware/hotspotEnabled';
 import { deviceIdFromQuery, deviceWriteLock } from '../services/changeGuard/deviceLock';
@@ -17,7 +17,10 @@ import { listPlans } from '../services/hotspotPlans';
 import { cpfHash, guestData, maskCpf, parseCpf, parseGuest, shortName, updateRegistration, type RegistrationRow, type RequestData } from '../services/guestPortal/registrations';
 import { askAgain, readCertificate } from '../services/guestPortal/certificate';
 import { installPages, removePages } from '../services/guestPortal/routerPages';
-import { filledTexts, PORTAL_SETTINGS_KEY, portalOf, portalSettings, savePortal, type Portal } from '../services/guestPortal/store';
+import { filledTexts, hasOldTexts, PORTAL_SETTINGS_KEY, portalOf, portalSettings, savePortal, type Portal } from '../services/guestPortal/store';
+import { listUsage, usageOf } from '../services/guestPortal/usage';
+import { activeSite } from '../middleware/site';
+import { siteScopeDevices } from '../utils/siteScope';
 import { ORGANIZATION_KEY, type Organization } from '../utils/organization';
 
 /**
@@ -84,7 +87,7 @@ router.get('/', async (req, res) => {
     `SELECT (SELECT COUNT(*)::int FROM guest_registrations WHERE portal_id = $1) AS registrations,
             (SELECT COUNT(*)::int FROM guest_data_requests WHERE portal_id = $1 AND closed_at IS NULL) AS requests`, [portal.id]) : null;
   res.json({
-    config, logo: portal?.logo ?? null, enabled: portal?.enabled ?? false,
+    config, logo: portal?.logo ?? null, enabled: portal?.enabled ?? false, old_texts: portal !== null && await hasOldTexts(portal),
     router: portal?.router && { ...portal.router, old_pages: (portal.router.pages ?? 1) < PAGES_VERSION },
     // Who receives the money is the fleet admin's choice; for the others, null.
     gateways: decidesMoney(req) ? (await listGateways()).filter((g) => g.provider === SELLS).map(({ id: gateway, name, test }) => ({ id: gateway, name, test })) : null,
@@ -187,6 +190,20 @@ router.post('/registrations/search', requireSiteAdmin, async (req, res) => {
   });
 });
 
+// Over every router this account administers. A POST for the same reason.
+router.post('/usage', async (req, res) => {
+  const inScope = siteScopeDevices(activeSite(req), 'd');
+  const devices = (await query<{ id: number; name: string; site_id: number | null; keeps: boolean }>(
+    `SELECT d.id, d.name, d.site_id, COALESCE((p.config->>'keep_usage')::boolean, FALSE) AS keeps
+       FROM devices d JOIN guest_portals p ON p.device_id = d.id WHERE d.hotspot_enabled${inScope ? ` AND ${inScope}` : ''} ORDER BY d.name, d.id`))
+    .filter((d) => roleInSite(req.user!, d.site_id) === 'admin');
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const { byCpf, ...page } = await listUsage(devices.map((d) => d.id), body);
+  // The page asks again by itself; only what a person did goes on the record.
+  if (body.again !== true) await viewed(req, 'guest_registration', null, byCpf ? 'Buscou o histórico de uso de visitantes por CPF' : 'Abriu o histórico de uso dos visitantes');
+  res.json({ ...page, routers: devices.map(({ id, name, keeps }) => ({ id, name, keeps })) });
+});
+
 const registration = async (req: Request, portal: Portal): Promise<RegistrationRow> => {
   const row = await queryOne<RegistrationRow>(`SELECT * FROM guest_registrations WHERE id = $1 AND portal_id = $2`, [req.params.id, portal.id]);
   if (!row) throw new PortalError('Cadastro não encontrado.', 404);
@@ -195,15 +212,17 @@ const registration = async (req: Request, portal: Portal): Promise<RegistrationR
 
 router.get('/registrations/:id', requireSiteAdmin, async (req, res) => {
   const row = await registration(req, await needPortal(req));
-  const [accesses, connections, text, purchases] = await Promise.all([
+  const [accesses, connections, text, purchases, usage] = await Promise.all([
     query(`SELECT kind, username, mac, created_at FROM guest_accesses WHERE registration_id = $1 ORDER BY id DESC LIMIT 200`, [row.id]),
-    query(`SELECT c.mac, c.ip, c.started_at, c.last_seen_at, c.ended_at FROM guest_connections c JOIN guest_accesses a ON a.id = c.access_id
+    query(`SELECT c.mac, c.ip, c.started_at, c.last_seen_at, c.ended_at, c.downloaded::float8 AS downloaded, c.uploaded::float8 AS uploaded
+             FROM guest_connections c JOIN guest_accesses a ON a.id = c.access_id
             WHERE a.registration_id = $1 ORDER BY c.id DESC LIMIT 1000`, [row.id]),
     queryOne(`SELECT id, created_at FROM guest_portal_texts WHERE id = $1`, [row.text_id]),
     paymentsOf(row.id),
+    usageOf(deviceId(req), row.id),
   ]);
   await viewed(req, 'guest_registration', row.id, `Consultou o cadastro de visitante ${row.id}`);
-  res.json({ id: row.id, data: guestData(row), accepted_at: row.created_at, accepted_ip: row.accepted_ip, text, last_access_at: row.last_access_at, accesses, connections, purchases });
+  res.json({ id: row.id, data: guestData(row), accepted_at: row.created_at, accepted_ip: row.accepted_ip, text, last_access_at: row.last_access_at, accesses, connections, purchases, usage });
 });
 
 router.put('/registrations/:id', requireSiteAdmin, async (req, res) => {

@@ -6,6 +6,17 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.30.0 - 2026-12-27
+
+### Novidades
+- **Histórico de uso**, nova aba em **Wi-Fi de visitantes**: cada acesso de cada visitante, com o tempo online, o consumo e quanto falta, mesmo com ele desconectado. O cadastro do visitante mostra o mesmo, conexão por conexão.
+- **Como o tempo conta**, em cada plano: **por uso**, em que o tempo só passa enquanto o visitante está conectado, com um prazo para usar, ou **desde a ativação**, como era até agora. Os planos que já existem não mudam sozinhos.
+- A regra do tempo aparece ao lado do preço, na página da compra, no WhatsApp com o código e nos termos de uso.
+
+### Melhorias
+- **Guardar o consumo de cada acesso**, na **Página do visitante**: o aviso de privacidade passa a dizer isso. Nas páginas que já existem, começa desligado.
+- A **Página do visitante** avisa quando o sistema tem textos novos: confira, marque que foram revisados e salve. Até lá, os planos por uso não aparecem para os visitantes daquela página.
+
 ## 2.29.3 - 2026-12-27
 
 ### Melhorias

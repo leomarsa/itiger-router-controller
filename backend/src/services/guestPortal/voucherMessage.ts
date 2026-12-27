@@ -3,7 +3,7 @@ import { logSafe } from '../../utils/logSafe';
 import { normalizeNumber } from '../whatsapp/config';
 import { EvolutionError, requireOpen, sendText } from '../whatsapp/evolutionClient';
 import { whatsAppService } from '../whatsapp/WhatsAppService';
-import { besideName, offered } from './page';
+import { besideName, howItCounts, offered } from './page';
 import type { Purchase } from './purchases';
 import { guestData } from './registrations';
 import { supportWhatsapp, type PortalConfig } from './config';
@@ -28,7 +28,8 @@ export function voucherText(c: Pick<PortalConfig, 'brand' | 'contact' | 'support
   return [
     ...(p.test ? ['(Venda de teste, sem dinheiro de verdade)'] : []),
     `Pagamento confirmado. Este é o seu código do Wi-Fi${c.brand ? ` ${plain(c.brand)}` : ''}:`, '', `*${p.code}*`, '',
-    `${besideName(p.plan) === offered(p.plan) ? `${plain(p.plan.name)}: ` : ''}${offered(p.plan)}, a partir da primeira conexão.`,
+    `${besideName(p.plan) === offered(p.plan) ? `${plain(p.plan.name)}: ` : ''}${offered(p.plan)}.`,
+    howItCounts(p.plan),
     'Para entrar de novo, conecte-se ao Wi-Fi e digite o código na página de acesso.', '',
     ...(help ? [`Atendimento pelo WhatsApp: ${help.number}`, help.url] : [`Atendimento: ${c.contact}`]),
   ].join('\n');

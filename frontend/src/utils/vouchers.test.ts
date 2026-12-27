@@ -14,6 +14,7 @@ describe('vouchers', () => {
     expect(limitLabel(v({ 'limit-uptime': '1d' }), when)).toBe('1 d online');
     expect(limitLabel(v({}), when)).toBe('No time limit');
     expect(limitLabel(v({ voucher_mode: 'first_login', voucher_seconds: 86_400, 'limit-uptime': '1d' }), when)).toBe('1 d from the first login');
+    expect(limitLabel(v({ voucher_mode: 'first_login', voucher_seconds: 86_400, voucher_online_seconds: 3600 }), when)).toBe('1 h online, within 1 d of the first login');
     expect(limitLabel(v({ voucher_mode: 'until', voucher_expires_at: 'x', 'limit-uptime': '3h' }), when)).toBe('Valid until <x>');
   });
   it('tells unused, used and ended ones apart', () => {

@@ -238,6 +238,8 @@ export const gatewaysApi = {
 
 export interface HotspotPlan {
   id: number; name: string; price_cents: number; minutes: number;
+  /** Null: runs from the first login. A number: only the time online counts, within these minutes of it. */
+  use_within_minutes: number | null;
   down_mbps: number | null; up_mbps: number | null; max_devices: number;
   active: boolean; all_routers: boolean; device_ids: number[];
 }
@@ -262,6 +264,8 @@ export const paymentsApi = {
 export const plansApi = {
   list: () => api.get<HotspotPlan[]>('/hotspot-plans'),
   create: (data: PlanForm) => api.post<HotspotPlan>('/hotspot-plans', data),
+  /** Pages that sell but don't offer the plans that count the time online until their new terms are accepted. */
+  oldPages: () => api.get<{ id: number; name: string }[]>('/hotspot-plans/old-pages'),
   starter: () => api.post<HotspotPlan[]>('/hotspot-plans/starter'),
   update: (id: number, data: PlanForm) => api.put<HotspotPlan>(`/hotspot-plans/${id}`, data),
   order: (ids: number[]) => api.post<HotspotPlan[]>('/hotspot-plans/order', { ids }),
@@ -1785,7 +1789,7 @@ export interface GuestWifiOverview {
 
 /** A hotspot user, with the deadline the manager keeps for it. */
 export type HotspotUser = HS & {
-  voucher_mode?: VoucherMode; voucher_seconds?: number | null; voucher_expires_at?: string | null; voucher_expired?: boolean;
+  voucher_mode?: VoucherMode; voucher_seconds?: number | null; voucher_online_seconds?: number | null; voucher_expires_at?: string | null; voucher_expired?: boolean;
 };
 /** What ends a voucher: time online, time since the first login, or a date. */
 export type VoucherMode = 'usage' | 'first_login' | 'until';
@@ -1872,10 +1876,12 @@ export interface PortalConfig {
   template: PortalTemplate; brand: string; title: string; subtitle: string; highlight: string; footer: string; color: string;
   voucher: boolean; free: boolean; free_minutes: number; free_every_hours: number; ask_address: boolean; address_purpose: string;
   pix: boolean; gateway_id: number | null; pix_minutes: number; pix_times: number; pix_whatsapp: boolean; seller_address: string; support_whatsapp: string;
-  controller: string; document: string; contact: string; retention_months: number; privacy: string; terms: string;
+  controller: string; document: string; contact: string; retention_months: number; keep_usage: boolean; privacy: string; terms: string;
 }
 export interface PortalState {
-  config: PortalConfig; logo: string | null; enabled: boolean; router: { server: string; host: string; old_pages: boolean } | null;
+  config: PortalConfig; logo: string | null; enabled: boolean;
+  /** Open with wording from before a change in the system: read the new one and save. */
+  old_texts: boolean; router: { server: string; host: string; old_pages: boolean } | null;
   /** The accounts that can sell; null for who doesn't choose where the money goes. */
   gateways: { id: number; name: string; test: boolean }[] | null;
   /** Whether the panel's WhatsApp is connected and on. */
@@ -1896,8 +1902,23 @@ export interface GuestRecord {
   id: number; data: GuestData; accepted_at: string; accepted_ip: string | null; last_access_at: string;
   text: { id: number; created_at: string } | null;
   accesses: { kind: string; username: string; mac: string | null; created_at: string }[];
-  connections: { mac: string | null; ip: string | null; started_at: string; last_seen_at: string; ended_at: string | null }[];
-  purchases: HotspotPayment[];
+  connections: { mac: string | null; ip: string | null; started_at: string; last_seen_at: string; ended_at: string | null; downloaded: number | null; uploaded: number | null }[];
+  purchases: HotspotPayment[]; usage: HotspotUsage[];
+}
+export type UsageState = 'online' | 'active' | 'unused' | 'ended';
+/** One access of one guest: what was used of it and what is left. */
+export interface HotspotUsage {
+  id: number; registration_id: number; device_id: number; place: string; name: string;
+  code: string; kind: 'pix' | 'free' | 'voucher'; plan: string | null; state: UsageState;
+  started_at: string | null; last_seen_at: string | null; ends_at: string | null;
+  total_seconds: number | null; left_seconds: number | null; online_seconds: number; connections: number;
+  downloaded: number | null; uploaded: number | null; total_bytes: number | null; left_bytes: number | null;
+}
+export interface UsagePage {
+  rows: HotspotUsage[]; more: boolean;
+  totals: { accesses: number; online: number; online_seconds: number; downloaded: number; uploaded: number };
+  /** The routers this account administers, and whether each keeps the amount of data. */
+  routers: { id: number; name: string; keeps: boolean }[];
 }
 export interface GuestDataRequest {
   id: number; protocol: string; kind: 'acesso' | 'correcao' | 'exclusao' | 'outro'; due_at: string; created_at: string;
@@ -1909,6 +1930,9 @@ const onDevice = (deviceId: number) => ({ params: { deviceId } });
 export const guestPortalApi = {
   settings: () => api.get<PortalSettings>('/guest-portal/settings'),
   saveSettings: (data: Pick<PortalSettings, 'host' | 'auto_certificate'>) => api.put('/guest-portal/settings', data),
+  /** `again`: the page refreshing by itself, which isn't noted as someone looking. */
+  usage: (filter: { from: string | null; state: UsageState | ''; device_id: number | null; text: string; before?: number; again: boolean }) =>
+    api.post<UsagePage>('/guest-portal/usage', filter),
   askCertificate: () => api.post('/guest-portal/settings/certificate'),
   get: (deviceId: number) => api.get<PortalState>('/guest-portal', onDevice(deviceId)),
   save: (deviceId: number, data: { config: PortalConfig; logo: string | null; enabled: boolean; reviewed: boolean }) =>

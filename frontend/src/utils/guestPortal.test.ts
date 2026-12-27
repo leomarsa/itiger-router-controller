@@ -21,8 +21,8 @@ describe('guest registrations', () => {
     const record: GuestRecord = {
       id: 1, data: { name: 'Marina Costa', cpf: '52998224725', phone: '65999991234', address }, accepted_at: 'T1', accepted_ip: '198.51.100.7', last_access_at: 'T2',
       text: null, accesses: [{ kind: 'free', username: 'g-ab', mac: 'AA', created_at: 'T1' }],
-      connections: [{ mac: 'AA', ip: '10.5.50.2', started_at: 'T1', last_seen_at: 'T3', ended_at: null }],
-      purchases: [{ number: 'AbCdEfGh', plan: 'Um dia', amount_cents: 800, paid_at: 'T4', created_at: 'T1' }] as GuestRecord['purchases'],
+      connections: [{ mac: 'AA', ip: '10.5.50.2', started_at: 'T1', last_seen_at: 'T3', ended_at: null, downloaded: 1048576, uploaded: 0 }],
+      purchases: [{ number: 'AbCdEfGh', plan: 'Um dia', amount_cents: 800, paid_at: 'T4', created_at: 'T1' }] as GuestRecord['purchases'], usage: [],
     };
     const text = recordText(record, (d) => d);
     for (const part of ['Marina Costa', '529.982.247-25', '(65) 99999-1234', 'Rua das Flores', 'T1, IP 198.51.100.7', 'T1 | g-ab | AA', 'T1 | T3 | 10.5.50.2 | AA', 'T4 | Um dia | R$\u00a08,00 | pago | AbCdEfGh']) expect(text).toContain(part);

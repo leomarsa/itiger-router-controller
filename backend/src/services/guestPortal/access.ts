@@ -7,6 +7,7 @@ import { rosDurationSeconds } from '../../utils/rosDuration';
 import { logSafe } from '../../utils/logSafe';
 import { PortalError } from './config';
 import type { Portal, PortalRouter } from './store';
+import { noteDeadlines, noteRouterLimits } from './usage';
 
 /**
  * Getting a registered guest online, and the record of when they were.
@@ -92,6 +93,8 @@ export function onRouter(device: DeviceRow, work: Work): Promise<void> {
 
 export interface Login {
   name: string; password: string; seconds: number; comment: string;
+  /** Set when `seconds` is time online: how long, from the first login, there is to use it. */
+  useWithin?: number | null;
   /** What was bought; without it, the hotspot's own guest profile. */
   limits?: { down_mbps: number | null; up_mbps: number | null; max_devices: number };
 }
@@ -111,13 +114,13 @@ async function profileFor(c: DeviceCollector, server: string, limits: Login['lim
   return name;
 }
 
-/** Make a login that ends on the clock. Asked twice for the same one, it is made once. */
+/** Make a login that has a deadline. Asked twice for the same one, it is made once. */
 export async function createLogin(device: DeviceRow, server: string, login: Login): Promise<void> {
   await onRouter(device, async (c) => {
     if ((await c.getHotspotUsers()).some((u) => u['name'] === login.name && u['comment'] === login.comment)) return;
     const profile = await profileFor(c, server, login.limits);
     // The deadline first: a login on the router without one would never end.
-    await saveVouchers(device.id, [login.name], 'first_login', login.seconds, null);
+    await saveVouchers(device.id, [login.name], 'first_login', login.useWithin ?? login.seconds, null, login.useWithin ? login.seconds : null);
     try {
       await c.addHotspotUser({
         name: login.name, password: login.password, comment: login.comment, 'limit-uptime': `${login.seconds}s`, ...(profile ? { profile } : {}),
@@ -189,22 +192,37 @@ export function loginUrl(raw: unknown, router: PortalRouter | null, username: st
 
 // ─── Connection records ──────────────────────────────────────────────────────
 
-interface OpenRow { id: string; access_id: number; username: string; mac: string | null; ip: string | null }
+interface OpenRow { id: string; username: string; mac: string | null; ip: string | null; started_at: Date; data: number }
 
-async function watchDevice(device: DeviceRow, portalId: number): Promise<void> {
+/** Two minutes: more than a slow router's answer, less than leaving and coming back unnoticed. */
+const SAME_START_MS = 120_000;
+const secondsOnline = (a: Record<string, string>): number => rosDurationSeconds(a['uptime']) ?? 0;
+const bytesOf = (a: Record<string, string>): number => Number(a['bytes-in'] ?? 0) + Number(a['bytes-out'] ?? 0);
+
+/** `keepData`: the page's notice says the amount of data is kept (keep_usage). */
+async function watchDevice(device: DeviceRow, portalId: number, keepData: boolean): Promise<void> {
   const collector = new DeviceCollector(device);
   try {
     await collector.connect();
     const active = (await collector.getHotspotSessions()).filter((a) => a['user']);
     const open = await query<OpenRow>(
-      `SELECT c.id, c.access_id, a.username, c.mac, c.ip FROM guest_connections c
+      `SELECT c.id, a.username, c.mac, c.ip, c.started_at, (COALESCE(c.downloaded, 0) + COALESCE(c.uploaded, 0))::float8 AS data FROM guest_connections c
          JOIN guest_accesses a ON a.id = c.access_id JOIN guest_registrations r ON r.id = a.registration_id
         WHERE r.portal_id = $1 AND c.ended_at IS NULL`, [portalId]);
-    const same = (o: OpenRow, a: Record<string, string>) => o.username === a['user'] && o.mac === (a['mac-address'] ?? null) && o.ip === (a['address'] ?? null);
-    const still = open.filter((o) => active.some((a) => same(o, a))).map((o) => o.id);
-    if (still.length > 0) await query(`UPDATE guest_connections SET last_seen_at = NOW() WHERE id = ANY($1::bigint[])`, [still]);
-    const over = open.filter((o) => !still.includes(o.id)).map((o) => o.id);
-    if (over.length > 0) await query(`UPDATE guest_connections SET ended_at = last_seen_at WHERE id = ANY($1::bigint[])`, [over]);
+    // A phone that left and came back within the minute starts counting again from zero: another connection.
+    const same = (o: OpenRow, a: Record<string, string>) => o.username === a['user'] && o.mac === (a['mac-address'] ?? null) && o.ip === (a['address'] ?? null)
+      && Math.abs(Date.now() - secondsOnline(a) * 1000 - o.started_at.getTime()) < SAME_START_MS && bytesOf(a) >= o.data;
+    const still = open.flatMap((o) => { const a = active.find((s) => same(o, s)); return a ? [{ id: o.id, a }] : []; });
+    // The router counts from its own side: what it receives is the guest's upload.
+    const data = (a: Record<string, string>, key: 'bytes-in' | 'bytes-out') => (keepData ? Number(a[key] ?? 0) : null);
+    if (still.length > 0) {
+      await query(
+        `UPDATE guest_connections c SET last_seen_at = NOW(), downloaded = COALESCE(s.down, c.downloaded), uploaded = COALESCE(s.up, c.uploaded)
+           FROM unnest($1::bigint[], $2::bigint[], $3::bigint[]) AS s(id, down, up) WHERE c.id = s.id`,
+        [still.map((s) => s.id), still.map((s) => data(s.a, 'bytes-out')), still.map((s) => data(s.a, 'bytes-in'))]);
+    }
+    const over = open.filter((o) => !still.some((s) => s.id === o.id));
+    if (over.length > 0) await query(`UPDATE guest_connections SET ended_at = last_seen_at WHERE id = ANY($1::bigint[])`, [over.map((o) => o.id)]);
     const fresh = active.filter((a) => !open.some((o) => same(o, a)));
     for (const a of fresh) {
       // The last registration that used this login; someone with an older kind of access has none.
@@ -213,10 +231,11 @@ async function watchDevice(device: DeviceRow, portalId: number): Promise<void> {
            SELECT a.id, a.registration_id FROM guest_accesses a JOIN guest_registrations r ON r.id = a.registration_id
             WHERE r.portal_id = $1 AND a.username = $2 ORDER BY (a.mac = $3) DESC NULLS LAST, a.id DESC LIMIT 1),
          seen AS (UPDATE guest_registrations SET last_access_at = NOW() WHERE id IN (SELECT registration_id FROM access))
-         INSERT INTO guest_connections (access_id, mac, ip, started_at, last_seen_at)
-         SELECT id, $3, $4, NOW() - make_interval(secs => $5), NOW() FROM access`,
-        [portalId, a['user'], a['mac-address'] ?? null, a['address'] ?? null, rosDurationSeconds(a['uptime']) ?? 0]);
+         INSERT INTO guest_connections (access_id, mac, ip, started_at, last_seen_at, downloaded, uploaded)
+         SELECT id, $3, $4, NOW() - make_interval(secs => $5), NOW(), $6, $7 FROM access`,
+        [portalId, a['user'], a['mac-address'] ?? null, a['address'] ?? null, secondsOnline(a), data(a, 'bytes-out'), data(a, 'bytes-in')]);
     }
+    await noteRouterLimits(portalId, device.id, collector, active, [...new Set([...active.map((a) => a['user']!), ...over.map((o) => o.username)])], keepData);
     await clearEndedLogins(device, collector);
   } finally {
     collector.disconnect();
@@ -251,11 +270,12 @@ export async function watchConnections(): Promise<void> {
   if (running) return;
   running = true;
   try {
-    const rows = await query<DeviceRow & { portal_id: number }>(
-      `SELECT d.*, p.id AS portal_id FROM devices d JOIN guest_portals p ON p.device_id = d.id
+    await noteDeadlines();
+    const rows = await query<DeviceRow & { portal_id: number; keep_usage: boolean }>(
+      `SELECT d.*, p.id AS portal_id, COALESCE((p.config->>'keep_usage')::boolean, FALSE) AS keep_usage FROM devices d JOIN guest_portals p ON p.device_id = d.id
         WHERE d.status = 'online' AND EXISTS (SELECT 1 FROM guest_registrations r WHERE r.portal_id = p.id)`);
     while (rows.length > 0) {
-      await Promise.all(rows.splice(0, 5).map((d) => watchDevice(d, d.portal_id).catch((e) =>
+      await Promise.all(rows.splice(0, 5).map((d) => watchDevice(d, d.portal_id, d.keep_usage).catch((e) =>
         console.warn(`[guest-portal] ${logSafe(d.name)}: ${logSafe((e as Error).message)}`))));
     }
   } finally {

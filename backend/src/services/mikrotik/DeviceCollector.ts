@@ -4974,7 +4974,12 @@ export class DeviceCollector {
 
   /** Who is on the hotspot now. Throws when it can't be read: empty means nobody. */
   async getHotspotSessions(): Promise<Record<string, string>[]> {
-    return this.client.execute('/ip/hotspot/active/print', { '.proplist': '.id,user,address,mac-address,uptime' });
+    return this.client.execute('/ip/hotspot/active/print', { '.proplist': '.id,user,address,mac-address,uptime,bytes-in,bytes-out' });
+  }
+
+  /** Every hotspot login with its limits and what was used of them, not counting sessions still open. */
+  async getHotspotUserLimits(): Promise<Record<string, string>[]> {
+    return this.client.execute('/ip/hotspot/user/print', { '.proplist': 'name,uptime,bytes-in,bytes-out,limit-uptime,limit-bytes-total' });
   }
 
   /** The hotspot and who is on it, or null when this router has none. Throws when it can't be read. */

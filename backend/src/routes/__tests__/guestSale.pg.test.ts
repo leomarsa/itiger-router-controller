@@ -249,13 +249,69 @@ suite('selling by Pix', () => {
     await db.query(`UPDATE hotspot_plans SET name = '1 dia'`);
     const sale = await paid({ support_whatsapp: '+55 (65) 3333-1234' });
     await sendVouchers();
-    expect(sent[0]!.text).toMatch(/\n1 dia · 20 Mbps · 2 aparelhos, a partir[\s\S]*Atendimento pelo WhatsApp: \(65\) 3333-1234\nhttps:\/\/wa\.me\/556533331234$/);
+    expect(sent[0]!.text).toMatch(/\n1 dia · 20 Mbps · 2 aparelhos\.\nO tempo corre sem parar desde o primeiro acesso, mesmo desconectado\.[\s\S]*Atendimento pelo WhatsApp: \(65\) 3333-1234\nhttps:\/\/wa\.me\/556533331234$/);
     expect(sent[0]!.text).not.toContain('privacidade@exemplo.com');
     // A seller online must show an electronic address too.
     expect((await request(guests).get(sale)).text).toMatch(/wa\.me\/556533331234">\(65\) 3333-1234<\/a> ou privacidade@exemplo\.com/);
     const home = (await request(guests).get(sale.split('/compra')[0]!)).text;
     expect(home).toContain('Precisa de ajuda?');
-    expect(home).toContain('<b>1 dia</b><span class="small soft">20 Mbps · 2 aparelhos</span>');
+    expect(home).toContain('<b>1 dia</b><span class="small soft">20 Mbps · 2 aparelhos</span><span class="small soft">O tempo corre sem parar desde o primeiro acesso, mesmo desconectado.</span>');
+  });
+
+  it('sells time that counts only online, where the terms explain it', async () => {
+    await connectWhatsApp();
+    await db.query(`UPDATE hotspot_plans SET name = 'Uma hora', minutes = 60, use_within_minutes = 1440`);
+    const page = await open();
+    const rule = 'O tempo só passa enquanto você está conectado. Se desconectar, ele para. Use tudo em até 24 horas depois do primeiro acesso. O tempo de todos os aparelhos é somado.';
+    expect((await request(guests).get(page)).text).toContain(rule);
+    expect((await request(guests).get(`${page}/termos`)).text).toMatch(/COMO O SEU TEMPO É CONTADO[\s\S]*Por uso[\s\S]*Desde a ativação/);
+
+    // Terms accepted before the rule existed: the plan waits for the new ones.
+    const text = (await db.queryOne<{ id: number; terms: string }>(`SELECT id, terms FROM guest_portal_texts ORDER BY id DESC LIMIT 1`))!;
+    await db.query(`UPDATE guest_portal_texts SET terms = 'Termos de antes' WHERE id = $1`, [text.id]);
+    expect((await api('get', '/')).body.old_texts).toBe(true);
+    expect((await request(guests).get(page)).text).not.toContain('data-plan');
+    expect((await buy(page, GUEST)).status).toBe(409);
+    const { pagesWithoutTimeTerms } = require('../../services/guestPortal/store');
+    expect(await pagesWithoutTimeTerms()).toEqual([{ id: deviceId, name: expect.any(String) }]);
+    expect((await api('put', '/', { config: await config(), enabled: true })).body.error).toMatch(/foram revisados/);
+
+    const sale = await paid();
+    expect((await api('get', '/')).body.old_texts).toBe(false);
+    expect(await pagesWithoutTimeTerms()).toEqual([]);
+    expect((await request(guests).get(sale)).text).toContain(rule);
+    await sendVouchers();
+    expect(sent[0]!.text).toContain(rule);
+    const bought = router.rows(`${HS}/user`).at(-1)!;
+    expect(bought['limit-uptime']).toBe('3600s');
+    expect((await db.query(`SELECT mode, valid_seconds, online_seconds FROM hotspot_vouchers WHERE name = $1`, [bought['name']])))
+      .toEqual([{ mode: 'first_login', valid_seconds: 86_400, online_seconds: 3600 }]);
+
+    // Twenty minutes in two visits, hours apart: forty are left, until the day ends.
+    await go(sale, 'entrar');
+    const usage = async () => (await request(app).post('/p/usage').send({})).body.rows[0];
+    await access.watchConnections();
+    expect(await usage()).toMatchObject({ plan: 'Uma hora', state: 'unused', total_seconds: 3600, left_seconds: 3600 });
+    bought['uptime'] = '15m';
+    router.tables[`${HS}/active`] = [{ '.id': '*A', user: bought['name']!, address: '10.5.50.9', 'mac-address': MAC, uptime: '5m', 'bytes-in': '1', 'bytes-out': '2' }];
+    await db.query(`UPDATE hotspot_vouchers SET first_used_at = NOW() - INTERVAL '4 hours', expires_at = NOW() + INTERVAL '20 hours'`);
+    await access.watchConnections();
+    expect(await usage()).toMatchObject({ kind: 'pix', state: 'online', total_seconds: 3600, left_seconds: 2400, ends_at: expect.any(String) });
+    router.tables[`${HS}/active`] = [];
+    bought['uptime'] = '20m';
+    await access.watchConnections();
+    expect(await usage()).toMatchObject({ state: 'active', left_seconds: 2400 });
+    const { openPurchaseOf } = purchases;
+    const { registration_id: who } = await usage();
+    expect(await openPurchaseOf(who)).toMatchObject({ code: bought['name'] });
+    // All of it used before the deadline.
+    router.tables[`${HS}/active`] = [{ '.id': '*B', user: bought['name']!, address: '10.5.50.9', 'mac-address': MAC, uptime: '40m', 'bytes-in': '1', 'bytes-out': '2' }];
+    await access.watchConnections();
+    router.tables[`${HS}/active`] = [];
+    bought['uptime'] = '1h';
+    await access.watchConnections();
+    expect(await usage()).toMatchObject({ state: 'ended', left_seconds: 0 });
+    expect(await openPurchaseOf(who)).toBeNull();
   });
 
   it('sends the code by WhatsApp once, and only where the texts say so', async () => {

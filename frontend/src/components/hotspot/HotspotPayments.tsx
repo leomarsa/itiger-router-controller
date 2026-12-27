@@ -5,13 +5,13 @@ import { Download, RefreshCw, Search } from 'lucide-react';
 import { paymentsApi, type HotspotPayment, type PaymentFilter, type PaymentState } from '../../services/api';
 import type { Device } from '../../types';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
-import { paymentsCsv, periodStart, type Period } from '../../utils/payments';
+import { paymentsCsv, PERIODS, periodStart, type Period } from '../../utils/payments';
 import { money } from '../../utils/plans';
 import { RecordDialog } from '../guestPortal/PortalRegistrations';
 import { Dialog, errorText, Failure } from '../guestPortal/parts';
 import { PaymentBadge, STATE_LABELS } from './PaymentBadge';
+import { Total } from './Total';
 
-const PERIODS: Record<Period, string> = { today: 'Hoje', 7: 'Últimos 7 dias', 30: 'Últimos 30 dias', month: 'Este mês', all: 'Desde o início' };
 const TH = 'px-4 py-2.5 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase whitespace-nowrap';
 const TD = 'px-4 py-2.5 text-sm text-gray-700 dark:text-slate-300 align-top';
 const KEY = ['hotspot-payments'];
@@ -151,14 +151,6 @@ export default function HotspotPayments({ routers }: { routers: Device[] }) {
     </div>
   );
 }
-
-const Total = ({ name, value, note }: { name: string; value: string; note: string }) => (
-  <div className="card p-4">
-    <p className="text-sm text-gray-500 dark:text-slate-400">{name}</p>
-    <p className="text-2xl font-bold tabular-nums text-gray-900 dark:text-white">{value}</p>
-    <p className="text-xs text-gray-500 dark:text-slate-400">{note}</p>
-  </div>
-);
 
 const Open = ({ payment, onOpen }: { payment: HotspotPayment; onOpen: (p: HotspotPayment) => void }) => (
   <button className="text-blue-600 dark:text-blue-400 hover:underline" aria-label={`Abrir a venda ${payment.number}`} onClick={() => onOpen(payment)}>Abrir</button>

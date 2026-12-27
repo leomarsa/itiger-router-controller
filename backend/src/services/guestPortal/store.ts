@@ -1,7 +1,7 @@
 import { randomBytes } from 'crypto';
 import { query, queryOne } from '../../config/database';
 import { DEFAULT_CONFIG, formatDocument, missingToOpen, PortalError, type PortalConfig } from './config';
-import { fillText, withSale } from './texts';
+import { explainsTime, fillText, withSale, withTime, withUsage } from './texts';
 
 export const PORTAL_SETTINGS_KEY = 'guest_portal';
 export interface PortalSettings { host: string; auto_certificate: boolean }
@@ -17,9 +17,9 @@ export async function portalSettings(): Promise<PortalSettings> {
   return { host: row?.value.host ?? '', auto_certificate: row?.value.auto_certificate === true };
 }
 
-// Fields added after a portal was saved take their default. The WhatsApp message stays off
-// there: guests of that page accepted texts that don't mention it.
-const FIELDS_OF_SAVED: PortalConfig = { ...DEFAULT_CONFIG, pix_whatsapp: false };
+// Fields added after a portal was saved take their default. The WhatsApp message and the amount
+// of data stay off there: guests of that page accepted texts that don't mention them.
+const FIELDS_OF_SAVED: PortalConfig = { ...DEFAULT_CONFIG, pix_whatsapp: false, keep_usage: false };
 const complete = (p: Portal | null): Portal | null => p && { ...p, config: { ...FIELDS_OF_SAVED, ...p.config } };
 
 export const portalOf = async (deviceId: number): Promise<Portal | null> =>
@@ -37,10 +37,26 @@ export function filledTexts(c: PortalConfig): { terms: string; privacy: string }
     controller: c.controller, document: formatDocument(c.document), contact: c.contact, months: c.retention_months,
     askAddress: c.ask_address, addressPurpose: c.address_purpose, sellerAddress: c.seller_address, whatsapp: c.pix_whatsapp,
   };
+  const privacy = c.keep_usage ? withUsage(c.privacy) : c.privacy;
+  const terms = withTime(c.terms);
   return {
-    terms: fillText(c.pix ? withSale('terms', c.terms) : c.terms, values), privacy: fillText(c.pix ? withSale('privacy', c.privacy) : c.privacy, values),
+    terms: fillText(c.pix ? withSale('terms', terms) : terms, values), privacy: fillText(c.pix ? withSale('privacy', privacy) : privacy, values),
   };
 }
+
+/** Whether an open page still shows wording from before a change in the system: someone has to read the new one and save. */
+export async function hasOldTexts(portal: Portal): Promise<boolean> {
+  if (!portal.enabled) return false;
+  const [now, next] = [await textOf(portal.text_id), filledTexts(portal.config)];
+  return !now || now.terms !== next.terms || now.privacy !== next.privacy;
+}
+
+/** Open pages that sell but whose terms don't say yet how time online counts, so those plans are not offered there. */
+export const pagesWithoutTimeTerms = async (): Promise<{ id: number; name: string }[]> =>
+  (await query<{ id: number; name: string; terms: string | null }>(
+    `SELECT d.id, d.name, t.terms FROM guest_portals p JOIN devices d ON d.id = p.device_id LEFT JOIN guest_portal_texts t ON t.id = p.text_id
+      WHERE p.enabled AND d.hotspot_enabled AND (p.config->>'pix')::boolean ORDER BY d.name, d.id`))
+    .filter((p) => !explainsTime(p.terms ?? undefined)).map(({ id, name }) => ({ id, name }));
 
 /**
  * Save a portal. New wording becomes a new version, so what each guest

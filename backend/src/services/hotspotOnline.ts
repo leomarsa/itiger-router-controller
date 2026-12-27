@@ -14,6 +14,7 @@ import { rosDurationSeconds } from '../utils/rosDuration';
 import { roleInSite } from '../utils/siteAccess';
 import { siteScopeDevices, type SiteScope } from '../utils/siteScope';
 import { isVoucherCode } from '../utils/voucherCodes';
+import { endAccesses } from './guestVouchers';
 import { DeviceCollector, type DeviceRow, type HotspotReading } from './mikrotik/DeviceCollector';
 
 const FRESH_MS = 10_000;
@@ -145,6 +146,9 @@ export async function hotspotsOnline(user: AuthPayload, scope: SiteScope): Promi
 export async function takeOffline(deviceId: number, collector: DeviceCollector, id: string, mac: string, block: boolean): Promise<boolean> {
   const name = await collector.endHotspotSession(id, mac, block);
   if (name === null) return false;
-  if (block) await query(`UPDATE hotspot_vouchers SET expired_at = NOW() WHERE device_id = $1 AND name = $2`, [deviceId, name]);
+  if (block) {
+    await query(`UPDATE hotspot_vouchers SET expired_at = NOW() WHERE device_id = $1 AND name = $2`, [deviceId, name]);
+    await endAccesses(deviceId, name);
+  }
   return true;
 }

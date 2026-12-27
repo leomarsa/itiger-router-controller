@@ -213,7 +213,7 @@ router.get('/users', async (req, res) => {
         ...u,
         ...(hide && isVoucher(u) ? { name: SECRET_MASK } : {}),
         ...(v ? {
-          voucher_mode: v.mode, voucher_seconds: v.valid_seconds,
+          voucher_mode: v.mode, voucher_seconds: v.valid_seconds, voucher_online_seconds: v.online_seconds,
           voucher_expires_at: v.expires_at, voucher_expired: v.expired_at !== null,
         } : {}),
       };

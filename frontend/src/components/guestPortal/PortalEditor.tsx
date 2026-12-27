@@ -61,7 +61,7 @@ function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state
       <input id={`${id}-${key}`} type="number" min={min} max={max} className="input w-full" value={form[key] || (min === 0 ? 0 : '')} onChange={(e) => set({ [key]: Number(e.target.value) })} />
     </div>
   );
-  const tick = (key: 'voucher' | 'free' | 'ask_address' | 'pix' | 'pix_whatsapp', label: string, disabled = false) => (
+  const tick = (key: 'voucher' | 'free' | 'ask_address' | 'pix' | 'pix_whatsapp' | 'keep_usage', label: string, disabled = false) => (
     <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-slate-300">
       <input type="checkbox" className="rounded mt-0.5" disabled={disabled} checked={form[key]} onChange={(e) => set({ [key]: e.target.checked })} /><span>{label}</span>
     </label>
@@ -171,6 +171,7 @@ function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state
               {text('contact', 'Contato para privacidade', { maxLength: 200, placeholder: 'privacidade@empresa.com.br' })}
               {number('retention_months', 'Apagar depois de (meses sem acesso)', 1, 60)}
             </div>
+            {tick('keep_usage', 'Guardar o consumo de cada acesso: quanto foi baixado e enviado, sem os sites. O aviso de privacidade passa a dizer isso.')}
             <div className="flex items-start gap-2 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-3 text-sm text-amber-900 dark:text-amber-200">
               <Scale className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <p>Os dois textos abaixo são minutas. Peça a um advogado para revisar antes de abrir a página. Eles ajudam a cumprir a lei, mas não garantem que ninguém vá processar.</p>
@@ -193,6 +194,7 @@ function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state
           </Section>
 
           <Section title="Abrir para visitantes">
+            {state.old_texts && <p className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-3 text-sm text-amber-900 dark:text-amber-200">O sistema tem textos novos, que os visitantes ainda não veem. Abra os dois textos acima, em Ler como o visitante lê, confira, marque que foram revisados e salve.</p>}
             <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-slate-300">
               <input type="checkbox" className="rounded mt-0.5" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
               <span>Página aberta: começa a receber cadastros de verdade</span>
@@ -205,7 +207,7 @@ function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state
             )}
             {save.error && <Failure>{errorText(save.error, 'Não foi possível salvar.')}</Failure>}
             <div className="flex flex-wrap items-center gap-3">
-              <button className="btn-primary" disabled={save.isPending || !dirty}>{save.isPending ? 'Salvando…' : 'Salvar página'}</button>
+              <button className="btn-primary" disabled={save.isPending || (!dirty && !state.old_texts)}>{save.isPending ? 'Salvando…' : 'Salvar página'}</button>
               {save.isSuccess && !dirty && <span role="status" className="text-sm text-green-700 dark:text-green-400">Página salva.</span>}
             </div>
           </Section>

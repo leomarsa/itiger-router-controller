@@ -6,6 +6,17 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.30.0 - 2026-12-27
+
+### What's new
+- **Usage history**, a new tab in **Guest Wi-Fi**: every access of every guest, with the time online, the data used and what is left, even while they are disconnected. The guest's registration shows the same, connection by connection.
+- **How the time counts**, on each plan: **by use**, where time only passes while the guest is connected, with a deadline to use it, or **from activation**, as it was until now. Existing plans don't change by themselves.
+- The rule shows beside the price, on the purchase page, in the WhatsApp message with the code and in the terms of use.
+
+### Improvements
+- **Keep how much data each access uses**, on the **Guest page**: the privacy notice then says so. On existing pages it starts off.
+- The **Guest page** says when the system has new texts: check them, tick that they were reviewed and save. Until then, plans that count by use don't show to that page's guests.
+
 ## 2.29.3 - 2026-12-27
 
 ### Improvements

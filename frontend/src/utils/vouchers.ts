@@ -23,6 +23,7 @@ export function dataLabel(bytes: number): string {
 /** The voucher's own limit, never the form's. */
 export function limitLabel(v: HotspotUser, formatDateTime: (at: string) => string): string {
   if (v.voucher_mode === 'until' && v.voucher_expires_at) return `Valid until ${formatDateTime(v.voucher_expires_at)}`;
+  if (v.voucher_online_seconds && v.voucher_seconds) return `${shortDuration(v.voucher_online_seconds)} online, within ${shortDuration(v.voucher_seconds)} of the first login`;
   if (v.voucher_mode === 'first_login' && v.voucher_seconds) return `${shortDuration(v.voucher_seconds)} from the first login`;
   const online = rosDurationSeconds(v['limit-uptime']);
   return online ? `${shortDuration(online)} online` : 'No time limit';

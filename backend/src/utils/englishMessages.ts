@@ -253,6 +253,9 @@ const MESSAGES: ReadonlyArray<readonly [string, string]> = [
   ['Um dos roteadores não está mais liberado para o Wi-Fi de visitantes. Escolha de novo.', 'One of the routers is no longer cleared for Guest Wi-Fi. Choose again.'],
   ['Atualize a página e tente de novo.', 'Refresh the page and try again.'],
   // Selling by Pix
+  ['O prazo para usar não pode ser menor que a duração do plano, nem maior que 366 dias.', "The time to use it can't be shorter than the plan, or longer than 366 days."],
+  ['Buscou o histórico de uso de visitantes por CPF', 'Searched guest usage by CPF'],
+  ['Abriu o histórico de uso dos visitantes', 'Opened the guest usage history'],
   ['Filtro inválido. Atualize a página.', 'Invalid filter. Reload the page.'],
   ['Esta chave é de um usuário de teste do Mercado Pago, então a conta ficou como Teste. Para receber dinheiro de verdade, use a chave de produção da sua conta.', 'This key belongs to a Mercado Pago test user, so the account was set to Test. To receive real money, use the production key of your account.'],
   ['Venda não encontrada.', 'Sale not found.'],
