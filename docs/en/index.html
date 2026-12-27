@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>iTiger Router Controller: professional MikroTik network management</title>
-<meta name="description" content="Central management for MikroTik networks on your own server: remote access behind CGNAT, monitoring, WhatsApp alerts, PPPoE clients, PtP links and backups. Open source, no monthly fee.">
+<meta name="description" content="Central management for MikroTik networks on your own server: remote access behind CGNAT, hotspot with Wi-Fi sales, WhatsApp alerts, PPPoE clients, PtP links and backups. Open source, no monthly fee.">
 <link rel="canonical" href="https://leomarsa.github.io/itiger-router-controller/en/">
 <link rel="alternate" hreflang="pt-BR" href="https://leomarsa.github.io/itiger-router-controller/">
 <link rel="alternate" hreflang="en" href="https://leomarsa.github.io/itiger-router-controller/en/">
@@ -20,7 +20,7 @@
 <meta property="og:image" content="https://leomarsa.github.io/itiger-router-controller/pagina/og-en.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f97316">
-<link rel="stylesheet" href="../pagina/estilo.css?v=5">
+<link rel="stylesheet" href="../pagina/estilo.css?v=6">
 </head>
 <body>
 
@@ -31,6 +31,7 @@
    <ul class="links">
     <li class="has"><a href="#modules">Modules</a><button type="button" class="drop" aria-expanded="false" aria-controls="lista" aria-label="Show the list of modules"></button>
      <ul class="panel" id="lista">
+       <li><a href="#hotspot"><b>Hotspot and Wi-Fi sales</b>Guest page, plans and payments</a></li>
        <li><a href="#geo"><b>GEO panel</b>Every device on the map, live</a></li>
        <li><a href="#acesso"><b>Remote access</b>Winbox, WebFig and SSH without a public IP</a></li>
        <li><a href="#saude"><b>Device health</b>CPU, memory and temperature over time</a></li>
@@ -38,9 +39,11 @@
        <li><a href="#ptp"><b>PtP links</b>Signal, rate and drops of your radios</a></li>
        <li><a href="#whatsapp"><b>Alerts on WhatsApp</b>The right alert to the right person</a></li>
        <li><a href="#usuarios"><b>Users by site</b>Each person sees only their sites</a></li>
+       <li><a href="#login"><b>Protected sign-in</b>Against bots, with a code by phone</a></li>
        <li><a href="#local"><b>Location and contact</b>Where it is and who to talk to</a></li>
        <li><a href="#organizacao"><b>Organization</b>Your company and who runs the network</a></li>
        <li><a href="#versoes"><b>Versions and news</b>What changed in each update</a></li>
+       <li class="every"><a href="#all"><b>See the full list</b>69 modules and features</a></li>
      </ul></li>
     <li><a href="#how-it-works">How it works</a></li>
     <li><a href="#questions">Questions</a></li>
@@ -63,29 +66,30 @@
 
 <section class="hero" id="top">
  <div class="say">
-  <h1>Complete management for your MikroTik network</h1>
-  <p>Reach, monitor and protect all your routers from one panel, even behind CGNAT. The system runs on your server, is open source and has no monthly fee.</p>
+  <h1>Your whole MikroTik network in one panel</h1>
+  <div class="lead"><p>Reach, monitor and protect your routers, even behind CGNAT, and run a guest Wi-Fi that sells access by itself. The system runs on your server, is open source and has no monthly fee.</p>
   <div class="acts">
     <a class="btn full" href="#install">Install for free</a>
-    <a class="btn line" href="#modules">See the modules</a>
-   </div>
+    <a class="btn line" href="#all">See all 69 modules and features</a>
+   </div></div>
  </div>
  <div class="now" hidden>
-  <p><b></b><span></span></p>
   <div class="ticks" data-show="Show"><button type="button" class="pause" aria-label="Pause the screens" data-pause="Pause the screens" data-play="Resume the screens"></button></div>
  </div>
  <div class="stage" role="group" aria-label="Module screens">
-   <img data-src="../pagina/tela-en-geo.webp" data-name="GEO panel" data-text="Every device on the map, live" alt="GEO panel" width="1640" height="1265">
-   <img data-src="../pagina/tela-en-acesso.webp" data-name="Remote access" data-text="Winbox, WebFig and SSH without a public IP" alt="Remote access" width="1640" height="1265">
-   <img data-src="../pagina/tela-en-saude.webp" data-name="Device health" data-text="CPU, memory and temperature over time" alt="Device health" width="1640" height="1265">
-   <img data-src="../pagina/tela-en-servidor.webp" data-name="Server health" data-text="The iTiger machine is watched too" alt="Server health" width="1640" height="1265">
-   <img data-src="../pagina/tela-en-pppoe.webp" data-name="PPPoE concentrator" data-text="Connected clients, speed and usage" alt="PPPoE concentrator" width="1640" height="1265">
-   <img data-src="../pagina/tela-en-ptp.webp" data-name="PtP links" data-text="Signal, rate and drops of your radios" alt="PtP links" width="1640" height="1264">
-   <img data-src="../pagina/tela-en-whatsapp.webp" data-name="Alerts on WhatsApp" data-text="The right alert to the right person" alt="Alerts on WhatsApp" width="1640" height="1265">
-   <img data-src="../pagina/tela-en-usuarios.webp" data-name="Users by site" data-text="Each person sees only their sites" alt="Users by site" width="1640" height="1265">
-   <img data-src="../pagina/tela-en-local.webp" data-name="Location and contact" data-text="Where it is and who to talk to" alt="Location and contact" width="1640" height="1265">
-   <img data-src="../pagina/tela-en-organizacao.webp" data-name="Organization" data-text="Your company and who runs the network" alt="Organization" width="1640" height="1265">
-   <img data-src="../pagina/tela-en-versoes.webp" data-name="Versions and news" data-text="What changed in each update" alt="Versions and news" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-online.webp" data-name="Users online" alt="Users online" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-pagamentos.webp" data-name="Hotspot payments" alt="Hotspot payments" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-geo.webp" data-name="GEO panel" alt="GEO panel" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-acesso.webp" data-name="Remote access" alt="Remote access" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-saude.webp" data-name="Device health" alt="Device health" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-servidor.webp" data-name="Server health" alt="Server health" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-pppoe.webp" data-name="PPPoE concentrator" alt="PPPoE concentrator" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-ptp.webp" data-name="PtP links" alt="PtP links" width="1640" height="1264">
+   <img data-src="../pagina/tela-en-whatsapp.webp" data-name="Alerts on WhatsApp" alt="Alerts on WhatsApp" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-usuarios.webp" data-name="Users by site" alt="Users by site" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-local.webp" data-name="Location and contact" alt="Location and contact" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-organizacao.webp" data-name="Organization" alt="Organization" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-versoes.webp" data-name="Versions and news" alt="Versions and news" width="1640" height="1265">
   <noscript><img class="on first" src="../pagina/tela-en-geo.webp" alt="GEO panel: map with eight devices and the card of an access point that has been offline for 47 minutes" width="1640" height="1265"></noscript>
  </div>
 </section>
@@ -100,93 +104,174 @@
   </dl>
 </div>
 
-<section class="band wrap shift">
- <div class="title"><h2>Fewer site visits, more control over operations</h2><p class="soft">As a network grows, spreadsheets, shared passwords and field visits stop keeping up. iTiger brings that work into one place.</p></div>
- <table>
-  <thead><tr><th scope="col">Without central management</th><th scope="col">With iTiger</th></tr></thead>
-  <tbody>
-   <tr><td>The customer calls to say the internet is down.</td><td>The team gets a WhatsApp alert when a device goes down and when it comes back.</td></tr>
-   <tr><td>A site visit just to adjust a setting.</td><td>Access by Winbox, WebFig or SSH from the office, even with no public IP at the customer’s end.</td></tr>
-   <tr><td>Nobody knows what changed on the router.</td><td>Scheduled backups and configuration history to compare and restore.</td></tr>
-   <tr><td>One password for the whole team.</td><td>Each person has their own account, role and sites.</td></tr>
-  </tbody>
- </table>
+<section class="sell" id="hotspot">
+ <div class="wrap band">
+  <div class="title"><h2>A hotspot that sells by itself</h2><p>Guests pick a plan, pay, and get online right away. Payment is by Pix, Brazil’s instant payment system, and goes straight to your Mercado Pago account.</p></div>
+  <ol class="buy">
+   <li><div class="phone"><img loading="lazy" src="../pagina/fone-planos.webp" width="780" height="1600" alt="Phone screen in Portuguese: one-hour, one-day and one-week plans with prices"></div><h3>Pick a plan</h3><p>The page opens with your logo, your colors and your prices. It is in Portuguese for now.</p></li>
+   <li><div class="phone"><img loading="lazy" src="../pagina/fone-pix.webp" width="780" height="1600" alt="Phone screen in Portuguese: Pix code and a button that opens the internet to pay"></div><h3>Pay with Pix</h3><p>One button copies the code and opens a few minutes of internet to use the banking app.</p></li>
+   <li><div class="phone"><img loading="lazy" src="../pagina/fone-pronto.webp" width="780" height="1600" alt="Phone screen in Portuguese: payment confirmed, access code and a button to get online"></div><h3>Get online</h3><p>The code shows on screen and also arrives by WhatsApp.</p></li>
+  </ol>
+  <div class="desk">
+   <div><h3>And you follow it all from the panel</h3><ul><li><b>Router set up by the panel</b>Bridge, DHCP, NAT, isolation and speed limit on a blank MikroTik.</li><li><b>Who is online</b>On which router, for how long and how much they used, with a disconnect button.</li><li><b>Fair timing</b>Plans that count only while the guest is connected, or run from activation.</li><li><b>Sales and refunds</b>Totals, filters by period and router, and a spreadsheet to download.</li><li><b>Registration with privacy</b>Accepted terms on record, encrypted data and deletion on your schedule.</li></ul></div>
+   <a class="shot" href="../pagina/tela-en-pagamentos.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-pagamentos.webp" width="1640" height="1265" alt="Hotspot payments: total received, paid sales, refunds and the list of sales"></a>
+  </div>
+ </div>
 </section>
 
 <section class="band wrap" id="modules">
- <div class="title">
-  <h2>Modules built for the daily work of running a network</h2>
-  <p class="soft">Developed by Leomar Soares on top of the open source project mikrotik-manager.</p>
+ <div class="title"><h2>Created and improved by Leomar Soares</h2><p class="soft">What iTiger adds to mikrotik-manager, the open source project it grew from. Select a screen to see it larger.</p></div>
+ <div class="bento">
+  <article class="w7" id="acesso">
+   <div><p class="tag"><b class="N">New</b>Remote access</p><h3>Remote access without a public IP</h3><p>The router opens an encrypted tunnel to your server. Each session is open to a single IP for up to 12 hours, then closes by itself.</p><ul><li>Winbox, WebFig and SSH</li><li>Cameras, DVRs and other devices on the local network</li><li>A record of who opened each session</li></ul></div>
+   <a class="shot" href="../pagina/tela-en-acesso.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-acesso.webp" width="1640" height="1265" alt="Remote access: one open session with an end time, and the list of routers connected through the tunnel"></a>
+  </article>
+  <article class="w5" id="geo">
+   <div><p class="tag"><b class="N">New</b>GEO panel</p><h3>The whole network on a live map</h3><p>Find each device and see its status in real time. One click shows how long it has been down, its address and who to contact on site.</p><ul><li>Status updates without reloading the page</li><li>Nearby devices grouped together</li><li>Search by name</li></ul></div>
+   <a class="shot" href="../pagina/tela-en-geo.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-geo.webp" width="1640" height="1265" alt="GEO panel: map with eight devices and the card of an access point that has been offline for 47 minutes"></a>
+  </article>
+  <article class="w5" id="pppoe">
+   <div><p class="tag"><b class="N">New</b>PPPoE concentrator</p><h3>PPPoE clients under watch</h3><p>See who is connected, and the speed and usage of each PPPoE or L2TP client authenticated on the MikroTik itself.</p><ul><li>Mass disconnection alert</li><li>Connection history for each client</li><li>Charts of the concentrator’s CPU, memory and temperature</li><li>Read-only: nothing changes on the router</li></ul></div>
+   <a class="shot" href="../pagina/tela-en-pppoe.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-pppoe.webp" width="1640" height="1265" alt="PPPoE concentrator: 206 connected clients and charts of CPU, memory, temperature, clients and traffic"></a>
+  </article>
+  <article class="w7" id="ptp">
+   <div><p class="tag"><b class="N">New</b>PtP links</p><h3>PtP links measured at both ends</h3><p>The panel identifies the AP and Station pair and tracks signal, quality and rate on both sides. Each link is compared with its own usual level.</p><ul><li>Alerts for drops, returns and signal below usual</li><li>Health of both radios: CPU, memory and what the model measures</li><li>Up to 30 days of history, with the drops</li><li>Read-only: nothing changes on the radios</li></ul></div>
+   <a class="shot" href="../pagina/tela-en-ptp.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-ptp.webp" width="1640" height="1265" alt="Window of a PtP link: quality, signal and rate at both ends, 24-hour charts and drops"></a>
+  </article>
+  <article class="w7" id="saude">
+   <div><p class="tag"><b class="A">Improved</b>Device health</p><h3>Network health, in charts</h3><p>CPU, memory and temperature of each device, from 1 hour to 30 days. The panel warns you when CPU or temperature passes the limit you set.</p><ul><li>Alerts on from the start: CPU at 70% and temperature at 50 °C</li><li>Average and peak CPU on the same chart</li><li>Health of the iTiger server, with disk space</li><li>A bell with the devices that have a new RouterOS</li></ul></div>
+   <a class="shot" href="../pagina/tela-en-saude.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-saude.webp" width="1640" height="1265" alt="Overview of a device: CPU, memory, uptime and 24-hour charts of CPU, memory and temperature"></a>
+  </article>
+  <article class="w5" id="whatsapp">
+   <div><p class="tag"><b class="N">New</b>Alerts on WhatsApp</p><h3>WhatsApp alerts for the people who fix it</h3><p>Choose which alerts go out over WhatsApp and who gets those of each site. They are sent through your own Evolution API.</p><ul><li>Users, other contacts and groups</li><li>Device down, high CPU, memory and temperature</li><li>Editable messages, history and automatic retry</li></ul></div>
+   <a class="shot" href="../pagina/tela-en-whatsapp.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-whatsapp.webp" width="1640" height="1265" alt="WhatsApp: alert recipients and the sites each one follows"></a>
+  </article>
+  <article class="w4" id="usuarios">
+   <div><p class="tag"><b class="A">Improved</b>Users by site</p><h3>Permissions by user and by site</h3><p>Each person sees and operates only the sites assigned to them. Your team can grow without opening the whole network to everyone.</p></div>
+   <a class="shot" href="../pagina/tela-en-usuarios.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-usuarios.webp" width="1640" height="1265" alt="Users: name, contact, role and the sites each one can reach"></a>
+  </article>
+  <article class="w4" id="login">
+   <div><p class="tag"><b class="N">New</b>Protected sign-in</p><h3>Sign-in that keeps bots out</h3><p>Lockout after wrong passwords, codes by SMS or WhatsApp and password recovery by phone.</p></div>
+   <a class="shot" href="../pagina/tela-en-login.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-login.webp" width="1640" height="1265" alt="Sign-in screen with username, password and a simple sum to confirm you are not a robot"></a>
+  </article>
+  <article class="w4" id="servidor">
+   <div><p class="tag"><b class="N">New</b>Server health</p><h3>The iTiger machine is watched too</h3><p>CPU, memory, temperature and disk of the server at the top of the Dashboard, read every 15 seconds.</p></div>
+   <a class="shot" href="../pagina/tela-en-servidor.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-servidor.webp" width="1640" height="1265" alt="Dashboard with the server’s CPU, memory, uptime, temperature and disk"></a>
+  </article>
+  <article class="w4" id="local">
+   <div><p class="tag"><b class="A">Improved</b></p><h3>Location and contact</h3><p>Address, coordinates and on-site contact for each device.</p></div>
+   <a class="shot" href="../pagina/tela-en-local.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-local.webp" width="1640" height="1265" alt="Physical details of a device, with address, coordinates and contact"></a>
+  </article>
+  <article class="w4" id="organizacao">
+   <div><p class="tag"><b class="N">New</b></p><h3>Organization</h3><p>Company details, with the coordinator and technician alerted when a device goes down.</p></div>
+   <a class="shot" href="../pagina/tela-en-organizacao.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-organizacao.webp" width="1640" height="1265" alt="Organization: coordinator and support technician with their WhatsApp numbers"></a>
+  </article>
+  <article class="w4" id="versoes">
+   <div><p class="tag"><b class="N">New</b></p><h3>Versions and news</h3><p>A notice of each new version, with the list of changes before you update.</p></div>
+   <a class="shot" href="../pagina/tela-en-versoes.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-versoes.webp" width="1640" height="1265" alt="Versions and news: the installed version and what changed in each one"></a>
+  </article>
  </div>
+</section>
 
- <article class="mod" id="geo">
-  <div>
-   <h3>The whole network on a live map</h3>
-   <p>Find each device and see its status in real time. One click shows how long it has been down, its address and who to contact on site.</p>
-   <ul><li>Status updates without reloading the page</li><li>Nearby devices grouped together</li><li>Search by name</li></ul>
+<section class="all band" id="all">
+ <div class="wrap">
+  <div class="title"><h2>All modules and features</h2><p class="soft">There are 69 in total. The tiger marks the 31 created or improved by Leomar Soares. The other 38 come from <a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">mikrotik-manager</a>, the original project.</p></div>
+  <div class="pick" role="group" aria-label="Filter the list" hidden><button type="button" data-show="" aria-pressed="true">All (69)</button><button type="button" data-show="ours" aria-pressed="false">By Leomar Soares (31)</button><button type="button" data-show="base" aria-pressed="false">Original project (38)</button></div>
+  <div class="groups">
+  <section><h3>Hotspot and Wi-Fi sales</h3>
+   <ul>
+    <li class="ours"><b>Set up the whole router</b><em>New</em><span>The panel gets a blank MikroTik ready as a hotspot</span></li>
+    <li class="ours"><b>Guest page</b><em>New</em><span>Four designs, with your logo, color and wording</span></li>
+    <li class="ours"><b>Registration and privacy</b><em>New</em><span>Accepted terms on record and deletion on schedule</span></li>
+    <li class="ours"><b>Plans</b><em>New</em><span>Price, duration, speed and number of devices</span></li>
+    <li class="ours"><b>Pix sales</b><em>New</em><span>Through Mercado Pago, straight to your account</span></li>
+    <li class="ours"><b>Code by WhatsApp</b><em>New</em><span>Guests get their code after paying</span></li>
+    <li class="ours"><b>Payments</b><em>New</em><span>Sales, refunds, totals and a spreadsheet</span></li>
+    <li class="ours"><b>Users online</b><em>New</em><span>Who is on each router, with a disconnect button</span></li>
+    <li class="ours"><b>Usage history</b><em>New</em><span>Time, traffic and what is left for each guest</span></li>
+    <li class="ours"><b>Vouchers and isolation</b><em>Improved</em><span>Real deadlines, and guests kept off your network</span></li>
+   </ul></section>
+  <section><h3>Monitoring</h3>
+   <ul>
+    <li class="ours"><b>GEO panel</b><em>New</em><span>Your devices on the map, live</span></li>
+    <li class="ours"><b>PPPoE concentrator</b><em>New</em><span>Connected clients, speed and usage</span></li>
+    <li class="ours"><b>PtP links</b><em>New</em><span>Signal, rate and drops on both sides</span></li>
+    <li class="ours"><b>Server health</b><em>New</em><span>CPU, memory, temperature and disk of the machine</span></li>
+    <li class="ours"><b>Device health</b><em>Improved</em><span>CPU, memory and temperature over up to 30 days</span></li>
+    <li><b>Dashboard</b><span>The network at a glance</span></li>
+    <li><b>Topology</b><span>How your devices are linked</span></li>
+    <li><b>Traffic</b><span>Usage by client and by application</span></li>
+    <li><b>Events</b><span>A record of what happened on the network</span></li>
+   </ul></section>
+  <section><h3>Alerts</h3>
+   <ul>
+    <li class="ours"><b>Alerts on WhatsApp</b><em>New</em><span>Through your Evolution API, to people and groups</span></li>
+    <li class="ours"><b>Recipients by site</b><em>New</em><span>Each person gets only what they look after</span></li>
+    <li class="ours"><b>Alert rules</b><em>Improved</em><span>A channel for each alert, with CPU and temperature limits</span></li>
+    <li><b>Other channels</b><span>Email, Telegram, Slack, Discord, ntfy and Gotify</span></li>
+    <li><b>Maintenance windows</b><span>No alerts during planned work</span></li>
+   </ul></section>
+  <section><h3>Network and devices</h3>
+   <ul>
+    <li class="ours"><b>Remote access</b><em>New</em><span>Winbox, WebFig and SSH behind CGNAT</span></li>
+    <li class="ours"><b>Location and contact</b><em>Improved</em><span>Where the device is and who to talk to</span></li>
+    <li><b>Devices</b><span>Routers, switches, radios and access points</span></li>
+    <li><b>Ports, VLANs and firewall</b><span>Set up each device from the panel</span></li>
+    <li><b>Clients</b><span>Connected devices and their history</span></li>
+    <li><b>Sites</b><span>Each place or customer kept apart</span></li>
+    <li><b>Radios and SSIDs</b><span>Wi-Fi networks, channels and CAPsMAN</span></li>
+    <li><b>Antenna aligner</b><span>Live signal from both ends of the link</span></li>
+    <li><b>Cellular (LTE)</b><span>Modem signal, carrier and tower</span></li>
+    <li><b>SSH jump hosts</b><span>Devices behind another router</span></li>
+   </ul></section>
+  <section><h3>Network services</h3>
+   <ul>
+    <li><b>DHCP</b><span>Servers, ranges and leases</span></li>
+    <li><b>DNS and NTP</b><span>Names and time right across the network</span></li>
+    <li><b>WireGuard</b><span>VPN between your devices</span></li>
+    <li><b>Routing</b><span>RouterOS routes and neighbors</span></li>
+    <li><b>Tunnels and PPP</b><span>Interfaces, secrets and profiles</span></li>
+    <li><b>MLAG</b><span>Two switches working as one</span></li>
+    <li><b>User Manager</b><span>Sessions and users of RouterOS’s RADIUS</span></li>
+    <li><b>Netinstall</b><span>Reinstall RouterOS over the network</span></li>
+    <li><b>Syslog and NetFlow</b><span>Logs and flows sent by your routers</span></li>
+    <li><b>Discovery and SNMP</b><span>Neighboring devices and SNMP reading</span></li>
+   </ul></section>
+  <section><h3>Operations</h3>
+   <ul>
+    <li class="ours"><b>Updates bell</b><em>New</em><span>How many devices have a new RouterOS</span></li>
+    <li><b>Backups</b><span>Scheduled, with history and comparison</span></li>
+    <li><b>Automatic rollback</b><span>The router undoes a change that cut it off</span></li>
+    <li><b>Staged firmware</b><span>RouterOS in groups, stopping if one fails</span></li>
+    <li><b>Bulk commands</b><span>One command on many routers</span></li>
+    <li><b>Templates</b><span>Ready-made settings to reuse</span></li>
+    <li><b>Credentials and SSH keys</b><span>Encrypted passwords and key rotation</span></li>
+    <li><b>Certificates</b><span>Issued and renewed by your own CA</span></li>
+   </ul></section>
+  <section><h3>Security</h3>
+   <ul>
+    <li class="ours"><b>Protected sign-in</b><em>New</em><span>Against bots and password guessing</span></li>
+    <li class="ours"><b>Password recovery by SMS</b><em>New</em><span>A code on your phone, through Infobip</span></li>
+    <li class="ours"><b>Second factor by phone</b><em>New</em><span>By SMS or WhatsApp, with backup codes</span></li>
+    <li class="ours"><b>Encrypted internal passwords</b><em>New</em><span>Kept out of the server’s settings file</span></li>
+    <li class="ours"><b>Users by site</b><em>Improved</em><span>Each person sees only their own sites</span></li>
+    <li><b>Vulnerable versions</b><span>Devices with known RouterOS flaws</span></li>
+    <li><b>Firewall logs</b><span>What each rule allowed or blocked</span></li>
+    <li><b>Sessions</b><span>Each connection, with source, target and usage</span></li>
+    <li><b>Single sign-on (OIDC)</b><span>Entra ID, Google Workspace, Keycloak and others</span></li>
+    <li><b>Audit log</b><span>Who did what, and when</span></li>
+   </ul></section>
+  <section><h3>Administration</h3>
+   <ul>
+    <li class="ours"><b>Organization</b><em>New</em><span>Your company and who runs the network</span></li>
+    <li class="ours"><b>Payment gateway</b><em>New</em><span>An account for each place, with an encrypted key</span></li>
+    <li class="ours"><b>Versions and news</b><em>New</em><span>What changes, before you update</span></li>
+    <li class="ours"><b>Portuguese and English</b><em>New</em><span>Each user picks their language</span></li>
+    <li class="ours"><b>One-command install</b><em>New</em><span>The same command updates the system</span></li>
+    <li><b>System backup</b><span>Of the panel itself, on a schedule</span></li>
+    <li><b>API and AI connections</b><span>Automation by token and read-only AI review</span></li>
+   </ul></section>
   </div>
-  <div class="shot"><img loading="lazy" src="../pagina/tela-en-geo.webp" width="1640" height="1265" alt="GEO panel: map with eight devices and the card of an access point that has been offline for 47 minutes"></div>
- </article>
-
- <article class="mod flip" id="acesso">
-  <div>
-   <h3>Remote access without a public IP</h3>
-   <p>The router opens an encrypted tunnel to your server. Each session is open to a single IP for up to 12 hours, then closes by itself.</p>
-   <ul><li>Winbox, WebFig and SSH</li><li>Cameras, DVRs and other devices on the local network</li><li>A record of who opened each session</li></ul>
-  </div>
-  <div class="shot"><img loading="lazy" src="../pagina/tela-en-acesso.webp" width="1640" height="1265" alt="Remote access: one open session with an end time, and the list of routers connected through the tunnel"></div>
- </article>
-
- <article class="mod" id="saude">
-  <div>
-   <h3>Network health, in charts</h3>
-   <p>CPU, memory and temperature of each device, from 1 hour to 30 days. The panel warns you when CPU or temperature passes the limit you set.</p>
-   <ul><li>Alerts on from the start: CPU at 70% and temperature at 50 °C</li><li>Average and peak CPU on the same chart</li><li>Health of the iTiger server, with disk space</li><li>A bell with the devices that have a new RouterOS</li></ul>
-  </div>
-  <div class="shot"><img loading="lazy" src="../pagina/tela-en-saude.webp" width="1640" height="1265" alt="Overview of a device: CPU, memory, uptime and 24-hour charts of CPU, memory and temperature"></div>
- </article>
-
- <article class="mod flip" id="pppoe">
-  <div>
-   <h3>PPPoE clients under watch</h3>
-   <p>See who is connected, and the speed and usage of each PPPoE or L2TP client authenticated on the MikroTik itself.</p>
-   <ul><li>Mass disconnection alert</li><li>Connection history for each client</li><li>Charts of the concentrator’s CPU, memory and temperature</li><li>Read-only: nothing changes on the router</li></ul>
-  </div>
-  <div class="shot"><img loading="lazy" src="../pagina/tela-en-pppoe.webp" width="1640" height="1265" alt="PPPoE concentrator: 206 connected clients and charts of CPU, memory, temperature, clients and traffic"></div>
- </article>
-
- <article class="mod" id="ptp">
-  <div>
-   <h3>PtP links measured at both ends</h3>
-   <p>The panel identifies the AP and Station pair and tracks signal, quality and rate on both sides. Each link is compared with its own usual level.</p>
-   <ul><li>Alerts for drops, returns and signal below usual</li><li>Health of both radios: CPU, memory and what the model measures</li><li>Up to 30 days of history, with the drops</li><li>Read-only: nothing changes on the radios</li></ul>
-  </div>
-  <div class="shot"><img loading="lazy" src="../pagina/tela-en-ptp.webp" width="1640" height="1264" alt="Window of a PtP link: quality, signal and rate at both ends, 24-hour charts and drops"></div>
- </article>
- <article class="mod flip" id="whatsapp">
-  <div>
-   <h3>WhatsApp alerts for the people who fix it</h3>
-   <p>Choose which alerts go out over WhatsApp and who gets those of each site. They are sent through your own Evolution API.</p>
-   <ul><li>Users, other contacts and groups</li><li>Device down, high CPU, memory and temperature</li><li>Editable messages, history and automatic retry</li></ul>
-  </div>
-  <div class="shot"><img loading="lazy" src="../pagina/tela-en-whatsapp.webp" width="1564" height="1206" alt="WhatsApp: alert recipients and the sites each one follows"></div>
- </article>
- <article class="mod" id="usuarios">
-  <div>
-   <h3>Permissions by user and by site</h3>
-   <p>Each person sees and operates only the sites assigned to them. Your team can grow without opening the whole network to everyone.</p>
-   <ul><li>Admin, Operator and Viewer roles</li><li>Name, WhatsApp and email on the user’s account</li><li>One view of who can reach what</li></ul>
-  </div>
-  <div class="shot"><img loading="lazy" src="../pagina/tela-en-usuarios.webp" width="1640" height="1265" alt="Users: name, contact, role and the sites each one can reach"></div>
- </article>
-
- <div class="trio">
-  <article id="local"><div class="shot"><img loading="lazy" src="../pagina/tela-en-local.webp" width="1640" height="1265" alt="Physical details of a device, with address, coordinates and contact"></div>
-   <h3>Location and contact</h3><p>Address, coordinates and on-site contact for each device.</p></article>
-  <article id="organizacao"><div class="shot"><img loading="lazy" src="../pagina/tela-en-organizacao.webp" width="1552" height="1196" alt="Organization: coordinator and support technician with their WhatsApp numbers"></div>
-   <h3>Organization</h3><p>Company details, with the coordinator and technician alerted when a device goes down.</p></article>
-  <article id="versoes"><div class="shot"><img loading="lazy" src="../pagina/tela-en-versoes.webp" width="1640" height="1264" alt="Versions and news: the installed version and what changed in each one"></div>
-   <h3>Versions and news</h3><p>A notice of each new version, with the list of changes before you update.</p></article>
  </div>
 </section>
 
@@ -223,22 +308,22 @@
 <section class="band wrap">
  <div class="title"><h2>Security, in plain terms</h2><p class="soft">Putting a system inside your network takes trust. So here is what iTiger does and what it does not do.</p></div>
  <div class="trust">
-  <div><h3>What it does</h3><ul><li>Stores device passwords and keys encrypted</li><li>Opens remote access to a single IP, with a time limit</li><li>Supports two-step verification at sign-in</li><li>Keeps an audit log in the panel</li></ul></div>
+  <div><h3>What it does</h3><ul><li>Stores device passwords and keys encrypted</li><li>Locks out anyone guessing the panel’s password</li><li>Opens remote access to a single IP, with a time limit</li><li>Supports two-step verification at sign-in</li><li>Keeps an audit log in the panel</li></ul></div>
   <div><h3>What it does not do</h3><ul><li>It does not need open ports on the customer’s router</li><li>It does not let one router reach another through the tunnel</li><li>It does not send your network data to a cloud of ours</li><li>It changes nothing while watching PPPoE clients and PtP links</li></ul></div>
  </div>
 </section>
 
-<section class="band wrap base">
- <div class="title"><h2>A solid base for safe operations</h2>
-  <p class="soft">Features from <a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">mikrotik-manager</a>, the open source project iTiger is built on.</p></div>
- <ul>
-  <li><b>Backups with history</b>Scheduled, with a comparison between configuration versions.</li>
-  <li><b>Automatic rollback</b>If a protected change cuts contact, the router restores its previous configuration.</li>
-  <li><b>Staged updates</b>RouterOS in groups, stopping if something fails.</li>
-  <li><b>Vulnerable versions</b>A list of the devices with known RouterOS flaws.</li>
-  <li><b>Topology and traffic</b>Map of the links and network usage by client.</li>
-  <li><b>Configuration at scale</b>Commands and templates applied to many routers at once.</li>
- </ul>
+<section class="band wrap shift">
+ <div class="title"><h2>Fewer site visits, more control over operations</h2><p class="soft">As a network grows, spreadsheets, shared passwords and field visits stop keeping up. iTiger brings that work into one place.</p></div>
+ <table>
+  <thead><tr><th scope="col">Without central management</th><th scope="col">With iTiger</th></tr></thead>
+  <tbody>
+   <tr><td>The customer calls to say the internet is down.</td><td>The team gets a WhatsApp alert when a device goes down and when it comes back.</td></tr>
+   <tr><td>A site visit just to adjust a setting.</td><td>Access by Winbox, WebFig or SSH from the office, even with no public IP at the customer’s end.</td></tr>
+   <tr><td>Nobody knows what changed on the router.</td><td>Scheduled backups and configuration history to compare and restore.</td></tr>
+   <tr><td>One password for the whole team.</td><td>Each person has their own account, role and sites.</td></tr>
+  </tbody>
+ </table>
 </section>
 
 <section class="band wrap who">
@@ -279,6 +364,7 @@
   <details><summary>Does it work with Starlink and 4G?</summary><p>The tunnel is made for links behind CGNAT, as Starlink and 4G usually are: all it takes is a MikroTik with RouterOS 7 on site and outbound UDP to your server. The panel manages the MikroTik, not the Starlink dish or the modem.</p></details>
   <details><summary>What does the script change on the router?</summary><p>It creates the tunnel interface, a user that can only sign in through it and a firewall rule that accepts only your server. If the api and ssh services are restricted or off, they will also accept the server. The full explanation is in the <a href="https://github.com/leomarsa/itiger-router-controller/blob/main/docs/cgnat.md">documentation</a>.</p></details>
   <details><summary>Is it really free?</summary><p>Yes. The license is AGPLv3, with no monthly fee. Anyone who distributes a machine with the system, or offers it over a network, must also provide the source code of the version in use.</p></details>
+  <details><summary>How does selling Wi-Fi work?</summary><p>You set up the plans and the key of your Mercado Pago account, and iTiger takes nothing from the sales. Payment is by Pix only, so for now it suits Brazil. To reach the page, guests need the server to have a domain, with ports 80 and 443 forwarded only to that page. The hotspot needs RouterOS 7.9 or newer. Before selling, check that your internet contract allows you to resell access.</p></details>
   <details><summary>What do the WhatsApp alerts need?</summary><p>An Evolution API server with an instance connected to your number. You can also get alerts by email, Telegram and other channels.</p></details>
   <details><summary>Does it work on a network without internet?</summary><p>The panel does, once installed. The map drawing, address search, new version notice and alerts sent over the internet depend on it.</p></details>
   <details><summary>Which language is the panel in?</summary><p>English and Brazilian Portuguese. It starts in Portuguese; each user picks a language by its flag in Settings (Configurações), under General (Geral).</p></details>
@@ -316,7 +402,7 @@
   <div class="wrap">
    <div class="cols">
     <div class="mark"><b>iTiger Router Controller</b><p>Professional MikroTik network management on your own server.</p></div>
-    <div><h3>Modules</h3><ul class="two"><li><a href="#geo">GEO panel</a></li><li><a href="#acesso">Remote access</a></li><li><a href="#saude">Device health</a></li><li><a href="#pppoe">PPPoE concentrator</a></li><li><a href="#ptp">PtP links</a></li><li><a href="#whatsapp">Alerts on WhatsApp</a></li><li><a href="#usuarios">Users by site</a></li><li><a href="#local">Location and contact</a></li><li><a href="#organizacao">Organization</a></li><li><a href="#versoes">Versions and news</a></li></ul></div>
+    <div><h3>Modules</h3><ul class="two"><li><a href="#hotspot">Hotspot and Wi-Fi sales</a></li><li><a href="#geo">GEO panel</a></li><li><a href="#acesso">Remote access</a></li><li><a href="#saude">Device health</a></li><li><a href="#pppoe">PPPoE concentrator</a></li><li><a href="#ptp">PtP links</a></li><li><a href="#whatsapp">Alerts on WhatsApp</a></li><li><a href="#usuarios">Users by site</a></li><li><a href="#login">Protected sign-in</a></li><li><a href="#local">Location and contact</a></li><li><a href="#organizacao">Organization</a></li><li><a href="#versoes">Versions and news</a></li><li><a href="#all">See the full list</a></li></ul></div>
     <div><h3>Project</h3><ul><li><a href="https://github.com/leomarsa/itiger-router-controller">Source code</a></li><li><a href="https://github.com/leomarsa/itiger-router-controller/tree/main/docs">Documentation</a></li><li><a href="https://github.com/leomarsa/itiger-router-controller/blob/main/CHANGELOG.en.md">What changed</a></li><li><a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">Original project</a></li></ul></div>
     <div><h3>Language</h3><ul class="tongues"><li><a href="../" hreflang="pt-BR" lang="pt-BR"><img src="../pagina/bandeira-br.svg" alt="" width="22" height="16">Português</a></li><li><a href="../en/" hreflang="en" lang="en" aria-current="page"><img src="../pagina/bandeira-us.svg" alt="" width="22" height="16">English</a></li><li><a href="../fr/" hreflang="fr" lang="fr"><img src="../pagina/bandeira-fr.svg" alt="" width="22" height="16">Français</a></li></ul></div>
    </div>
@@ -329,6 +415,6 @@
  </div>
 </footer>
 
-<script src="../pagina/pagina.js?v=5"></script>
+<script src="../pagina/pagina.js?v=6"></script>
 </body>
 </html>

@@ -27,6 +27,18 @@ Contribuição de **[Leomar Soares](https://github.com/leomarsa)** ao projeto or
 <table>
   <tr>
     <td width="50%" valign="top">
+      <img src="docs/pagina/tela-pagamentos.webp" width="100%" alt="Pagamentos do hotspot: total recebido, vendas pagas, devoluções e a lista de vendas" />
+      <h3>Hotspot com venda por Pix</h3>
+      <p>O visitante escolhe o plano, paga pelo Mercado Pago e a internet é liberada na hora, com o código também no WhatsApp. O painel configura a RB, guarda os cadastros conforme a LGPD e mostra vendas, usuários online e histórico de uso. <a href="docs/guest-portal.md">Como funciona</a></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/pagina/tela-login.webp" width="100%" alt="Tela de login com usuário, senha e uma conta simples para confirmar que não é um robô" />
+      <h3>Login protegido</h3>
+      <p>Proteção contra robôs e senhas repetidas, código por SMS ou WhatsApp e recuperação de senha pelo celular.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
       <img src="docs/pagina/tela-geo.webp" width="100%" alt="Painel GEO: mapa com o status de cada equipamento" />
       <h3>Painel GEO</h3>
       <p>Todos os equipamentos no mapa, ao vivo. Um clique mostra há quanto tempo o equipamento caiu, o endereço e o contato no local.</p>
@@ -101,6 +113,8 @@ Contribuição de **[Leomar Soares](https://github.com/leomarsa)** ao projeto or
 
 Um sino na barra do topo mostra quantos equipamentos têm RouterOS ou RouterBOOT novo.
 
+**[Ver a lista completa, com os 69 módulos e recursos](https://leomarsa.github.io/itiger-router-controller/#todos)**
+
 ## Base do sistema
 
 <img src="docs/pagina/tela-painel.webp" width="100%" alt="Painel: clientes conectados, equipamentos, maiores consumidores e atividade" />
@@ -133,6 +147,7 @@ O sistema já roda em um Celeron J1800, de 2 núcleos, com 4 GB de memória.
 
 - **Roteadores:** RouterOS 6 ou 7. O acesso atrás de CGNAT exige o RouterOS 7.
 - **Para o acesso atrás de CGNAT:** IP público ou domínio, com as portas UDP 51820 e TCP 20000 a 20049 abertas.
+- **Para o hotspot:** RouterOS 7.9 ou mais novo, um domínio e uma conta no Mercado Pago para vender por Pix.
 - **Para o WhatsApp:** um servidor Evolution API com uma instância conectada.
 
 ## Contato

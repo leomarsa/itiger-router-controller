@@ -78,6 +78,7 @@
     pause.setAttribute('aria-label', on ? pause.dataset.play : pause.dataset.pause);
   };
   let current = -1, wanted = 0;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const show = async (n) => {
     if (n === current) return;
     wanted = n;
@@ -85,26 +86,60 @@
     if (wanted !== n || n === current) return;
     slides.forEach((s, i) => { s.classList.toggle('was', i === current); s.classList.toggle('on', i === n); s.classList.toggle('first', current < 0); });
     current = n;
-    now.querySelector('b').textContent = slides[n].dataset.name;
-    now.querySelector('p span').textContent = slides[n].dataset.text;
     buttons.forEach((b, i) => b.toggleAttribute('aria-current', i === n));
+    const b = buttons[n];
+    tabs.scrollTo({ left: b.offsetLeft - (tabs.clientWidth - b.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' });
     load(slides[(n + 1) % slides.length]);
   };
+  const tabs = ticks.appendChild(Object.assign(document.createElement('div'), { className: 'tabs' }));
   const buttons = slides.map((s, i) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.setAttribute('aria-label', `${ticks.dataset.show}: ${s.dataset.name}`);
-    b.append(document.createElement('span'));
+    b.append(s.dataset.name, document.createElement('span'));
     b.addEventListener('click', () => show(i));
-    ticks.append(b);
+    tabs.append(b);
     return b;
   });
   // The bar that fills up is the clock: when it is full, the next screen comes in.
   ticks.addEventListener('animationend', () => show((current + 1) % slides.length));
   pause.addEventListener('click', () => still(!hero.classList.contains('still')));
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { still(true); pause.hidden = true; }
+  if (calm) { still(true); pause.hidden = true; }
   now.hidden = false;
   show(0);
+}
+
+// The list of modules: all, ours, or the original project's
+{
+  const pick = document.querySelector('.pick'), groups = document.querySelector('.groups');
+  const buttons = [...pick.querySelectorAll('button')];
+  pick.addEventListener('click', (e) => {
+    const show = e.target.closest('button')?.dataset.show;
+    if (show === undefined) return;
+    buttons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.show === show));
+    groups.classList.toggle('only-ours', show === 'ours');
+    groups.classList.toggle('only-base', show === 'base');
+    for (const s of groups.children) s.hidden = Boolean(show) && !s.querySelector(show === 'ours' ? '.ours' : 'li:not(.ours)');
+  });
+  pick.hidden = false;
+}
+
+// A screen opens larger, over the page
+{
+  const box = Object.assign(document.createElement('dialog'), { className: 'zoom' });
+  const big = box.appendChild(new Image());
+  const close = box.appendChild(Object.assign(document.createElement('button'), { type: 'button', textContent: '\u00d7', ariaLabel: 'Esc' }));
+  document.body.append(box);
+  close.addEventListener('click', () => box.close());
+  box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('[data-zoom]');
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    big.src = link.href;
+    big.alt = link.querySelector('img').alt;
+    box.showModal();
+  });
 }
 
 // Copy the install command
