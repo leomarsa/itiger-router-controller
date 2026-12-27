@@ -3,7 +3,7 @@ import NumberSetting from '../components/settings/NumberSetting';
 import { useState, useRef, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Building2, MessageCircle,
+import { Building2, CreditCard, MessageCircle,
   Settings, Users, Key, Plus, Trash2, CheckCircle, AlertCircle, Pencil, X,
   ShieldCheck, ShieldAlert, ShieldOff, Smartphone, RefreshCw, Upload, Lock, Bell, Send, ClipboardList, Zap, LogIn,
   Activity, Moon, Globe, HardDrive, Bot, Flame, Waypoints } from 'lucide-react';
@@ -34,6 +34,7 @@ import AutomationSettings from '../components/settings/AutomationSettings';
 import RuleChannels from '../components/settings/RuleChannels';
 import WhatsAppSettings from '../components/settings/WhatsAppSettings';
 import SmsSettings from '../components/settings/SmsSettings';
+import GatewaySettings from '../components/settings/GatewaySettings';
 import PhoneCodeCard from '../components/settings/PhoneCodeCard';
 import OrganizationSettings from '../components/settings/OrganizationSettings';
 import EncryptionKeyCard from '../components/settings/EncryptionKeyCard';
@@ -97,7 +98,7 @@ function siteNames(u: ListedUser): string {
 }
 
 const SETTINGS_TABS = ['general', 'users', 'sso', 'ai', 'security', 'certificate', 'alerting', 'audit', 'tags',
-  'maintenance', 'automation', 'poller', 'darksite', 'sshkeys', 'platformbackup', 'firewalllogs', 'dns', 'whatsapp', 'sms', 'organization'] as const;
+  'maintenance', 'automation', 'poller', 'darksite', 'sshkeys', 'platformbackup', 'firewalllogs', 'dns', 'whatsapp', 'sms', 'organization', 'payment'] as const;
 type SettingsTab = typeof SETTINGS_TABS[number];
 
 export default function SettingsPage() {
@@ -574,6 +575,8 @@ export default function SettingsPage() {
         { key: 'alerting' as const, label: 'Alerting', icon: Bell },
         { key: 'whatsapp' as const, label: 'WhatsApp', icon: MessageCircle },
         { key: 'sms' as const, label: 'SMS', icon: Smartphone },
+        // Who can point the money somewhere is a fleet admin.
+        ...(isAdmin ? [{ key: 'payment' as const, label: 'Gateway de Pagamento', icon: CreditCard }] : []),
         { key: 'automation' as const, label: 'Automation', icon: Zap },
         { key: 'firewalllogs' as const, label: 'Firewall Logs', icon: Flame },
         // AdGuard Home sources (#366): the manager calls them with a saved login, so only fleet admins change them.
@@ -2542,6 +2545,7 @@ export default function SettingsPage() {
         </div>
       )}
       {activeTab === 'organization' && <OrganizationSettings isAdmin={isAdmin} />}
+      {activeTab === 'payment' && isAdmin && <GatewaySettings />}
       {activeTab === 'sms' && <SmsSettings isAdmin={isAdmin} />}
       {activeTab === 'whatsapp' && <WhatsAppSettings isAdmin={isAdmin} onOpenAlerting={() => setActiveTab('alerting')} />}
       {/* ── Automation (API tokens, webhooks, scheduled reports) ── */}

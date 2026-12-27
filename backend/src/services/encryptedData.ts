@@ -46,6 +46,7 @@ const COLUMNS: Array<{ table: string; id: string; column: string; label: string 
   { table: 'firmware_mirrors', id: 'id', column: 'password_encrypted', label: 'Package mirror logins' },
   { table: 'guest_registrations', id: 'id', column: 'data_encrypted', label: 'Guest registrations' },
   { table: 'guest_data_requests', id: 'id', column: 'data_encrypted', label: 'Guest data requests' },
+  { table: 'payment_gateways', id: 'id', column: 'credentials_encrypted', label: 'Payment gateway keys' },
 ];
 
 /** Settings rows that hold one encrypted value: the row's key, the field, and a name for the UI. */

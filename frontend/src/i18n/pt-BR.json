@@ -5769,5 +5769,6 @@
  "Access and vouchers": "Acesso e vouchers",
  "Guests' page": "Página do visitante",
  "RouterHotspot#Registrations": "Cadastros",
- "No routers yet.": "Nenhum roteador ainda."
+ "No routers yet.": "Nenhum roteador ainda.",
+ "GatewaySettings#Access Token": "Access Token"
 }

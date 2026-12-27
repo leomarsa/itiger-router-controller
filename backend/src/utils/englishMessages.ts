@@ -217,6 +217,23 @@ const MESSAGES: ReadonlyArray<readonly [string, string]> = [
   ['Escolha o visitante na lista.', 'Choose the guest in the list.'],
   ['Este visitante já tinha saído. A lista foi atualizada.', 'This guest had already left. The list was updated.'],
   ['Este acesso não foi criado neste roteador, então não dá para encerrá-lo aqui. Use Desconectar.', "This login wasn't created on this router, so it can't be ended here. Use Disconnect."],
+  // Payment gateways
+  ['Conta não encontrada.', 'Account not found.'],
+  ['A chave tem um espaço ou caractere inválido. Copie e cole de novo.', 'The key has a space or an invalid character. Copy and paste it again.'],
+  ['Dê um nome de 2 a 80 caracteres a esta conta.', 'Give this account a name of 2 to 80 characters.'],
+  ['Escolha o gateway de pagamento.', 'Choose the payment gateway.'],
+  ['Escolha o ambiente: teste ou produção.', 'Choose the environment: test or production.'],
+  ['O gateway ou o ambiente mudou. Digite a chave de novo.', 'The gateway or the environment changed. Enter the key again.'],
+  ['Informe a chave da conta.', "Enter the account's key."],
+  ['Esta chave do Asaas é de teste. Escolha o ambiente de teste.', 'This Asaas key is a test key. Choose the test environment.'],
+  ['Esta chave do Asaas é de produção. Escolha o ambiente de produção.', 'This Asaas key is a production key. Choose the production environment.'],
+  ['Já existe uma conta com esse nome.', 'There is already an account with that name.'],
+  ['{0}: a chave foi recusada. Confira se ela está completa e se é do ambiente escolhido.', '{0}: the key was refused. Check that it is complete and belongs to the chosen environment.'],
+  ['{0}: a conta ou a chave não tem permissão para usar a API. Libere o acesso no site do gateway.', "{0}: the account or the key isn't allowed to use the API. Allow it on the gateway's site."],
+  ['{0}: pedidos demais. Tente de novo em um minuto.', '{0}: too many requests. Try again in a minute.'],
+  ['{0}: o serviço está com problema agora (HTTP {1}). Tente mais tarde.', '{0}: the service is having trouble right now (HTTP {1}). Try later.'],
+  ['{0}: sem resposta. Confira a internet do servidor.', "{0}: no answer. Check the server's internet connection."],
+  ['{0}: resposta inesperada (HTTP {1}).', '{0}: unexpected answer (HTTP {1}).'],
 ];
 
 /** One of our messages in English; any other text as it is. */

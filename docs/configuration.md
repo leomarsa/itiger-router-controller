@@ -157,6 +157,22 @@ docker compose exec postgres psql -U mikrotik -d mikrotik_manager \
 
 The history shows whether each SMS was delivered, never its text or the whole number.
 
+### Payment gateway
+
+**Settings → Payment Gateway**, for fleet admins only, holds the accounts that will receive what guests pay for Wi-Fi.
+Selling by Pix isn't available yet: for now the page stores and tests the keys. The money goes straight to your account at
+the gateway.
+
+| Gateway | What to enter |
+|---|---|
+| **Mercado Pago** | Access Token, and the webhook secret signature, which can wait |
+| **PagBank (PagSeguro)** | Token |
+| **Asaas** | API key |
+
+Each account has a name and an environment, test or production; start with test. With Mercado Pago the key itself decides
+which one it is. Saving tests the key with one read that moves no money. Keys are stored encrypted and never shown again:
+changing the gateway or the environment asks for the key again.
+
 ## Time display
 
 Times show in 24-hour format unless you choose otherwise, in **Settings → General → Time

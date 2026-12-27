@@ -6,6 +6,11 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.25.0 - 2026-12-27
+
+### Novidades
+- **Gateway de Pagamento em Configurações**: guarde e teste a chave do Mercado Pago, do PagBank (PagSeguro) ou do Asaas, em ambiente de teste ou de produção. Dá para ter uma conta para cada local. As chaves ficam criptografadas e só o administrador vê a tela. A venda por Pix vem em uma próxima versão.
+
 ## 2.24.0 - 2026-12-27
 
 ### Novidades

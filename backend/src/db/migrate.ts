@@ -2423,6 +2423,20 @@ BEGIN
                       AND g.change_kind IN ('hotspot.setup', 'hotspot.kit', 'hotspot.isolation'));
   END IF;
 END $mark$;
+-- Accounts that receive what guests pay (services/payments): the keys, encrypted,
+-- and what the last test of them said.
+CREATE TABLE IF NOT EXISTS payment_gateways (
+  id                    SERIAL PRIMARY KEY,
+  name                  VARCHAR(80) NOT NULL,
+  provider              VARCHAR(20) NOT NULL,
+  test                  BOOLEAN NOT NULL,
+  credentials_encrypted TEXT NOT NULL,
+  account               VARCHAR(220),
+  checked_at            TIMESTAMPTZ,
+  check_error           TEXT,
+  created_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at            TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 -- When a registered guest was connected, and with which local address. Never
 -- what they visited: Marco Civil da Internet, art. 14.
 CREATE TABLE IF NOT EXISTS guest_connections (

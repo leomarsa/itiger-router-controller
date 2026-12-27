@@ -6,6 +6,11 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.25.0 - 2026-12-27
+
+### What's new
+- **Payment Gateway in Settings**: store and test the key of Mercado Pago, PagBank (PagSeguro) or Asaas, for the test or the production environment. Each place can have its own account. Keys are encrypted and only administrators see the page. Selling by Pix comes in a later version.
+
 ## 2.24.0 - 2026-12-27
 
 ### What's new

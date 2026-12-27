@@ -54,7 +54,7 @@ export const CONFIG_TABLES = [
   'firewall_zone_configs',
   'command_schedules',
   // The guests' page and the texts it has shown; what guests typed is not configuration.
-  'guest_portals',
+  'guest_portals', 'payment_gateways',
   'guest_portal_texts',
 ] as const;
 

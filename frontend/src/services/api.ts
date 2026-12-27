@@ -219,6 +219,23 @@ export const infobipApi = {
   messages: () => api.get<SmsRecord[]>('/sms/messages', { timeout: 30_000 }),
 };
 
+export type GatewayProvider = 'mercadopago' | 'pagbank' | 'asaas';
+export interface PaymentGateway {
+  id: number; name: string; provider: GatewayProvider; test: boolean;
+  /** Masked: the server never sends a key back. */
+  key: string; webhook_secret: string;
+  account: string | null; checked_at: string | null; check_error: string | null;
+}
+type GatewayForm = Pick<PaymentGateway, 'name' | 'provider' | 'test' | 'key' | 'webhook_secret'>;
+/** Settings → Payment gateway. Saving also tests the key with the gateway. */
+export const gatewaysApi = {
+  list: () => api.get<PaymentGateway[]>('/payment-gateways'),
+  create: (data: GatewayForm) => api.post<PaymentGateway>('/payment-gateways', data, { timeout: 45_000 }),
+  update: (id: number, data: GatewayForm) => api.put<PaymentGateway>(`/payment-gateways/${id}`, data, { timeout: 45_000 }),
+  test: (id: number) => api.post<PaymentGateway>(`/payment-gateways/${id}/test`, {}, { timeout: 45_000 }),
+  remove: (id: number) => api.delete(`/payment-gateways/${id}`),
+};
+
 export const authApi = {
   /** What the browser must solve before a password try; see utils/loginChallenge.ts. */
   loginChallenge: (username: string) =>
