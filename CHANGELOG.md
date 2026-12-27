@@ -6,6 +6,11 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.18.0 - 2026-12-27
+
+### Novidades
+- **Conta simples no login**: a tela de entrada pede o resultado de uma soma, como 3 + 4, para confirmar que não é um robô. O servidor confere a resposta antes de olhar a senha. Errar a conta só traz uma nova e não conta como senha errada.
+
 ## 2.17.0 - 2026-12-27
 
 ### Novidades
