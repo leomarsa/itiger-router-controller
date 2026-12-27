@@ -6,6 +6,19 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.17.0 - 2026-12-27
+
+### What's new
+- **Sign-in protected against bots**: before each attempt, the browser solves a short calculation that the server checks. People using the panel don't notice it, and it gets heavier as wrong passwords repeat. It works on the local network, with no internet and no outside services.
+- **Lock after wrong passwords**: after 5 mistakes for the same user, the address they came from waits 15 minutes. Other addresses can still sign in, so nobody can lock the administrator out.
+- **Encrypted internal passwords**: the database passwords leave the `.env` file and are kept encrypted with the machine's own key. The system still starts by itself after a power cut. Updating with `install.sh` needs nothing else. Requires Ubuntu 24.04, Debian 12 or newer.
+
+### Improvements
+- Two-factor authentication keys are encrypted in the database.
+- The audit log shows the user in sign-in attempts that failed.
+- Error and sign-in responses reveal less about the system.
+- Scripts that sign in with a username and password through the API must solve the same calculation. API tokens work as before.
+
 ## 2.16.2 - 2026-12-26
 
 ### Improvements

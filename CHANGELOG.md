@@ -6,6 +6,19 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.17.0 - 2026-12-27
+
+### Novidades
+- **Login protegido contra robôs**: antes de cada tentativa, o navegador resolve um cálculo curto que o servidor confere. Quem usa o painel não percebe, e o cálculo fica mais pesado conforme as senhas erradas se repetem. Funciona na rede local, sem internet e sem serviços de fora.
+- **Bloqueio por senhas erradas**: depois de 5 erros para o mesmo usuário, o endereço de onde vieram espera 15 minutos. Os outros endereços continuam entrando, para ninguém conseguir trancar o administrador do lado de fora.
+- **Senhas internas criptografadas**: as senhas dos bancos de dados saem do arquivo `.env` e passam a ficar criptografadas com a chave da própria máquina. O sistema continua ligando sozinho depois de uma queda de energia. Quem atualiza pelo `install.sh` não precisa fazer nada. Exige Ubuntu 24.04, Debian 12 ou mais novo.
+
+### Melhorias
+- As chaves da verificação em duas etapas ficam criptografadas no banco de dados.
+- O registro de auditoria mostra o usuário nas tentativas de login que falharam.
+- Respostas de erro e de login passam a revelar menos sobre o sistema.
+- Scripts que entram com usuário e senha pela API precisam resolver o mesmo cálculo. Os tokens de API continuam funcionando como antes.
+
 ## 2.16.2 - 2026-12-26
 
 ### Melhorias
