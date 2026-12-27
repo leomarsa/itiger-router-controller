@@ -6,6 +6,11 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.20.0 - 2026-12-27
+
+### What's new
+- **Support the project**: a heart in the top bar opens a window to contribute to iTiger by Pix, Brazil's instant payment system, with any amount. Scan the QR code with a bank app, or copy the Pix key or code.
+
 ## 2.19.0 - 2026-12-27
 
 ### What's new

@@ -3,6 +3,7 @@ import { Sun, Moon, LogOut, Menu, BookOpen } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { useThemeStore } from '../../store/themeStore';
 import GlobalSearch from './GlobalSearch';
+import SupportButton from './SupportButton';
 import UpdatesBell from './UpdatesBell';
 import { docsUrl } from '../../version';
 import { useQuery } from '@tanstack/react-query';
@@ -51,6 +52,7 @@ export default function TopBar({ onMenuClick }: TopBarProps) {
       </div>
 
       <div className="flex items-center gap-2 flex-shrink-0">
+        <SupportButton />
         <UpdatesBell />
 
         {/* Theme toggle */}

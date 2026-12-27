@@ -526,5 +526,15 @@
   "Gerar novos códigos reserva": "Make new backup codes",
   "Guarde os seus códigos reserva": "Keep your backup codes",
   "Eles aparecem só agora. Cada um vale uma vez, no lugar do código do celular: use quando o servidor estiver offline ou se você perder o celular. Guarde fora do celular.": "They are shown only now. Each one works once, in place of the code from the phone: use it when the server is offline or if you lose the phone. Keep them somewhere other than the phone.",
-  "Já guardei": "I've saved them"
+  "Já guardei": "I've saved them",
+  "Apoiar o projeto": "Support the project",
+  "Apoie o projeto": "Support the project",
+  "O iTiger é gratuito e de código aberto. Se ele ajuda no seu trabalho, contribua com um Pix de qualquer valor.": "iTiger is free and open source. If it helps your work, contribute any amount by Pix, Brazil's instant payment system.",
+  "Chave Pix (e-mail)": "Pix key (email)",
+  "Copiar chave Pix": "Copy Pix key",
+  "Copiar código Pix": "Copy Pix code",
+  "Não foi possível copiar": "Couldn't copy",
+  "QR code do Pix": "Pix QR code",
+  "Leia com o app do seu banco e escolha o valor.": "Scan it with your bank's app and choose the amount.",
+  "Antes de confirmar, confira se quem recebe é": "Before confirming, check that the recipient is"
 }

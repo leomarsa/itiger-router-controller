@@ -83,6 +83,8 @@
     --bad-bg:      #fee2e2;
     --info:        #1a5ea8;
     --info-bg:     #dbeafe;
+    /* The heart that opens the Pix support request. */
+    --support:     #d2501b;
     --violet:      #6b3db8;
     --violet-bg:   #ede9fe;
 
@@ -140,6 +142,7 @@
 
     /* ── status ── */
     --healthy-rgb: 52 230 120;
+    --support:     #ff8a50;
     --good:        #8de08a;
     --good-bg:     rgba(141, 224, 138, 0.12);
     --warn:        #f0c87a;
