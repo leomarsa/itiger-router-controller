@@ -434,13 +434,13 @@ function SummaryView(props: Record<string, any>) {
 
   return (
     <div className="space-y-4">
+      {showServer && <ServerHealth />}
+
       <HealthBar
         summary={summary}
         wirelessCount={wirelessCount}
         clientSparkline={clientSparkline}
       />
-
-      {showServer && <ServerHealth />}
 
       {/* Main grid: clients chart + devices list */}
       {/* Side by side from lg up; stacked on a phone, where both squeezed. */}
