@@ -166,11 +166,15 @@ Centrally provisioned access points are modelled separately — see [CAPsMAN](ca
 
 ## Guest WiFi
 
-The page has three tabs. **Users online** lists everyone on every hotspot in view, each with the
+The page has four tabs. **Users online** lists everyone on every hotspot in view, each with the
 router they are on, the time left and the data used. **Disconnect** offers two ways: off now but
 free to log in again, or end the login for every phone that uses it. **Routers** shows each router
 cleared for a hotspot, how it is doing and how close it is to its licence's limit, and is where one
 is set up. **Registrations** is for administrators ([the guests' page](guest-portal.md)).
+
+**Plans**, for fleet admins, holds what guests will be able to buy: name, price in reais, duration, speed, how many devices
+one purchase covers, and which routers sell it. Guests see the plans in the order of the list, and one that is off isn't
+offered. A change only counts for new purchases. Selling by Pix isn't available yet.
 
 The list is read from the routers when the page is open, at most every 10 seconds each, and isn't
 stored. Read-only accounts see that a voucher is online, not its code.

@@ -234,6 +234,20 @@ const MESSAGES: ReadonlyArray<readonly [string, string]> = [
   ['{0}: o serviço está com problema agora (HTTP {1}). Tente mais tarde.', '{0}: the service is having trouble right now (HTTP {1}). Try later.'],
   ['{0}: sem resposta. Confira a internet do servidor.', "{0}: no answer. Check the server's internet connection."],
   ['{0}: resposta inesperada (HTTP {1}).', '{0}: unexpected answer (HTTP {1}).'],
+  // Guest Wi-Fi plans
+  ['Plano não encontrado.', 'Plan not found.'],
+  ['Dê um nome de 2 a 40 caracteres ao plano.', 'Give the plan a name of 2 to 40 characters.'],
+  ['A velocidade vai de 1 a 1000 Mbps, em números inteiros.', 'Speed goes from 1 to 1000 Mbps, in whole numbers.'],
+  ['Preencha todos os dados do plano.', "Fill in all of the plan's details."],
+  ['Escolha os roteadores na lista.', 'Choose the routers in the list.'],
+  ['Escolha ao menos um roteador, ou venda em todos.', 'Choose at least one router, or sell on all of them.'],
+  ['Informe as duas velocidades, ou deixe as duas em branco.', 'Enter both speeds, or leave both blank.'],
+  ['O valor vai de R$ 0,01 a R$ 10.000,00.', 'The price goes from R$ 0.01 to R$ 10,000.00.'],
+  ['A duração vai de 5 minutos a 366 dias.', 'The duration goes from 5 minutes to 366 days.'],
+  ['O plano vale para 1 a 10 aparelhos.', 'A plan covers 1 to 10 devices.'],
+  ['Já existe um plano com esse nome.', 'There is already a plan with that name.'],
+  ['Um dos roteadores não está mais liberado para o Wi-Fi de visitantes. Escolha de novo.', 'One of the routers is no longer cleared for Guest Wi-Fi. Choose again.'],
+  ['Atualize a página e tente de novo.', 'Refresh the page and try again.'],
 ];
 
 /** One of our messages in English; any other text as it is. */

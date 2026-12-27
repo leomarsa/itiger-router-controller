@@ -236,6 +236,21 @@ export const gatewaysApi = {
   remove: (id: number) => api.delete(`/payment-gateways/${id}`),
 };
 
+export interface HotspotPlan {
+  id: number; name: string; price_cents: number; minutes: number;
+  down_mbps: number | null; up_mbps: number | null; max_devices: number;
+  active: boolean; all_routers: boolean; device_ids: number[];
+}
+export type PlanForm = Omit<HotspotPlan, 'id'>;
+/** Guest Wi-Fi → Plans. */
+export const plansApi = {
+  list: () => api.get<HotspotPlan[]>('/hotspot-plans'),
+  create: (data: PlanForm) => api.post<HotspotPlan>('/hotspot-plans', data),
+  update: (id: number, data: PlanForm) => api.put<HotspotPlan>(`/hotspot-plans/${id}`, data),
+  order: (ids: number[]) => api.post<HotspotPlan[]>('/hotspot-plans/order', { ids }),
+  remove: (id: number) => api.delete(`/hotspot-plans/${id}`),
+};
+
 export const authApi = {
   /** What the browser must solve before a password try; see utils/loginChallenge.ts. */
   loginChallenge: (username: string) =>

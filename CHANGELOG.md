@@ -6,6 +6,11 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.26.0 - 2026-12-27
+
+### Novidades
+- **Planos do Wi-Fi de visitantes**: uma aba para definir nome, valor, duração, velocidade, quantos aparelhos cada compra libera e em quais roteadores vender. Dá para ligar, desligar e mudar a ordem. A venda por Pix vem em uma próxima versão.
+
 ## 2.25.0 - 2026-12-27
 
 ### Novidades

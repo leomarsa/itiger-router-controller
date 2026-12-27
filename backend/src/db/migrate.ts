@@ -2437,6 +2437,26 @@ CREATE TABLE IF NOT EXISTS payment_gateways (
   created_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at            TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+-- What guests can buy (services/hotspotPlans), and where when not everywhere.
+CREATE TABLE IF NOT EXISTS hotspot_plans (
+  id           SERIAL PRIMARY KEY,
+  name         VARCHAR(40) NOT NULL,
+  price_cents  INTEGER NOT NULL,
+  minutes      INTEGER NOT NULL,
+  down_mbps    INTEGER,
+  up_mbps      INTEGER,
+  max_devices  INTEGER NOT NULL DEFAULT 1,
+  active       BOOLEAN NOT NULL DEFAULT TRUE,
+  all_routers  BOOLEAN NOT NULL DEFAULT TRUE,
+  position     INTEGER NOT NULL DEFAULT 0,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS hotspot_plan_routers (
+  plan_id    INTEGER NOT NULL REFERENCES hotspot_plans(id) ON DELETE CASCADE,
+  device_id  INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+  PRIMARY KEY (plan_id, device_id)
+);
 -- When a registered guest was connected, and with which local address. Never
 -- what they visited: Marco Civil da Internet, art. 14.
 CREATE TABLE IF NOT EXISTS guest_connections (
