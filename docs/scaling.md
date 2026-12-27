@@ -128,7 +128,7 @@ to several access points) also run eight devices at a time.
   Escape closes, and typing on the closed drop-down starts a search (#304).
 - **Dashboard cards** list the devices needing attention first (offline, then other trouble,
   then pending updates) and stop at ten, with a link to the rest. The Fleet strip stops at two
-  rows of tiles. The update banner names six devices per line and counts the rest. Lists that can
+  rows of tiles. The update bell counts the devices and lists them in a window that scrolls. Lists that can
   run long (things to handle, capacity when expanded, devices not polled recently) keep a fixed
   height and scroll (#303).
 - **Topology** asks for a site on a large fleet, and a device's page opens its own part of the

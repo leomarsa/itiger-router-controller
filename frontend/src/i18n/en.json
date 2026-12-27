@@ -439,5 +439,13 @@
   "Não foi possível ler a saúde do servidor agora.": "Could not read the server's health right now.",
   "Disco": "Disk",
   "livres": "free",
-  "Quase cheio": "Almost full"
+  "Quase cheio": "Almost full",
+  "Atualizações": "Updates",
+  "1 equipamento com atualização": "1 device with an update",
+  "{0} equipamentos com atualização": "{0} devices with updates",
+  "1 equipamento com versão nova": "1 device with a new version",
+  "{0} equipamentos com versão nova": "{0} devices with a new version",
+  "Nenhuma atualização pendente": "No updates pending",
+  "versão nova": "new version",
+  "Atualizar vários equipamentos": "Upgrade several devices"
 }

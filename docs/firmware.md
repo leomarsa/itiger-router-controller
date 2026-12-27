@@ -24,7 +24,8 @@ RouterBOOT too, so a bootloader upgrade that a new RouterOS brings shows straigh
 than at the daily check. A rollout reads it as well once a device is back on its new version.
 
 A single device's RouterOS and RouterBOOT check and install are on that device's **Firmware** tab, which
-links to this page for upgrading several devices at once. The dashboard's "Updates Available" banner opens this page.
+links to this page for upgrading several devices at once. The bell in the top bar shows how many
+devices have an update; click it for the list, with a link to each device and to this page.
 
 ## Timeouts
 

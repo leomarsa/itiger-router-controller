@@ -1383,8 +1383,6 @@ function OperationsView({
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
-/** Device names the update banner lists before "and N more" (#303). */
-const BANNER_NAMES = 6;
 const ALL_SEVERITIES = ['error', 'warning', 'info'] as const;
 const SEVERITY_KEY = 'dashboard:severities';
 
@@ -1408,7 +1406,6 @@ export default function DashboardPage() {
     localStorage.getItem('dashboard:chart-range') ?? '24h'
   );
   const [severities, setSeverities] = useState<Set<string>>(loadSeverities);
-  const [dismissedFirmwareIds, setDismissedFirmwareIds] = useState<number[]>([]);
 
   const toggleSeverity = (s: string) =>
     setSeverities((prev) => {
@@ -1504,14 +1501,6 @@ export default function DashboardPage() {
     },
   });
 
-  const devicesWithRosUpdates = devices.filter(
-    d => d.firmware_update_available && !dismissedFirmwareIds.includes(d.id)
-  );
-  const devicesWithRbUpgrades = devices.filter(
-    d => d.routerboard_upgrade_available && !dismissedFirmwareIds.includes(d.id)
-  );
-  const showUpdateBanner = devicesWithRosUpdates.length > 0 || devicesWithRbUpgrades.length > 0;
-
   // Extract client count sparkline from time-series
   const clientSparkline = useMemo(() => {
     if (clientsOverTime.length < 2) return [];
@@ -1551,87 +1540,6 @@ export default function DashboardPage() {
           ))}
         </div>
       </div>
-
-      {/* Update banner */}
-      {showUpdateBanner && (
-        <div
-          className="rounded-[8px] px-4 py-3 flex items-start gap-3"
-          style={{
-            background: 'var(--warn-bg)',
-            border: '1px solid var(--warn)',
-          }}
-        >
-          <ArrowUpCircle className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: 'var(--warn)' }} />
-          <div className="flex-1 text-[13px] space-y-1" style={{ color: 'var(--ink-2)' }}>
-            <span className="font-semibold" style={{ color: 'var(--warn)' }}>Updates Available</span>
-            <button onClick={() => navigate('/firmware')} className="ml-3 underline underline-offset-2" style={{ color: 'var(--ink-3)' }}>
-              Upgrade several devices
-            </button>
-            {devicesWithRosUpdates.length > 0 && (
-              <div className="flex items-baseline gap-1.5 flex-wrap">
-                <span className="font-medium flex items-center gap-1">
-                  <ArrowUpCircle className="w-3 h-3" />
-                  RouterOS ({devicesWithRosUpdates.length}):
-                </span>
-                {devicesWithRosUpdates.slice(0, BANNER_NAMES).map((d, i) => (
-                  <span key={d.id}>
-                    {i > 0 && <span style={{ color: 'var(--ink-3)' }}> · </span>}
-                    <button
-                      onClick={() => navigate(`/devices/${d.id}?tab=firmware`)}
-                      className="underline underline-offset-2"
-                    >
-                      {d.name}
-                      {d.latest_ros_version && <span className="opacity-70"> ({d.latest_ros_version})</span>}
-                    </button>
-                  </span>
-                ))}
-                {devicesWithRosUpdates.length > BANNER_NAMES && (
-                  <button onClick={() => navigate('/firmware')} className="underline underline-offset-2" style={{ color: 'var(--ink-3)' }}>
-                    and {devicesWithRosUpdates.length - BANNER_NAMES} more
-                  </button>
-                )}
-              </div>
-            )}
-            {devicesWithRbUpgrades.length > 0 && (
-              <div className="flex items-baseline gap-1.5 flex-wrap">
-                <span className="font-medium flex items-center gap-1">
-                  <Cpu className="w-3 h-3" />
-                  RouterBOOT ({devicesWithRbUpgrades.length}):
-                </span>
-                {devicesWithRbUpgrades.slice(0, BANNER_NAMES).map((d, i) => (
-                  <span key={d.id}>
-                    {i > 0 && <span style={{ color: 'var(--ink-3)' }}> · </span>}
-                    <button
-                      onClick={() => navigate(`/devices/${d.id}?tab=firmware`)}
-                      className="underline underline-offset-2"
-                    >
-                      {d.name}
-                      {d.upgrade_firmware_version && <span className="opacity-70"> ({d.upgrade_firmware_version})</span>}
-                    </button>
-                  </span>
-                ))}
-                {devicesWithRbUpgrades.length > BANNER_NAMES && (
-                  <button onClick={() => navigate('/firmware')} className="underline underline-offset-2" style={{ color: 'var(--ink-3)' }}>
-                    and {devicesWithRbUpgrades.length - BANNER_NAMES} more
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-          <button
-            onClick={() => setDismissedFirmwareIds(ids => [
-              ...ids,
-              ...devicesWithRosUpdates.map(d => d.id),
-              ...devicesWithRbUpgrades.map(d => d.id),
-            ])}
-            className="p-0.5 rounded flex-shrink-0"
-            style={{ color: 'var(--warn)' }}
-            title="Dismiss"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
 
       {/* View content */}
       {dashView === 'summary' ? (

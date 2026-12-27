@@ -6,6 +6,11 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.16.2 - 2026-12-26
+
+### Melhorias
+- **Sino de atualizações**: a faixa amarela do Painel dá lugar a um sino na barra do topo, ao lado do ícone de tema, em todas as páginas. O número mostra quantos equipamentos têm RouterOS ou RouterBOOT novo. Um clique abre a lista com a versão atual e a nova de cada um.
+
 ## 2.16.1 - 2026-12-26
 
 ### Melhorias
