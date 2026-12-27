@@ -3,10 +3,10 @@ import { logSafe } from '../../utils/logSafe';
 import { normalizeNumber } from '../whatsapp/config';
 import { EvolutionError, requireOpen, sendText } from '../whatsapp/evolutionClient';
 import { whatsAppService } from '../whatsapp/WhatsAppService';
-import { offered } from './page';
+import { besideName, offered } from './page';
 import type { Purchase } from './purchases';
 import { guestData } from './registrations';
-import type { PortalConfig } from './config';
+import { supportWhatsapp, type PortalConfig } from './config';
 
 /**
  * The code a guest bought, sent to the phone of the registration. The page
@@ -21,14 +21,16 @@ const RETRY_MIN = [1, 5, 15, 60];
 /** While the server or the phone session is down, tries don't count. */
 const SETUP_RETRY_MIN = 2;
 
-export function voucherText(c: Pick<PortalConfig, 'brand' | 'contact'>, p: Pick<Purchase, 'plan' | 'code' | 'test'>): string {
+export function voucherText(c: Pick<PortalConfig, 'brand' | 'contact' | 'support_whatsapp'>, p: Pick<Purchase, 'plan' | 'code' | 'test'>): string {
   // The brand and the plan's name are typed by people; an asterisk there would break the bold.
   const plain = (text: string) => text.replace(/[*_~`]/g, '');
+  const help = supportWhatsapp(c);
   return [
     ...(p.test ? ['(Venda de teste, sem dinheiro de verdade)'] : []),
     `Pagamento confirmado. Este é o seu código do Wi-Fi${c.brand ? ` ${plain(c.brand)}` : ''}:`, '', `*${p.code}*`, '',
-    `${plain(p.plan.name)}: ${offered(p.plan)}, a partir da primeira conexão.`,
-    'Para entrar de novo, conecte-se ao Wi-Fi e digite o código na página de acesso.', '', `Atendimento: ${c.contact}`,
+    `${besideName(p.plan) === offered(p.plan) ? `${plain(p.plan.name)}: ` : ''}${offered(p.plan)}, a partir da primeira conexão.`,
+    'Para entrar de novo, conecte-se ao Wi-Fi e digite o código na página de acesso.', '',
+    ...(help ? [`Atendimento pelo WhatsApp: ${help.number}`, help.url] : [`Atendimento: ${c.contact}`]),
   ].join('\n');
 }
 

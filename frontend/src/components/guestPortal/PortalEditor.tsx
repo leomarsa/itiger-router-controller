@@ -16,7 +16,7 @@ export default function PortalEditor({ deviceId, servers, canEdit }: { deviceId:
   return <Editor deviceId={deviceId} state={data} servers={servers} canEdit={canEdit} />;
 }
 
-type TextKey = 'brand' | 'title' | 'subtitle' | 'highlight' | 'footer' | 'address_purpose' | 'controller' | 'document' | 'contact' | 'seller_address';
+type TextKey = 'brand' | 'title' | 'subtitle' | 'highlight' | 'footer' | 'address_purpose' | 'controller' | 'document' | 'contact' | 'seller_address' | 'support_whatsapp';
 type NumberKey = 'free_minutes' | 'free_every_hours' | 'retention_months' | 'pix_minutes' | 'pix_times';
 
 function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state: PortalState; servers: string[]; canEdit: boolean }) {
@@ -159,6 +159,7 @@ function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state
                 <p className="text-xs text-gray-500 dark:text-slate-400">A cada toque no botão, o visitante recebe esses minutos de internet para abrir o app do banco. Sem limite de vezes, alguém pode navegar sem pagar tocando de novo; o limite conta por CPF e por aparelho. Os planos e preços ficam na aba Planos. O texto sobre a compra entra sozinho no aviso de privacidade e nos termos.</p>
               </div>
             )}
+            {text('support_whatsapp', 'WhatsApp de atendimento (aparece para o visitante)', { type: 'tel', maxLength: 20, placeholder: '65 99999-1234' })}
             {tick('ask_address', 'Pedir também o endereço, sem obrigar. O CEP preenche a rua.')}
             {form.ask_address && <div className="pl-6">{text('address_purpose', 'Para que serve o endereço (aparece para o visitante)', { maxLength: 120 })}</div>}
           </Section>

@@ -123,6 +123,7 @@ const MESSAGES: ReadonlyArray<readonly [string, string]> = [
   // SMS, and codes on the phone
   ["Informe o endereço da API (Base URL) da sua conta Infobip.", "Enter your Infobip account's API address (Base URL)."],
   ["Endereço da API inválido. Ele aparece na sua conta Infobip e termina em .api.infobip.com.", "Invalid API address. It is shown in your Infobip account and ends in .api.infobip.com."],
+  ["WhatsApp de atendimento inválido. Use DDD e número, como 65 99999-1234.", "Invalid support WhatsApp. Use the area code and number, like 65 99999-1234."],
   ["Celular inválido. Use DDD e número, como 65 99999-1234.", "Invalid phone. Use the country code and number, like +1 202 555 0123."],
   ["Remetente inválido. Use até 11 letras e números, ou só números.", "Invalid sender. Use up to 11 letters and digits, or digits only."],
   ["O limite diário vai de 1 a {0}.", "The daily limit goes from 1 to {0}."],

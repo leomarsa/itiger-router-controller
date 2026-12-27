@@ -65,6 +65,9 @@ O dinheiro cai direto na sua conta do Mercado Pago. A devolução é feita por l
 pela internet, e a página da compra mostra isso ao visitante, com o seu contato e o número do pedido. Mudar o preço de um
 plano não altera as compras já feitas.
 
+Em **WhatsApp de atendimento**, o número aparece com link na página de acesso, na da compra e na mensagem com o código.
+Sem ele, aparece o contato para privacidade.
+
 ## Acompanhar as vendas
 
 A aba **Pagamentos**, só para o administrador geral, mostra cada cobrança com data, plano, roteador, valor e situação, e os

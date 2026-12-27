@@ -6,6 +6,12 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.29.3 - 2026-12-27
+
+### Melhorias
+- **WhatsApp de atendimento**: informe o número na **Página do visitante**, e ele aparece com link na página de acesso, na página da compra e na mensagem com o código, no lugar do e-mail.
+- Um plano chamado "1 hora" não repete mais "1 hora" ao lado do nome.
+
 ## 2.29.2 - 2026-12-27
 
 ### Melhorias

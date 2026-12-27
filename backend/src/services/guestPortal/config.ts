@@ -39,6 +39,8 @@ export interface PortalConfig {
   controller: string;
   document: string;
   contact: string;
+  /** Where guests ask for help: a WhatsApp number, digits only with the area code; '' to show `contact`. */
+  support_whatsapp: string;
   /** Months a registration and its connections are kept after the last access. */
   retention_months: number;
   privacy: string;
@@ -51,7 +53,7 @@ export const DEFAULT_CONFIG: PortalConfig = {
   voucher: true, free: false, free_minutes: 30, free_every_hours: 24,
   pix: false, gateway_id: null, pix_minutes: 3, pix_times: 0, pix_whatsapp: true, seller_address: '',
   ask_address: false, address_purpose: 'emitir nota ou recibo',
-  controller: '', document: '', contact: '', retention_months: 12,
+  controller: '', document: '', contact: '', support_whatsapp: '', retention_months: 12,
   privacy: DEFAULT_PRIVACY, terms: DEFAULT_TERMS,
 };
 
@@ -97,9 +99,12 @@ export function parseConfig(body: unknown): PortalConfig {
     pix_minutes: whole(b.get('pix_minutes'), 3, 30, 'Minutos para pagar'), pix_times: whole(b.get('pix_times'), 0, 50, 'Vezes por dia'), pix_whatsapp: b.get('pix_whatsapp') === true, seller_address: text('seller_address'),
     ask_address: b.get('ask_address') === true, address_purpose: text('address_purpose'),
     controller: text('controller'), document: text('document').replace(/[\s./-]/g, '').toUpperCase(), contact: text('contact'),
+    support_whatsapp: (typeof b.get('support_whatsapp') === 'string' ? String(b.get('support_whatsapp')) : '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''),
     retention_months: whole(b.get('retention_months'), 1, 60, 'Prazo de guarda'),
     privacy: text('privacy'), terms: text('terms'),
   };
+  // Eight digits too: landlines, and accounts older than the ninth digit, have WhatsApp.
+  if (config.support_whatsapp && !/^[1-9]{2}\d{8,9}$/.test(config.support_whatsapp)) throw new PortalError('WhatsApp de atendimento inválido. Use DDD e número, como 65 99999-1234.');
   if (config.document && !isCpf(config.document) && !isCnpj(config.document)) throw new PortalError('CNPJ ou CPF inválido. Confira os números.');
   return config;
 }
@@ -115,6 +120,12 @@ export function missingToOpen(c: PortalConfig): string | null {
   if (c.ask_address && !c.address_purpose) return 'Diga para que serve o endereço.';
   if (c.privacy.length < 200 || c.terms.length < 200) return 'Preencha o aviso de privacidade e os termos de uso.';
   return null;
+}
+
+/** The support number to read and to tap; null when there is none. */
+export function supportWhatsapp(c: Pick<PortalConfig, 'support_whatsapp'>): { number: string; url: string } | null {
+  const n = c.support_whatsapp;
+  return n ? { number: `(${n.slice(0, 2)}) ${n.slice(2, -4)}-${n.slice(-4)}`, url: `https://wa.me/55${n}` } : null;
 }
 
 /** 12345678000199 as 12.345.678/0001-99, and a CPF the usual way. */

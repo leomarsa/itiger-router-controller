@@ -243,6 +243,21 @@ suite('selling by Pix', () => {
   const { sendVouchers } = { sendVouchers: (ms = 0) => require('../../services/guestPortal/voucherMessage').sendVouchers(ms) as Promise<void> };
   const messageState = async () => (await db.queryOne<{ whatsapp: string; whatsapp_tries: number }>(`SELECT whatsapp, whatsapp_tries FROM guest_purchases`))!;
 
+  it('shows the support WhatsApp to the guest, and says the time of a plan once', async () => {
+    await connectWhatsApp();
+    expect((await api('put', '/', { config: await config({ support_whatsapp: '9999-1234' }), enabled: true, reviewed: true })).body.error).toMatch(/WhatsApp de atendimento inválido/);
+    await db.query(`UPDATE hotspot_plans SET name = '1 dia'`);
+    const sale = await paid({ support_whatsapp: '+55 (65) 3333-1234' });
+    await sendVouchers();
+    expect(sent[0]!.text).toMatch(/\n1 dia · 20 Mbps · 2 aparelhos, a partir[\s\S]*Atendimento pelo WhatsApp: \(65\) 3333-1234\nhttps:\/\/wa\.me\/556533331234$/);
+    expect(sent[0]!.text).not.toContain('privacidade@exemplo.com');
+    // A seller online must show an electronic address too.
+    expect((await request(guests).get(sale)).text).toMatch(/wa\.me\/556533331234">\(65\) 3333-1234<\/a> ou privacidade@exemplo\.com/);
+    const home = (await request(guests).get(sale.split('/compra')[0]!)).text;
+    expect(home).toContain('Precisa de ajuda?');
+    expect(home).toContain('<b>1 dia</b><span class="small soft">20 Mbps · 2 aparelhos</span>');
+  });
+
   it('sends the code by WhatsApp once, and only where the texts say so', async () => {
     await connectWhatsApp();
     const sale = await paid();
