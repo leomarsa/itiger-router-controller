@@ -11,7 +11,7 @@ import { isRestoring } from '../platformBackup/service';
 import { createShortLogin, loginUrl, nextFree, recordAccess } from './access';
 import { PortalError } from './config';
 import { fontFile, guestPage, loginError, requestPage, salePage, saleState, SCRIPT, textPage, type PageOptions } from './page';
-import { buy, enterWith, openPurchaseOf, plansOf, purchaseOf, refresh, timeToPay, type Purchase } from './purchases';
+import { buy, enterWith, openPurchaseOf, payingUntil, plansOf, purchaseOf, refresh, timeToPay, type Purchase } from './purchases';
 import { cpfHash, createDataRequest, createRegistration, guestData, parseGuest, registrationByToken, updateRegistration, type GuestData } from './registrations';
 import { openPortal, textOf, type Portal } from './store';
 
@@ -186,10 +186,12 @@ export function guestApp(): Express {
   });
   const saleOf = (res: Response) => res.locals.sale as Purchase;
 
-  app.get('/w/:id/compra/:sale', async (_req, res) => {
+  app.get('/w/:id/compra/:sale', async (req, res) => {
     const sale = (await refresh(saleOf(res).id))!;
     const qr = sale.status === 'pending' && sale.pix_code ? await QRCode.toString(sale.pix_code, { type: 'svg', margin: 2 }) : '';
-    res.type('html').send(salePage(portalOf(res).config, options(res), sale, qr));
+    // `livre` is only in the address the router sends the phone to after letting it in.
+    const online = sale.status === 'pending' && req.query.livre === '1' ? await payingUntil(portalOf(res), sale) : null;
+    res.type('html').send(salePage(portalOf(res).config, options(res), sale, qr, online));
   });
   app.get('/w/:id/compra/:sale/estado', async (_req, res) => {
     const sale = (await refresh(saleOf(res).id))!;
@@ -198,7 +200,7 @@ export function guestApp(): Express {
   app.post('/w/:id/compra/:sale/navegar', async (req, res) => {
     const portal = portalOf(res);
     await slowDown(portal, req, saleOf(res).mac);
-    const page = `https://${portal.router?.host ?? ''}/w/${portal.public_id}/compra/${saleOf(res).public_id}`;
+    const page = `https://${portal.router?.host ?? ''}/w/${portal.public_id}/compra/${saleOf(res).public_id}?livre=1`;
     res.json({ go: await timeToPay(portal, saleOf(res), page) });
   });
   app.post('/w/:id/compra/:sale/entrar', async (req, res) => {

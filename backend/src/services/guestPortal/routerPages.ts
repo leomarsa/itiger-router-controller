@@ -9,7 +9,7 @@ import type { Portal, PortalRouter } from './store';
  * has to see them. `$(...)` is filled in by RouterOS.
  */
 /** Goes up when a page below changes in a way the guests' page counts on. */
-export const PAGES_VERSION = 2;
+export const PAGES_VERSION = 3;
 export const PORTAL_DIRECTORY = 'itiger-portal';
 
 const shell = (title: string, body: string, head = ''): string => `<!doctype html>
@@ -27,7 +27,8 @@ export function routerPages(host: string, publicId: string): Map<string, string>
   const redirect = shell('Wi-Fi', '<p>Um momento...</p><a href="$(link-redirect)">Continuar</a>', '<meta http-equiv="refresh" content="0; url=$(link-redirect)">');
   return new Map([
     ['login.html', login],
-    ['rlogin.html', redirect],
+    // A real redirect, as RouterOS's own page gives: it is what phones look for to open the login by themselves.
+    ['rlogin.html', `$(if http-status == 302)Hotspot login required$(endif)$(if http-header == "Location")$(link-redirect)$(endif)${redirect}`],
     ['redirect.html', redirect],
     // After the minutes to pay, back to the sale; the address is only followed when it is this page's.
     ['alogin.html', shell('Conectado', `<h1>Internet liberada</h1><p>Pode fechar esta página e navegar.</p><a id="next" href="$(link-redirect)" hidden>Voltar para o pagamento</a>

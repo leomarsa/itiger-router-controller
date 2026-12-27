@@ -47,7 +47,7 @@ export const DEFAULT_CONFIG: PortalConfig = {
   template: 'pousada', brand: 'iTiger', title: 'Bem-vindo ao nosso Wi-Fi', subtitle: 'Faça um cadastro rápido para usar a internet.',
   highlight: '', footer: '', color: '',
   voucher: true, free: false, free_minutes: 30, free_every_hours: 24,
-  pix: false, gateway_id: null, pix_minutes: 10, pix_whatsapp: true, seller_address: '',
+  pix: false, gateway_id: null, pix_minutes: 3, pix_whatsapp: true, seller_address: '',
   ask_address: false, address_purpose: 'emitir nota ou recibo',
   controller: '', document: '', contact: '', retention_months: 12,
   privacy: DEFAULT_PRIVACY, terms: DEFAULT_TERMS,

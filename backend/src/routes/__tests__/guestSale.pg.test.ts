@@ -186,9 +186,16 @@ suite('selling by Pix', () => {
     // Online for a few minutes, and back to the sale.
     const pay = new URL((await go(sale, 'navegar')).body.go);
     const short = router.rows(`${HS}/user`)[0]!;
-    expect(short).toMatchObject({ 'limit-uptime': '600s', profile: 'guest-guest' });
+    expect(short).toMatchObject({ 'limit-uptime': '180s', profile: 'guest-guest' });
     expect(pay.searchParams.get('username')).toBe(short['name']);
-    expect(pay.searchParams.get('dst')).toBe(`https://wifi.exemplo.com.br${sale}`);
+    expect(pay.searchParams.get('dst')).toBe(`https://wifi.exemplo.com.br${sale}?livre=1`);
+    // Back from the router, the page says so; opened by itself, it still offers the internet.
+    const back = (await request(guests).get(`${sale}?livre=1`)).text;
+    expect(back).toContain('Internet liberada');
+    expect(back).toMatch(/id="pedir" hidden/);
+    expect((await request(guests).get(sale)).text).not.toContain('Internet liberada');
+    await db.query(`UPDATE guest_accesses SET created_at = created_at - INTERVAL '4 minutes' WHERE kind = 'pay'`);
+    expect((await request(guests).get(`${sale}?livre=1`)).text).not.toContain('Internet liberada');
     expect(await state(sale)).toBe('pending');
 
     Object.assign(order!, { status: 'processed', status_detail: 'accredited' });

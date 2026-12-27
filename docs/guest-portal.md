@@ -51,7 +51,7 @@ Por enquanto, só com o Mercado Pago.
 5. Se a tela pedir, use **Atualizar no roteador**: as páginas novas levam o visitante de volta à compra.
 
 O visitante escolhe o plano, faz o cadastro e recebe o Pix, com copia e cola e QR Code, válido por 30 minutos. Como o
-celular dele ainda não tem internet, um botão libera alguns minutos (10, por padrão) para abrir o app do banco, no máximo
+celular dele ainda não tem internet, um botão copia o código e libera alguns minutos (3, por padrão) para abrir o app do banco, no máximo
 3 vezes por dia por CPF e por aparelho. O servidor pergunta ao Mercado Pago se o Pix foi pago, então não é preciso
 configurar webhook, mas o servidor precisa alcançar `api.mercadopago.com`. Pago, o visitante recebe um código com o tempo,
 a velocidade e o número de aparelhos do plano. Se o roteador estiver fora do ar, o código é criado quando ele voltar.

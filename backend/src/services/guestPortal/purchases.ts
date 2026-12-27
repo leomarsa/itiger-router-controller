@@ -119,6 +119,14 @@ export async function refresh(id: number): Promise<Purchase | null> {
   return read(id);
 }
 
+/** Until when this person is online to pay, going by the last time it was asked for; null when it is over. */
+export async function payingUntil(portal: Portal, p: Purchase): Promise<Date | null> {
+  const row = await queryOne<{ until: Date }>(
+    `SELECT MAX(created_at) + make_interval(mins => $2) AS until FROM guest_accesses WHERE registration_id = $1 AND kind = 'pay'`,
+    [p.registration_id, portal.config.pix_minutes]);
+  return row?.until && row.until.getTime() > Date.now() ? row.until : null;
+}
+
 /** A few minutes online to pay; the page is where the router sends the phone next. */
 export async function timeToPay(portal: Portal, p: Purchase, page: string): Promise<string> {
   if (p.status !== 'pending' || p.expires_at.getTime() < Date.now()) throw new PortalError('Este Pix venceu. Escolha o plano de novo.', 409);

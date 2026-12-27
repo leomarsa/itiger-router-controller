@@ -6,6 +6,15 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.29.1 - 2026-12-27
+
+### Melhorias
+- **Pagar o Pix no Wi-Fi de visitantes**: um botão só copia o código e libera a internet. Na volta, a página mostra até que horas a internet fica liberada. Quando o tempo acaba, o botão aparece de novo, até 3 vezes por dia.
+- Páginas novas liberam 3 minutos de internet para pagar. Nas que já existem, mude em **Minutos para pagar**, na **Página do visitante**.
+
+### Correções
+- O roteador não respondia como os celulares esperam quando procuram uma página de login, e ela podia não abrir sozinha. Use **Atualizar no roteador** na **Página do visitante** para corrigir os que já têm a página.
+
 ## 2.29.0 - 2026-12-27
 
 ### Novidades

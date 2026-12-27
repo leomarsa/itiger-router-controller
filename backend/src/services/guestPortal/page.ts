@@ -101,7 +101,7 @@ label{display:block;margin-bottom:5px;font-size:14px;font-weight:${k.strong}}inp
 button,.button{width:100%;min-height:56px;padding:10px 16px;border-radius:${k.radius}px;border:1.5px solid ${k.line};background:transparent;color:${k.ink};font:inherit;font-size:17px;font-weight:${k.strong};text-align:center;text-decoration:none;cursor:pointer}.main{border-color:${accent};background:${accent};color:${c.color ? textOn(c.color) : k.onAccent}}button:disabled{opacity:.6;cursor:default}.plain{min-height:44px;border:0;color:${k.link};font-size:15px}
 a{color:${k.link}}:focus-visible{outline:3px solid ${k.link};outline-offset:2px}.bad{color:${k.bad};font-size:14px}.box{padding:12px 14px;border:1.5px solid ${k.bad};border-radius:${k.radius}px}input[aria-invalid=true]{border-color:${k.bad}}
 .plan,.sum{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left}.plan>span,.sum>span{min-width:0;overflow-wrap:anywhere}.plan span span,.sum span span{display:block;font-weight:400}.plan>b,.sum>b{white-space:nowrap}.sum{padding:12px 14px;border:1.5px solid ${k.line};border-radius:${k.radius}px}a.button{display:flex;align-items:center;justify-content:center}
-#pix{font:13px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}.qr{margin-top:12px;padding:8px;border-radius:${k.radius}px;background:#fff}.qr svg{display:block;width:100%;max-width:280px;margin:0 auto}summary{min-height:44px;padding:10px 0;cursor:pointer}.code{font:700 30px/1.2 ui-monospace,monospace;letter-spacing:.06em;text-align:center}.test{padding:8px 22px;background:#ffd23f;color:#1b1b1b;font-size:14px;text-align:center}
+#pix{font:13px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}.qr{margin-top:12px;padding:8px;border-radius:${k.radius}px;background:#fff}.qr svg{display:block;width:100%;max-width:280px;margin:0 auto}summary{min-height:44px;padding:10px 0;cursor:pointer}.code{font:700 30px/1.2 ui-monospace,monospace;letter-spacing:.06em;text-align:center}#pedir p{margin-top:10px}.on{padding:12px 14px;border:1.5px solid ${accent};border-radius:${k.radius}px}.test{padding:8px 22px;background:#ffd23f;color:#1b1b1b;font-size:14px;text-align:center}
 .text{white-space:pre-line;overflow-wrap:anywhere}@media(max-width:330px){.two{grid-template-columns:1fr}}${k.css}`;
 }
 
@@ -196,7 +196,7 @@ export const saleState = (p: Pick<Purchase, 'status' | 'delivered_at' | 'pix_cod
   (p.status === 'paid' ? (p.delivered_at ? 'ready' : 'releasing') : p.status === 'pending' && p.pix_code ? 'pending' : 'over');
 
 /** One sale: pay it, wait for it, or go in with it. */
-export function salePage(c: PortalConfig, o: PageOptions, p: Purchase, qr: string): string {
+export function salePage(c: PortalConfig, o: PageOptions, p: Purchase, qr: string, online: Date | null = null): string {
   const state = saleState(p);
   const back = `${o.base}?${new URLSearchParams({ mac: p.mac ?? '', link: p.link })}`;
   const plan = `<div class="sum"><span><b>${esc(p.plan.name)}</b><span class="small soft">${esc(offered(p.plan))}, a partir da primeira conexão</span></span><b>${money(p.amount_cents)}</b></div>`;
@@ -204,9 +204,11 @@ export function salePage(c: PortalConfig, o: PageOptions, p: Purchase, qr: strin
   const bad = '<p class="bad box" id="erro" role="alert" hidden></p>';
   const inside = {
     pending: `<h1>Pague com Pix</h1>${plan}
-<label for="pix">Pix copia e cola</label><textarea id="pix" rows="3" readonly>${esc(p.pix_code)}</textarea><button type="button" class="main" id="copiar">Copiar o código</button>
-<p class="small soft">Depois, abra o app do seu banco e escolha Pix copia e cola. Se o app não abrir, libere a internet por ${c.pix_minutes} minutos:</p>${bad}
-<button type="button" id="navegar">Liberar a internet para pagar</button>
+<label for="pix">Pix copia e cola</label><textarea id="pix" rows="3" readonly>${esc(p.pix_code)}</textarea>${bad}
+${online ? `<div class="on" id="livre" role="status" data-falta="${Math.max(1, Math.round((online.getTime() - Date.now()) / 1000))}"><b>Internet liberada</b> <span id="livre-ate"></span><br>Abra o app do seu banco, escolha Pix copia e cola e pague. Depois volte para esta página.</div>` : ''}
+<div id="pedir"${online ? ' hidden' : ''}><button type="button" class="main" id="navegar">Copiar o código e liberar a internet</button>
+<p class="small soft">A internet fica liberada por ${c.pix_minutes} minutos para você abrir o app do seu banco e escolher Pix copia e cola.</p></div>
+<button type="button" id="copiar">Só copiar o código</button>
 <details><summary>Pagar com outro celular, pelo QR Code</summary><div class="qr">${qr}</div></details>
 <p id="espera" role="status">Aguardando o pagamento. Esta página avisa sozinha.</p>`,
     releasing: `<h1>Pagamento confirmado</h1>${plan}<p id="espera" role="status">Estamos liberando o seu acesso. Leva alguns segundos.</p>`,
@@ -287,14 +289,23 @@ export const SCRIPT = `(function () {
       });
     };
     if ($('vence')) $('vence').textContent = 'Vale\u00a0até\u00a0' + new Date($('vence').dataset.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    act('navegar', '/navegar');
-    act('entrar', '/entrar');
-    if ($('copiar')) $('copiar').addEventListener('click', function () {
-      var button = this, box = $('pix');
-      var done = function () { button.textContent = 'Código copiado'; setTimeout(function () { button.textContent = 'Copiar o código'; }, 3000); };
+    var copy = function () {
+      var button = $('copiar'), box = $('pix');
+      var done = function () { button.textContent = 'Código copiado'; setTimeout(function () { button.textContent = 'Só copiar o código'; }, 3000); };
       var old = function () { box.focus(); box.select(); try { if (document.execCommand('copy')) done(); } catch (e) { /* it stays selected */ } };
       if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(done, old); else old();
-    });
+    };
+    if ($('copiar')) $('copiar').addEventListener('click', copy);
+    // Copied first: some phones close this window as soon as the internet opens.
+    if ($('navegar')) $('navegar').addEventListener('click', copy);
+    act('navegar', '/navegar');
+    act('entrar', '/entrar');
+    if ($('livre')) {
+      // Seconds left, not an hour: the phone's clock may be wrong.
+      var left = Number($('livre').dataset.falta) * 1000;
+      $('livre-ate').textContent = 'até ' + new Date(Date.now() + left).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '.';
+      setTimeout(function () { $('livre').hidden = true; $('pedir').hidden = false; }, left);
+    }
     if (state === 'pending' || state === 'releasing') {
       var ask = function () {
         fetch(sale.dataset.base + '/estado', { credentials: 'same-origin' }).then(function (r) { return r.json(); })

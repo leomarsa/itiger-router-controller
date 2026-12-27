@@ -6,6 +6,15 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.29.1 - 2026-12-27
+
+### Improvements
+- **Paying by Pix on the guest Wi-Fi**: a single button copies the code and opens the internet. When the guest is back, the page shows until when the internet is open. When the time is over, the button is there again, up to 3 times a day.
+- New pages give 3 minutes of internet to pay. On the ones that already exist, change **Minutes to pay** on the **Guest page**.
+
+### Fixes
+- The router didn't answer the way phones expect when they look for a login page, so it might not open by itself. Use **Update on the router** on the **Guest page** to fix the routers that already have the page.
+
 ## 2.29.0 - 2026-12-27
 
 ### What's new
