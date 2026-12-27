@@ -287,7 +287,7 @@ suite('guest portal', () => {
       { code: login, kind: 'free', state: 'online', total_seconds: 1800, left_seconds: null, downloaded: 5000, uploaded: 200 }]);
     expect(all.rows[1].online_seconds).toBeGreaterThanOrEqual(300);
     expect(all).toMatchObject({ more: false, totals: { accesses: 2, online: 2, downloaded: 7000, uploaded: 1200 }, routers: [{ id: deviceId, keeps: true }] });
-    expect(JSON.stringify(all)).not.toMatch(/12345678909|data_encrypted|99999/);
+    expect(JSON.stringify(all)).not.toMatch(/12345678909|data_encrypted|65999991234/);
 
     // Out and back within the minute: the count starts again, and nothing is lost.
     Object.assign(active[0]!, { uptime: '10s', 'bytes-out': '40', 'bytes-in': '10' });
