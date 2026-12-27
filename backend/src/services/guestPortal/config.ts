@@ -22,6 +22,13 @@ export interface PortalConfig {
   free_minutes: number;
   /** One free access per CPF in this many hours. */
   free_every_hours: number;
+  /** Sell the plans by Pix, to this account (payment_gateways). */
+  pix: boolean;
+  gateway_id: number | null;
+  /** Minutes online to open the bank's app and pay. */
+  pix_minutes: number;
+  /** The seller's address, which a sale online must show (Decreto 7.962/2013, art. 2). */
+  seller_address: string;
   ask_address: boolean;
   address_purpose: string;
   /** Who decides about the data (LGPD, art. 5, VI). */
@@ -38,6 +45,7 @@ export const DEFAULT_CONFIG: PortalConfig = {
   template: 'pousada', brand: 'iTiger', title: 'Bem-vindo ao nosso Wi-Fi', subtitle: 'Faça um cadastro rápido para usar a internet.',
   highlight: '', footer: '', color: '',
   voucher: true, free: false, free_minutes: 30, free_every_hours: 24,
+  pix: false, gateway_id: null, pix_minutes: 10, seller_address: '',
   ask_address: false, address_purpose: 'emitir nota ou recibo',
   controller: '', document: '', contact: '', retention_months: 12,
   privacy: DEFAULT_PRIVACY, terms: DEFAULT_TERMS,
@@ -49,7 +57,7 @@ export class PortalError extends Error {
 
 const TEXT_LIMITS = {
   brand: [40, 'Nome ao lado do logo'], title: [80, 'Título'], subtitle: [160, 'Frase'], highlight: [60, 'Destaque'], footer: [160, 'Rodapé'],
-  address_purpose: [120, 'Para que serve o endereço'], controller: [200, 'Responsável pelos dados'], document: [20, 'CNPJ ou CPF'],
+  address_purpose: [120, 'Para que serve o endereço'], seller_address: [250, 'Endereço de quem vende'], controller: [200, 'Responsável pelos dados'], document: [20, 'CNPJ ou CPF'],
   contact: [200, 'Contato para privacidade'], privacy: [30_000, 'Aviso de privacidade'], terms: [30_000, 'Termos de uso'],
 } as const;
 
@@ -81,6 +89,8 @@ export function parseConfig(body: unknown): PortalConfig {
     voucher: b.get('voucher') === true, free: b.get('free') === true,
     free_minutes: whole(b.get('free_minutes'), 5, 10_080, 'Minutos grátis'),
     free_every_hours: whole(b.get('free_every_hours'), 1, 8_760, 'Intervalo do acesso grátis'),
+    pix: b.get('pix') === true, gateway_id: b.get('gateway_id') === null ? null : whole(b.get('gateway_id'), 1, 2 ** 31 - 1, 'Conta que recebe'),
+    pix_minutes: whole(b.get('pix_minutes'), 3, 30, 'Minutos para pagar'), seller_address: text('seller_address'),
     ask_address: b.get('ask_address') === true, address_purpose: text('address_purpose'),
     controller: text('controller'), document: text('document').replace(/[\s./-]/g, '').toUpperCase(), contact: text('contact'),
     retention_months: whole(b.get('retention_months'), 1, 60, 'Prazo de guarda'),
@@ -92,9 +102,11 @@ export function parseConfig(body: unknown): PortalConfig {
 
 /** What is still missing before the page may collect anyone's data. */
 export function missingToOpen(c: PortalConfig): string | null {
-  if (!c.voucher && !c.free) return 'Escolha pelo menos uma forma de acesso: voucher ou grátis.';
+  if (!c.voucher && !c.free && !c.pix) return 'Escolha pelo menos uma forma de acesso: voucher, grátis ou Pix.';
   if (!c.title) return 'Escreva o título da página.';
   if (!c.controller || !c.document) return 'Informe quem é o responsável pelos dados e o CNPJ ou CPF.';
+  if (c.pix && !c.gateway_id) return 'Escolha a conta que recebe o Pix.';
+  if (c.pix && c.seller_address.length < 10) return 'Informe o endereço de quem vende. A lei exige mostrá-lo ao comprador.';
   if (!c.contact) return 'Informe um contato para assuntos de privacidade.';
   if (c.ask_address && !c.address_purpose) return 'Diga para que serve o endereço.';
   if (c.privacy.length < 200 || c.terms.length < 200) return 'Preencha o aviso de privacidade e os termos de uso.';

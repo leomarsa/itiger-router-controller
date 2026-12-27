@@ -13,7 +13,7 @@ import { PortalError } from './config';
  * encryption key doesn't lose the index.
  */
 export interface GuestAddress { postal_code: string; street: string; number: string; district: string; city: string; region: string }
-export interface GuestData { name: string; cpf: string; phone: string; address: GuestAddress | null }
+export interface GuestData { name: string; cpf: string; phone: string; address: GuestAddress | null; /** Only from who buys. */ email?: string }
 
 const HASH_SETTING = 'guest_portal_hash';
 let hashKey: string | null = null;
@@ -65,11 +65,18 @@ function parseAddress(raw: unknown): GuestAddress | null {
   return address;
 }
 
-/** What the form sent, checked. An address is dropped unless this page asks for one. */
-export function parseGuest(body: Record<string, unknown>, askAddress: boolean): GuestData {
+export function parseEmail(raw: unknown): string {
+  const email = string(raw, 120).toLowerCase();
+  if (email.length > 120 || !/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(email)) throw new PortalError('E-mail inválido. Confira e tente de novo.');
+  return email;
+}
+
+/** What the form sent, checked. An address or e-mail is dropped unless it is asked for. */
+export function parseGuest(body: Record<string, unknown>, askAddress: boolean, askEmail: 'no' | 'if given' | 'yes' = 'no'): GuestData {
   const name = string(body.name, 120);
   if (name.length > 120 || !/^\p{L}[\p{L}\p{M}'’. -]*\s[\p{L}\p{M}'’. -]*\p{L}\.?$/u.test(name)) throw new PortalError('Escreva seu nome e sobrenome.');
-  return { name, cpf: parseCpf(body.cpf), phone: parsePhone(body.phone), address: askAddress ? parseAddress(body.address) : null };
+  return { name, cpf: parseCpf(body.cpf), phone: parsePhone(body.phone), address: askAddress ? parseAddress(body.address) : null,
+    ...(askEmail === 'yes' || (askEmail === 'if given' && body.email) ? { email: parseEmail(body.email) } : {}) };
 }
 
 /** 123.456.789-09 as ***.456.789-**, for lists. */
@@ -93,10 +100,10 @@ export const updateRegistration = async (id: number, data: GuestData): Promise<u
   query(`UPDATE guest_registrations SET data_encrypted = $2, cpf_hash = $3 WHERE id = $1`, [id, encrypt(JSON.stringify(data)), await cpfHash(data.cpf)]);
 
 /** The registration behind this phone's cookie, if it accepted the words in force. */
-export async function registrationByToken(portalId: number, textId: number, token: unknown): Promise<{ id: number; cpf_hash: string } | null> {
+export async function registrationByToken(portalId: number, textId: number, token: unknown): Promise<{ id: number; cpf_hash: string; data_encrypted: string } | null> {
   if (typeof token !== 'string' || !/^[\w-]{32}$/.test(token)) return null;
   return queryOne(
-    `SELECT id, cpf_hash FROM guest_registrations
+    `SELECT id, cpf_hash, data_encrypted FROM guest_registrations
       WHERE portal_id = $1 AND text_id = $2 AND token_hash = $3 AND created_at > NOW() - INTERVAL '30 days'`,
     [portalId, textId, tokenHash(token)]);
 }

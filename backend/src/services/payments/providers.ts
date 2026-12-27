@@ -30,15 +30,19 @@ function baseUrl({ provider, test }: GatewayAccount): string {
   }
 }
 
-async function get(account: GatewayAccount, path: string): Promise<{ status: number; body: unknown }> {
+/** One request to the gateway: a GET, or a POST when there is something to send. */
+export async function call(account: GatewayAccount, path: string, send?: { body: unknown; key: string }): Promise<{ status: number; body: unknown }> {
   const name = NAMES[account.provider];
   try {
     const res = await fetch(`${baseUrl(account)}${path}`, {
       // The key must not follow a redirect to another server.
       redirect: 'error',
+      ...(send && { method: 'POST', body: JSON.stringify(send.body) }),
       signal: AbortSignal.timeout(15_000),
       headers: {
         Accept: 'application/json', 'User-Agent': 'iTiger-Router-Controller',
+        // The same key again never makes a second charge.
+        ...(send && { 'Content-Type': 'application/json', 'X-Idempotency-Key': send.key }),
         ...(account.provider === 'asaas' ? { access_token: account.keys.key } : { Authorization: `Bearer ${account.keys.key}` }),
       },
     });
@@ -54,34 +58,35 @@ async function get(account: GatewayAccount, path: string): Promise<{ status: num
   }
 }
 
-const field = (body: unknown, name: string): string => {
+/** One plain value of an answer, cut and without control characters; '' when it isn't there. */
+export const field = (body: unknown, name: string): string => {
   const v = body && typeof body === 'object' && Object.hasOwn(body, name) ? (body as Record<string, unknown>)[name] : undefined;
   // eslint-disable-next-line no-control-regex
   return typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 100) : '';
 };
 
-const unexpected = (provider: ProviderId, status: number): PaymentError =>
+export const unexpected = (provider: ProviderId, status: number): PaymentError =>
   new PaymentError(`${NAMES[provider]}: resposta inesperada (HTTP ${status}).`);
 
 /** Tests the key and returns whose account it opens, as far as the gateway says; throws PaymentError. */
 export async function checkAccount(account: GatewayAccount): Promise<string | null> {
   switch (account.provider) {
     case 'mercadopago': {
-      const { status, body } = await get(account, '/users/me');
+      const { status, body } = await call(account, '/users/me');
       if (status !== 200 || !field(body, 'id')) throw unexpected('mercadopago', status);
       return [field(body, 'nickname'), field(body, 'id')].filter(Boolean).join(' · ');
     }
     case 'pagbank': {
       // PagBank has no "who am I": an order that doesn't exist is "not found" with a good key and 401 with a bad one.
-      const { status } = await get(account, '/orders/ORDE_00000000-0000-0000-0000-000000000000');
+      const { status } = await call(account, '/orders/ORDE_00000000-0000-0000-0000-000000000000');
       if (status !== 404 && status !== 400 && status !== 200) throw unexpected('pagbank', status);
       return null;
     }
     case 'asaas': {
-      const { status } = await get(account, '/payments?limit=1');
+      const { status } = await call(account, '/payments?limit=1');
       if (status !== 200) throw unexpected('asaas', status);
       // The name is a courtesy: a key may be allowed to charge and not to read the account.
-      const info = await get(account, '/myAccount/commercialInfo/').catch(() => null);
+      const info = await call(account, '/myAccount/commercialInfo/').catch(() => null);
       return field(info?.body, 'companyName') || field(info?.body, 'name') || null;
     }
   }

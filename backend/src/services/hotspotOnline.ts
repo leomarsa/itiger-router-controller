@@ -119,7 +119,7 @@ export async function hotspotsOnline(user: AuthPayload, scope: SiteScope): Promi
     const ends = new Map(deadlines.filter((d) => d.device_id === device.id).map((d) => [d.name, d.expires_at.getTime()]));
     for (const a of answered.active) {
       const name = a['user'] ?? '';
-      const kind = isVoucherCode(name) ? 'voucher' : /^g-[0-9a-f]{12}$/.test(name) ? 'free' : 'login';
+      const kind = isVoucherCode(name) ? 'voucher' : /^[gp]-[0-9a-f]{12}$/.test(name) ? 'free' : 'login';
       const left = rosDurationSeconds(a['session-time-left']);
       const end = Math.min(ends.get(name) ?? Infinity, left ? answered.at + left * 1000 : Infinity);
       guests.push({

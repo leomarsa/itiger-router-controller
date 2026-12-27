@@ -1,12 +1,12 @@
 import { randomBytes } from 'crypto';
 import { query, queryOne } from '../../config/database';
 import { DEFAULT_CONFIG, formatDocument, missingToOpen, PortalError, type PortalConfig } from './config';
-import { fillText } from './texts';
+import { fillText, withSale } from './texts';
 
 export const PORTAL_SETTINGS_KEY = 'guest_portal';
 export interface PortalSettings { host: string; auto_certificate: boolean }
 
-export interface PortalRouter { profile: string; server: string; html_directory: string; previous_directory: string; previous_login_by: string; dns_name: string; host: string }
+export interface PortalRouter { profile: string; server: string; html_directory: string; previous_directory: string; previous_login_by: string; dns_name: string; host: string; /** Which routerPages it has; absent on the first. */ pages?: number }
 export interface Portal {
   id: number; device_id: number; public_id: string; enabled: boolean; config: PortalConfig; logo: string | null;
   text_id: number | null; router: PortalRouter | null; updated_at: Date;
@@ -33,9 +33,11 @@ export const textOf = (id: number | null): Promise<{ id: number; terms: string; 
 export function filledTexts(c: PortalConfig): { terms: string; privacy: string } {
   const values = {
     controller: c.controller, document: formatDocument(c.document), contact: c.contact, months: c.retention_months,
-    askAddress: c.ask_address, addressPurpose: c.address_purpose,
+    askAddress: c.ask_address, addressPurpose: c.address_purpose, sellerAddress: c.seller_address,
   };
-  return { terms: fillText(c.terms, values), privacy: fillText(c.privacy, values) };
+  return {
+    terms: fillText(c.pix ? withSale('terms', c.terms) : c.terms, values), privacy: fillText(c.pix ? withSale('privacy', c.privacy) : c.privacy, values),
+  };
 }
 
 /**

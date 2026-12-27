@@ -25,6 +25,7 @@ export function recordText(r: GuestRecord, when: (iso: string) => string): strin
   return [
     'DADOS DO CADASTRO DE WI-FI', '',
     `Nome: ${r.data.name}`, `CPF: ${formatCpf(r.data.cpf)}`, `Celular: ${formatMobile(r.data.phone)}`,
+    ...(r.data.email ? [`E-mail: ${r.data.email}`] : []),
     ...(r.data.address ? [`Endereço: ${addressLine(r.data.address)}`] : []),
     `Aceite dos termos: ${when(r.accepted_at)}${r.accepted_ip ? `, IP ${r.accepted_ip}` : ''}`,
     '', 'ACESSOS', ...r.accesses.map((a) => `${when(a.created_at)} | ${a.username} | ${a.mac ?? ''}`),

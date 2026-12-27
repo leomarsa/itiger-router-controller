@@ -1,4 +1,5 @@
 import { randomBytes } from 'crypto';
+import QRCode from 'qrcode';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { queryOne } from '../../config/database';
 import { countHit, rateLimitRedis } from '../../middleware/rateLimitRedis';
@@ -7,10 +8,11 @@ import { limiterAddress } from '../../utils/clientIp';
 import { logSafe } from '../../utils/logSafe';
 import { CepLookupError, lookupCep } from '../cepLookup';
 import { isRestoring } from '../platformBackup/service';
-import { createFreeLogin, loginUrl, nextFree, recordAccess } from './access';
+import { createShortLogin, loginUrl, nextFree, recordAccess } from './access';
 import { PortalError } from './config';
-import { fontFile, guestPage, loginError, requestPage, SCRIPT, textPage, type PageOptions } from './page';
-import { cpfHash, createDataRequest, createRegistration, parseGuest, registrationByToken, updateRegistration } from './registrations';
+import { fontFile, guestPage, loginError, requestPage, salePage, saleState, SCRIPT, textPage, type PageOptions } from './page';
+import { buy, enterWith, openPurchaseOf, plansOf, purchaseOf, refresh, timeToPay, type Purchase } from './purchases';
+import { cpfHash, createDataRequest, createRegistration, guestData, parseGuest, registrationByToken, updateRegistration, type GuestData } from './registrations';
 import { openPortal, textOf, type Portal } from './store';
 
 /**
@@ -75,7 +77,10 @@ export function guestApp(): Express {
   app.get('/w/:id', async (req, res) => {
     const portal = portalOf(res);
     const known = await registrationByToken(portal.id, portal.text_id!, cookie(req));
-    res.type('html').send(guestPage(portal.config, options(res), { registered: known !== null, error: loginError(req.query.err) }));
+    const [plans, sale] = await Promise.all([plansOf(portal), known ? openPurchaseOf(known.id) : null]);
+    res.type('html').send(guestPage(portal.config, options(res), {
+      registered: known !== null, email: known !== null && !!guestData(known).email, error: loginError(req.query.err), plans, sale,
+    }));
   });
   app.get('/w/:id/privacidade', async (_req, res) => {
     res.type('html').send(textPage(portalOf(res).config, options(res), 'Aviso de privacidade', (await textOf(portalOf(res).text_id))!.privacy));
@@ -94,45 +99,111 @@ export function guestApp(): Express {
     res.json(await lookupCep(cep));
   });
 
+  /** Too many tries from one phone, or from one address when the phone isn't known. */
+  const slowDown = async (portal: Portal, req: Request, mac: string | null): Promise<void> => {
+    const { count } = await countHit(`rl:guest-in:${portal.id}:${limiterAddress(req.ip)}:${mac ?? '-'}`, 60);
+    if (count > (mac ? 15 : 60)) throw new PortalError('Muitas tentativas. Espere um minuto.', 429);
+  };
+
+  /** Who is asking: this phone's registration, or the one in the form. `allowed` runs before anything is kept. */
+  async function identify(req: Request, res: Response, buying: boolean, allowed: (hash: string) => Promise<void>): Promise<{ id: number; data: GuestData }> {
+    const portal = portalOf(res);
+    const body = req.body as Record<string, unknown>;
+    const guest = await registrationByToken(portal.id, portal.text_id!, cookie(req));
+    const saved = guest && guestData(guest);
+    if (guest && saved && body.name === undefined && (!buying || saved.email)) {
+      await allowed(guest.cpf_hash);
+      return { id: guest.id, data: saved };
+    }
+    if (body.adult !== true) throw new PortalError('O cadastro é feito por quem tem 18 anos ou mais.');
+    if (body.accept !== true) throw new PortalError('Para continuar, leia o aviso de privacidade e aceite os termos de uso.');
+    const data = parseGuest(body, portal.config.ask_address, buying ? 'yes' : 'no');
+    const hash = await cpfHash(data.cpf);
+    await allowed(hash);
+    // The same person trying again, after the router didn't answer for example.
+    if (guest && saved && guest.cpf_hash === hash) {
+      const all = { ...data, ...(!data.email && saved.email ? { email: saved.email } : {}) };
+      await updateRegistration(guest.id, all);
+      return { id: guest.id, data: all };
+    }
+    const made = await createRegistration(portal.id, portal.text_id!, data, (req.ip ?? '').replace(/^::ffff:/, ''));
+    res.cookie(COOKIE, made.token, { httpOnly: true, secure: true, sameSite: 'lax', path: `/w/${portal.public_id}`, maxAge: DAYS_30 * 1000 });
+    return { id: made.id, data };
+  }
+
   app.post('/w/:id/entrar', async (req, res) => {
     const portal = portalOf(res);
     const body = req.body as Record<string, unknown>;
     const mac = macOf(body.mac);
-    const { count } = await countHit(`rl:guest-in:${portal.id}:${limiterAddress(req.ip)}:${mac ?? '-'}`, 60);
-    if (count > (mac ? 15 : 60)) throw new PortalError('Muitas tentativas. Espere um minuto.', 429);
+    await slowDown(portal, req, mac);
 
     const free = body.kind === 'free';
-    if (free ? !portal.config.free : !portal.config.voucher) throw new PortalError('Esta forma de acesso não está disponível aqui.');
+    // Whoever bought gets a code too, so it has to be possible to type one.
+    if (free ? !portal.config.free : !portal.config.voucher && !portal.config.pix) throw new PortalError('Esta forma de acesso não está disponível aqui.');
     const code = typeof body.code === 'string' ? body.code.trim() : '';
     if (!free && !/^[\w.@-]{1,64}$/.test(code)) throw new PortalError('Digite o código que você recebeu.');
     // Before anything is kept: outside the venue's Wi-Fi there is nothing to log in to.
     loginUrl(body.link, portal.router, 'x', 'x');
 
-    let guest = await registrationByToken(portal.id, portal.text_id!, cookie(req));
-    if (!guest || body.name !== undefined) {
-      if (body.adult !== true) throw new PortalError('O cadastro é feito por quem tem 18 anos ou mais.');
-      if (body.accept !== true) throw new PortalError('Para continuar, leia o aviso de privacidade e aceite os termos de uso.');
-      const data = parseGuest(body, portal.config.ask_address);
-      const hash = await cpfHash(data.cpf);
-      if (free) await refuseSecondFree(portal, hash, mac);
-      const known = guest?.cpf_hash === hash ? guest : null;
-      // The same person trying again, after the router didn't answer for example.
-      if (known) await updateRegistration(known.id, data);
-      const made = known ? null : await createRegistration(portal.id, portal.text_id!, data, (req.ip ?? '').replace(/^::ffff:/, ''));
-      guest = { id: made?.id ?? known!.id, cpf_hash: hash };
-      if (made) res.cookie(COOKIE, made.token, { httpOnly: true, secure: true, sameSite: 'lax', path: `/w/${portal.public_id}`, maxAge: DAYS_30 * 1000 });
-    } else if (free) {
-      await refuseSecondFree(portal, guest.cpf_hash, mac);
-    }
-
+    const guest = await identify(req, res, false, async (hash) => { if (free) await refuseSecondFree(portal, hash, mac); });
     if (free) {
-      const login = await createFreeLogin(portal);
+      const login = await createShortLogin(portal, 'free', portal.config.free_minutes);
       await recordAccess(guest.id, 'free', login.username, mac);
       res.json({ go: loginUrl(body.link, portal.router, login.username, login.password) });
     } else {
       await recordAccess(guest.id, 'voucher', code, mac);
       res.json({ go: loginUrl(body.link, portal.router, code, '') });
     }
+  });
+
+  // ─── Buying by Pix ───────────────────────────────────────────────────────
+
+  app.post('/w/:id/comprar', async (req, res) => {
+    const portal = portalOf(res);
+    const body = req.body as Record<string, unknown>;
+    const mac = macOf(body.mac);
+    await slowDown(portal, req, mac);
+    loginUrl(body.link, portal.router, 'x', 'x');
+    const link = String(body.link);
+    if (link.length > 300) throw new PortalError('Conecte-se ao Wi-Fi do local e abra esta página de novo.');
+    if (!(await plansOf(portal)).some((p) => p.id === body.plan)) throw new PortalError('Este plano não está mais à venda. Atualize a página.', 409);
+    const guest = await identify(req, res, true, async () => undefined);
+    // Each charge is a request to the gateway, in the seller's name.
+    const { count } = await countHit(`rl:guest-buy:${guest.id}`, 3600);
+    if (count > 10) throw new PortalError('Muitas tentativas. Tente de novo mais tarde.', 429);
+    res.status(201).json({ page: `/w/${portal.public_id}/compra/${await buy(portal, guest.id, guest.data, body.plan, mac, link)}` });
+  });
+
+  // Whoever has the address of a sale may pay it: the phone's Wi-Fi window and
+  // its browser don't share cookies. It says nothing about the buyer.
+  app.param('sale', (req, res, next, id: string) => {
+    if (!/^\w{24}$/.test(id)) { res.status(404).type('text').send('Página não encontrada.'); return; }
+    purchaseOf(portalOf(res), id).then((sale) => {
+      if (!sale) { res.status(404).type('text').send('Página não encontrada.'); return; }
+      res.locals.sale = sale;
+      next();
+    }, next);
+  });
+  const saleOf = (res: Response) => res.locals.sale as Purchase;
+
+  app.get('/w/:id/compra/:sale', async (_req, res) => {
+    const sale = (await refresh(saleOf(res).id))!;
+    const qr = sale.status === 'pending' && sale.pix_code ? await QRCode.toString(sale.pix_code, { type: 'svg', margin: 2 }) : '';
+    res.type('html').send(salePage(portalOf(res).config, options(res), sale, qr));
+  });
+  app.get('/w/:id/compra/:sale/estado', async (_req, res) => {
+    const sale = (await refresh(saleOf(res).id))!;
+    res.json({ state: saleState(sale) });
+  });
+  app.post('/w/:id/compra/:sale/navegar', async (req, res) => {
+    const portal = portalOf(res);
+    await slowDown(portal, req, saleOf(res).mac);
+    const page = `https://${portal.router?.host ?? ''}/w/${portal.public_id}/compra/${saleOf(res).public_id}`;
+    res.json({ go: await timeToPay(portal, saleOf(res), page) });
+  });
+  app.post('/w/:id/compra/:sale/entrar', async (req, res) => {
+    await slowDown(portalOf(res), req, saleOf(res).mac);
+    res.json({ go: await enterWith(portalOf(res), saleOf(res)) });
   });
 
   app.post('/w/:id/meus-dados', rateLimitRedis({ windowSec: 3600, max: 30, keyPrefix: 'guest-request' }), async (req, res) => {

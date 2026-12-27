@@ -7,7 +7,7 @@ import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
 import { addressLine, daysLeft, formatCpf, formatMobile, recordText } from '../../utils/guestPortal';
 import { Dialog, errorText, Failure, Section } from './parts';
 
-const KINDS: Record<string, string> = { voucher: 'Voucher', free: 'Grátis' };
+const KINDS: Record<string, string> = { voucher: 'Voucher', free: 'Grátis', pix: 'Pix', pay: 'Tempo para pagar' };
 const REQUESTS: Record<GuestDataRequest['kind'], string> = {
   acesso: 'Ver os dados', correcao: 'Corrigir os dados', exclusao: 'Apagar os dados', outro: 'Outro assunto',
 };
@@ -118,6 +118,7 @@ export function RecordDialog({ deviceId, id, onClose }: { deviceId: number; id: 
           <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
             {([
               ['CPF', formatCpf(data.data.cpf)], ['Celular', formatMobile(data.data.phone)],
+              ...(data.data.email ? [['E-mail', data.data.email]] : []),
               ...(data.data.address ? [['Endereço', addressLine(data.data.address)]] : []),
               ['Aceitou os termos em', formatDateTime(data.accepted_at)],
               ['Versão dos textos', data.text ? formatDateTime(data.text.created_at) : '—'],

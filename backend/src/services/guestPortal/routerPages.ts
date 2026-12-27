@@ -8,6 +8,8 @@ import type { Portal, PortalRouter } from './store';
  * server's page; the rest are plain, because a guest with no internet still
  * has to see them. `$(...)` is filled in by RouterOS.
  */
+/** Goes up when a page below changes in a way the guests' page counts on. */
+export const PAGES_VERSION = 2;
 export const PORTAL_DIRECTORY = 'itiger-portal';
 
 const shell = (title: string, body: string, head = ''): string => `<!doctype html>
@@ -27,7 +29,9 @@ export function routerPages(host: string, publicId: string): Map<string, string>
     ['login.html', login],
     ['rlogin.html', redirect],
     ['redirect.html', redirect],
-    ['alogin.html', shell('Conectado', '<h1>Internet liberada</h1><p>Pode fechar esta página e navegar.</p>')],
+    // After the minutes to pay, back to the sale; the address is only followed when it is this page's.
+    ['alogin.html', shell('Conectado', `<h1>Internet liberada</h1><p>Pode fechar esta página e navegar.</p><a id="next" href="$(link-redirect)" hidden>Voltar para o pagamento</a>
+<script>var a=document.getElementById('next');if(a.href.indexOf('https://${host}/w/${publicId}/compra/')===0){a.hidden=false;location.replace(a.href)}</script>`)],
     ['status.html', shell('Conectado', '<h1>Você está conectado</h1><p>Tempo de uso: $(uptime)</p><a href="$(link-logout)">Sair</a>')],
     ['logout.html', shell('Até logo', '<h1>Você saiu</h1><p>Tempo de uso: $(uptime)</p><a href="$(link-login)">Entrar de novo</a>')],
     ['error.html', shell('Wi-Fi', '<h1>Não foi possível conectar</h1><p>$(error)</p><a href="$(link-login)">Tentar de novo</a>')],
@@ -58,7 +62,7 @@ export async function installPages(c: DeviceCollector, portal: Portal, host: str
   await c.setHotspotProfile(profile['.id'], { 'html-directory': directory, 'login-by': methods.join(',') });
   const mine = portal.router?.profile === profile['name'] && before === portal.router.html_directory ? portal.router : null;
   return {
-    profile: profile['name'], server: serverName, html_directory: directory, host, dns_name: profile['dns-name'] || '',
+    profile: profile['name'], server: serverName, html_directory: directory, host, pages: PAGES_VERSION, dns_name: profile['dns-name'] || '',
     previous_directory: mine?.previous_directory ?? before, previous_login_by: mine?.previous_login_by ?? (profile['login-by'] || ''),
   };
 }

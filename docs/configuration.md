@@ -160,12 +160,12 @@ The history shows whether each SMS was delivered, never its text or the whole nu
 ### Payment gateway
 
 **Settings → Payment Gateway**, for fleet admins only, holds the accounts that will receive what guests pay for Wi-Fi.
-Selling by Pix isn't available yet: for now the page stores and tests the keys. The money goes straight to your account at
-the gateway.
+The money goes straight to your account at the gateway. For now only Mercado Pago sells: PagBank and Asaas keys are stored
+and tested. Selling is turned on in each router's guests' page: see [Página do visitante](guest-portal.md#vender-por-pix).
 
 | Gateway | What to enter |
 |---|---|
-| **Mercado Pago** | Access Token, and the webhook secret signature, which can wait |
+| **Mercado Pago** | Access Token |
 | **PagBank (PagSeguro)** | Token |
 | **Asaas** | API key |
 

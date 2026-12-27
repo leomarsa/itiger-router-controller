@@ -1,0 +1,303 @@
+/**
+ * Buying a plan by Pix against a real database, a pretend router and a pretend
+ * Mercado Pago: nobody gets in without paying, and whoever paid always does.
+ * Runs when PG_E2E_URL names a test database; skipped otherwise.
+ */
+let currentUser: Record<string, unknown> = { userId: 1, username: 'ana', role: 'admin' };
+const pass = (_q: unknown, _s: unknown, next: () => void) => next();
+jest.mock('../../middleware/auth', () => ({
+  ...jest.requireActual('../../middleware/auth'),
+  requireAuth: (req: { user?: unknown }, _s: unknown, next: () => void) => { req.user = { ...currentUser }; next(); },
+}));
+jest.mock('../../services/changeGuard/deviceLock', () => ({
+  ...jest.requireActual('../../services/changeGuard/deviceLock'),
+  deviceWriteLock: () => pass, tryDeviceLock: jest.fn(async () => () => {}),
+}));
+jest.mock('../../middleware/rateLimitRedis', () => ({ rateLimitRedis: () => pass, countHit: jest.fn(async () => ({ count: 1, ttlMs: 1 })) }));
+/* eslint-disable @typescript-eslint/no-require-imports */
+jest.mock('../../services/changeGuard/guardedRoute', () => ({
+  withGuardedChange: jest.fn(async (id: number, _q: unknown, res: { json: (b: unknown) => void; status: (n: number) => { json: (b: unknown) => void } }, _m: unknown, fn: (c: unknown) => Promise<unknown>) => {
+    const { DeviceCollector } = require('../../services/mikrotik/DeviceCollector');
+    const c = new DeviceCollector(await require('../../config/database').queryOne('SELECT * FROM devices WHERE id = $1', [id]));
+    await c.connect();
+    try { res.json(await fn(c)); } catch (e) { res.status(500).json({ error: (e as Error).message }); }
+  }),
+}));
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { Client } from 'pg';
+import express from 'express';
+import request from 'supertest';
+
+type Ros = Record<string, string>;
+const PG = process.env.PG_E2E_URL;
+const suite = PG ? describe : describe.skip;
+jest.setTimeout(120_000);
+
+class FakeRouter {
+  tables: Record<string, Ros[]> = {};
+  keepFiles = true;
+  pageAnswers = true;
+  private n = 0;
+  rows(menu: string): Ros[] { return (this.tables[menu] ??= []); }
+  async execute(cmd: string, params: Ros = {}): Promise<Ros[]> {
+    const [, menu, verb] = /^(.*)\/([^/]+)$/.exec(cmd)!;
+    if (cmd === '/tool/fetch' && !this.pageAnswers) throw new Error('Connection refused');
+    const rows = this.rows(menu!);
+    const i = rows.findIndex((r) => r['.id'] === params['.id']);
+    if (verb === 'add') { if (menu !== '/file' || this.keepFiles) rows.push({ '.id': `*${++this.n}`, ...params }); }
+    else if (verb === 'set') Object.assign(rows[i]!, params);
+    else if (verb === 'remove') rows.splice(i, 1);
+    else return rows.map((r) => ({ ...r }));
+    return [];
+  }
+}
+
+const HS = '/ip/hotspot';
+const GUEST = { name: 'Marina Alves Costa', cpf: '529.982.247-25', phone: '(65) 99999-1234', adult: true, accept: true, email: 'Marina@Exemplo.com' };
+const LINK = 'http://10.5.50.1/login';
+const MAC = 'AA:BB:CC:00:11:22';
+
+suite('selling by Pix', () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  let db: typeof import('../../config/database');
+  let purchases: typeof import('../../services/guestPortal/purchases');
+  let access: typeof import('../../services/guestPortal/access');
+  let app: express.Express;
+  let guests: express.Express;
+  let router: FakeRouter;
+  let deviceId: number;
+  let gateway: number;
+  let plan: number;
+  const realFetch = global.fetch;
+  const orders = new Map<string, Record<string, unknown>>();
+  let mpUp = true;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mtm-e2e-sale-'));
+  const api = (method: 'get' | 'post' | 'put' | 'delete', url: string, body?: object) => request(app)[method](`/p${url}`).query({ deviceId }).send(body);
+  const config = async (over: object = {}) => ({
+    ...(await api('get', '/')).body.config, controller: 'Pousada Exemplo Ltda', document: '11.222.333/0001-81', contact: 'privacidade@exemplo.com', pix: true, gateway_id: gateway, seller_address: 'Rua das Flores, 100, Cuiabá, MT', ...over,
+  });
+  const open = async (over: object = {}) => {
+    const r = await api('put', '/', { config: await config(over), enabled: true, reviewed: true });
+    expect(r.body).toEqual({ ok: true, enabled: true });
+    expect((await api('post', '/router', { server: 'guest' })).body).toEqual({ ok: true });
+    return new URL((await api('get', '/')).body.url).pathname;
+  };
+  const buy = (page: string, body: object = {}, cookie = '') => request(guests).post(`${page}/comprar`).set('Cookie', cookie).send({ plan, mac: MAC, link: LINK, ...body });
+  const state = async (sale: string) => { await db.query(`UPDATE guest_purchases SET checked_at = NULL`); return (await request(guests).get(`${sale}/estado`)).body.state; };
+  const go = (sale: string, what: 'navegar' | 'entrar') => request(guests).post(`${sale}/${what}`).send({});
+  const cookieOf = (r: request.Response) => String(r.headers['set-cookie']).split(';')[0]!;
+
+  beforeAll(async () => {
+    const url = new URL(PG!);
+    if (!/e2e|test/i.test(url.pathname)) throw new Error('PG_E2E_URL must name a test database');
+    const admin = new Client({ connectionString: PG });
+    await admin.connect();
+    await admin.query(`DROP DATABASE IF EXISTS mtm_e2e_sale WITH (FORCE)`);
+    await admin.query(`CREATE DATABASE mtm_e2e_sale`);
+    await admin.end();
+    url.pathname = '/mtm_e2e_sale';
+    process.env.DATABASE_URL = url.toString();
+    process.env.SECRETS_DIR = dir;
+    jest.resetModules();
+    require('../../utils/secrets').initSecrets();
+    db = require('../../config/database');
+    const { runMigrations } = require('../../db/migrate');
+    await runMigrations();
+    await runMigrations();
+    const { DeviceCollector } = require('../../services/mikrotik/DeviceCollector');
+    jest.spyOn(DeviceCollector.prototype, 'connect').mockImplementation(async function (this: unknown) { (this as { client: unknown }).client = router; });
+    jest.spyOn(DeviceCollector.prototype, 'disconnect').mockImplementation(() => {});
+    access = require('../../services/guestPortal/access');
+    purchases = require('../../services/guestPortal/purchases');
+    app = express();
+    app.use(express.json({ limit: '1mb' }));
+    app.use('/p', require('../guestPortal').default);
+    app.use(require('../../middleware/errorHandler').errorHandler);
+    guests = require('../../services/guestPortal/app').guestApp();
+    for (const level of ['error', 'warn'] as const) jest.spyOn(console, level).mockImplementation(() => {});
+    global.fetch = (async (url: string, init: { method?: string; body?: string }) => {
+      if (!mpUp) throw new Error('down');
+      if (init.method === 'POST') {
+        const sent = JSON.parse(init.body!);
+        const id = `ORD${orders.size + 1}`;
+        orders.set(id, { ...sent, id, status: 'action_required', status_detail: 'waiting_transfer' });
+        sent.transactions.payments[0].payment_method.qr_code = `00020126580014br.gov.bcb.pix-${id}`;
+        return new Response(JSON.stringify(orders.get(id)), { status: 201 });
+      }
+      return new Response(JSON.stringify(orders.get(url.split('/').at(-1)!) ?? {}), { status: 200 });
+    }) as unknown as typeof fetch;
+  });
+  afterAll(async () => { global.fetch = realFetch; await db?.pool.end(); fs.rmSync(dir, { recursive: true, force: true }); });
+  beforeEach(async () => {
+    currentUser = { userId: 1, username: 'ana', role: 'admin' };
+    router = new FakeRouter();
+    router.rows(HS).push({ '.id': '*1', name: 'guest', interface: 'bridge-guest', profile: 'guest-prof' });
+    router.rows(`${HS}/profile`).push({ '.id': '*2', name: 'guest-prof', 'html-directory': 'flash/hotspot', 'login-by': 'http-chap', 'dns-name': 'wifi.guest' });
+    router.rows(`${HS}/user/profile`).push({ '.id': '*3', name: 'guest-guest' });
+    await db.query(`DELETE FROM devices`);
+    await db.query(`DELETE FROM audit_log`);
+    deviceId = (await db.query<{ id: number }>(
+      `INSERT INTO devices (name, ip_address, api_username, api_password_encrypted, status, hotspot_enabled) VALUES ('r', '198.51.100.1', 'x', $1, 'online', TRUE) RETURNING id`,
+      [require('../../utils/crypto').encrypt('x')]))[0]!.id;
+    expect((await api('put', '/settings', { host: 'https://WiFi.exemplo.com.br/' })).body).toEqual({ host: 'wifi.exemplo.com.br', auto_certificate: false });
+    orders.clear();
+    mpUp = true;
+    await db.query(`DELETE FROM guest_purchases`);
+    await db.query(`DELETE FROM payment_gateways`);
+    await db.query(`DELETE FROM hotspot_plans`);
+    gateway = (await db.queryOne<{ id: number }>(`INSERT INTO payment_gateways (name, provider, test, credentials_encrypted) VALUES ('Conta', 'mercadopago', TRUE, $1) RETURNING id`,
+      [require('../../utils/crypto').encrypt(JSON.stringify({ key: 'APP_USR-1' }))]))!.id;
+    plan = (await db.queryOne<{ id: number }>(`INSERT INTO hotspot_plans (name, price_cents, minutes, down_mbps, up_mbps, max_devices) VALUES ('Um dia', 890, 1440, 20, 10, 2) RETURNING id`))!.id;
+  });
+
+  it('sells a plan: charge, minutes to pay, payment, and the code on the router', async () => {
+    const page = await open();
+    const front = (await request(guests).get(page)).text;
+    expect(front).toContain(`data-plan="${plan}"`);
+    expect(front).toMatch(/R\$.8,90/);
+    const r = await buy(page, GUEST);
+    expect(r.status).toBe(201);
+    const [order] = [...orders.values()];
+    expect(order).toMatchObject({ total_amount: '8.90', external_reference: r.body.page.split('/').at(-1), payer: { email: 'marina@exemplo.com', first_name: 'Marina' } });
+    expect(JSON.stringify(order)).not.toMatch(/52998224725|99999/);
+
+    const sale = r.body.page as string;
+    const waiting = (await request(guests).get(sale)).text;
+    for (const part of ['00020126580014br.gov.bcb.pix-ORD1', '<svg', 'Pousada Exemplo Ltda', 'Rua das Flores', '7 dias', 'Venda de teste']) expect(waiting).toContain(part);
+    expect(waiting).not.toMatch(/Marina|529\.?982/);
+    expect((await go(sale, 'entrar')).status).toBe(409);
+    expect(router.rows(`${HS}/user`)).toEqual([]);
+
+    // Online for a few minutes, and back to the sale.
+    const pay = new URL((await go(sale, 'navegar')).body.go);
+    const short = router.rows(`${HS}/user`)[0]!;
+    expect(short).toMatchObject({ 'limit-uptime': '600s', profile: 'guest-guest' });
+    expect(pay.searchParams.get('username')).toBe(short['name']);
+    expect(pay.searchParams.get('dst')).toBe(`https://wifi.exemplo.com.br${sale}`);
+    expect(await state(sale)).toBe('pending');
+
+    Object.assign(order!, { status: 'processed', status_detail: 'accredited' });
+    expect(await state(sale)).toBe('ready');
+    const bought = router.rows(`${HS}/user`)[1]!;
+    expect(bought).toMatchObject({ 'limit-uptime': '86400s', profile: 'guest-20M-10M-2', password: '' });
+    expect(router.rows(`${HS}/user/profile`).find((p) => p['name'] === 'guest-20M-10M-2')).toMatchObject({ 'rate-limit': '10M/20M', 'shared-users': '2' });
+    expect((await request(guests).get(sale)).text).toContain(bought['name']);
+    router.rows(`${HS}/active`).push({ '.id': '*A', user: short['name']! });
+    expect((await go(sale, 'entrar')).body.go).toBe(`${LINK}?username=${bought['name']}&password=`);
+    // The minutes to pay are over: the router would answer "already in" otherwise.
+    expect(router.rows(`${HS}/active`)).toEqual([]);
+    expect(short['disabled']).toBe('yes');
+
+    // Found again by the same phone, and typed by hand on another.
+    const again = (await request(guests).get(page).set('Cookie', cookieOf(r))).text;
+    expect(again).toContain('Continuar com o plano');
+    expect((await request(guests).post(`${page}/entrar`).set('Cookie', cookieOf(r)).send({ kind: 'voucher', code: bought['name'], link: LINK })).status).toBe(200);
+  });
+
+  it('delivers later when the page was closed, or the router did not answer', async () => {
+    const sale = (await buy(await open(), GUEST)).body.page as string;
+    const execute = router.execute.bind(router);
+    router.execute = async (cmd, params) => { if (cmd === `${HS}/user/add`) throw new Error('no such command'); return execute(cmd, params); };
+    Object.assign(orders.get('ORD1')!, { status: 'processed', status_detail: 'accredited' });
+    await purchases.checkPurchases();
+    expect(await state(sale)).toBe('releasing');
+    const { code } = (await db.queryOne<{ code: string }>(`SELECT code FROM guest_purchases`))!;
+    router.execute = execute;
+    await db.query(`UPDATE guest_purchases SET checked_at = NULL`);
+    await Promise.all([purchases.checkPurchases(), purchases.checkPurchases(), request(guests).get(`${sale}/estado`)]);
+    expect(await state(sale)).toBe('ready');
+    expect(router.rows(`${HS}/user`).map((u) => u['name'])).toEqual([code]);
+  });
+
+  it('believes only an answer about this sale and this amount', async () => {
+    const sale = (await buy(await open(), GUEST)).body.page as string;
+    const order = orders.get('ORD1')!;
+    for (const wrong of [{ external_reference: 'outra' }, { total_amount: '0.01' }, { status_detail: 'waiting_capture' }, { status: 'novidade' }]) {
+      const right = { ...order };
+      Object.assign(order, { status: 'processed', status_detail: 'accredited' }, wrong);
+      expect(await state(sale)).toBe('pending');
+      Object.assign(order, right);
+    }
+    mpUp = false;
+    expect(await state(sale)).toBe('pending');
+    mpUp = true;
+    order.status = 'expired';
+    expect(await state(sale)).toBe('over');
+    expect((await go(sale, 'navegar')).status).toBe(409);
+    expect((await request(guests).get(sale)).text).toContain('Este Pix venceu');
+    expect(router.rows(`${HS}/user`)).toEqual([]);
+  });
+
+  it('limits the minutes to pay, asks for the e-mail, and does not charge twice', async () => {
+    const page = await open();
+    expect((await buy(page, { ...GUEST, email: 'marina' })).body.error).toMatch(/E-mail inválido/);
+    expect((await buy(page, { ...GUEST, plan: plan + 1 })).status).toBe(409);
+    expect((await buy(page, { ...GUEST, link: 'https://golpe.example/login' })).status).toBe(400);
+    expect(orders.size).toBe(0);
+    const voucher = await request(guests).post(`${page}/entrar`).send({ kind: 'voucher', code: 'ABCD-2345', link: LINK, mac: MAC, ...GUEST });
+    // Registered with a voucher: no e-mail was kept, so buying asks for it.
+    expect((await buy(page, {}, cookieOf(voucher))).status).toBe(400);
+    const r = await buy(page, GUEST, cookieOf(voucher));
+    expect((await buy(page, {}, cookieOf(voucher))).body.page).toBe(r.body.page);
+    expect(orders.size).toBe(1);
+    const tries = [];
+    for (let i = 0; i < 4; i++) tries.push((await go(r.body.page, 'navegar')).status);
+    expect(tries).toEqual([200, 200, 200, 409]);
+    mpUp = false;
+    const other = (await db.queryOne<{ id: number }>(`INSERT INTO hotspot_plans (name, price_cents, minutes) VALUES ('Uma hora', 300, 60) RETURNING id`))!.id;
+    expect((await buy(page, { plan: other }, cookieOf(voucher))).status).toBe(503);
+  });
+
+  it('keeps the sale as it was, without the buyer, after the registration is gone', async () => {
+    await buy(await open(), GUEST);
+    await db.query(`UPDATE hotspot_plans SET price_cents = 9999, name = 'Outro'`);
+    await db.query(`DELETE FROM guest_registrations`);
+    const row = (await db.queryOne(`SELECT * FROM guest_purchases`))!;
+    expect(row).toMatchObject({ amount_cents: 890, plan: { name: 'Um dia', minutes: 1440 }, registration_id: null, place: 'r' });
+    expect(JSON.stringify(row)).not.toMatch(/marina/i);
+  });
+
+  it('shows only what is for sale here, with the law\'s words in the texts', async () => {
+    const page = await open();
+    expect((await request(guests).get(`${page}/termos`)).text).toMatch(/Quem vende é Pousada Exemplo Ltda[\s\S]*Rua das Flores[\s\S]*7 dias/);
+    expect((await request(guests).get(`${page}/privacidade`)).text).toContain('Mercado Pago');
+    await db.query(`UPDATE hotspot_plans SET all_routers = FALSE`);
+    expect((await request(guests).get(page)).text).not.toContain('data-plan=');
+    expect((await buy(page, GUEST)).status).toBe(409);
+    const save = async (over: object) => (await api('put', '/', { config: await config(over), enabled: true, reviewed: true })).body.error;
+    expect(await save({ seller_address: '' })).toMatch(/endereço de quem vende/);
+    expect(await save({ gateway_id: null })).toMatch(/Escolha a conta/);
+    expect(await save({ gateway_id: gateway + 1 })).toMatch(/não existe mais/);
+    await open({ pix: false, gateway_id: null });
+    expect((await request(guests).get(`${page}/termos`)).text).not.toContain('Quem vende é');
+  });
+
+  it('lets only a fleet administrator say who receives the money', async () => {
+    const off = await config({ pix: false, gateway_id: null });
+    await api('put', '/', { config: off, enabled: false });
+    currentUser = { userId: 2, username: 'bia', role: 'admin', siteRoles: { 1: 'admin' } };
+    expect((await request(app).get('/p').query({ deviceId })).body.gateways ?? null).toBeNull();
+    const { parseConfig } = require('../../services/guestPortal/config');
+    expect(parseConfig(off).pix).toBe(false);
+    currentUser = { userId: 1, username: 'ana', role: 'admin' };
+    expect((await api('get', '/')).body.gateways).toEqual([{ id: gateway, name: 'Conta', test: true }]);
+    await open();
+    const { removeGateway } = require('../../services/payments/gateways');
+    await expect(removeGateway(gateway)).rejects.toThrow(/recebe o Pix de r/);
+  });
+
+  it('clears the router of what ended', async () => {
+    const sale = (await buy(await open(), GUEST)).body.page as string;
+    await go(sale, 'navegar');
+    Object.assign(orders.get('ORD1')!, { status: 'processed', status_detail: 'accredited' });
+    await state(sale);
+    router.rows(`${HS}/user`).push({ '.id': '*Z', name: 'ABCD-2345', comment: 'voucher' });
+    await db.query(`UPDATE hotspot_vouchers SET expired_at = NOW() - INTERVAL '2 days'`);
+    await access.watchConnections();
+    expect(router.rows(`${HS}/user`).map((u) => u['name'])).toEqual(['ABCD-2345']);
+  });
+});

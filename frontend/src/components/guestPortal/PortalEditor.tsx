@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type InputHTMLAttributes } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { ExternalLink, Scale } from 'lucide-react';
 import { guestPortalApi, type PortalConfig, type PortalState } from '../../services/api';
@@ -15,8 +16,8 @@ export default function PortalEditor({ deviceId, servers, canEdit }: { deviceId:
   return <Editor deviceId={deviceId} state={data} servers={servers} canEdit={canEdit} />;
 }
 
-type TextKey = 'brand' | 'title' | 'subtitle' | 'highlight' | 'footer' | 'address_purpose' | 'controller' | 'document' | 'contact';
-type NumberKey = 'free_minutes' | 'free_every_hours' | 'retention_months';
+type TextKey = 'brand' | 'title' | 'subtitle' | 'highlight' | 'footer' | 'address_purpose' | 'controller' | 'document' | 'contact' | 'seller_address';
+type NumberKey = 'free_minutes' | 'free_every_hours' | 'retention_months' | 'pix_minutes';
 
 function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state: PortalState; servers: string[]; canEdit: boolean }) {
   const id = useId();
@@ -60,9 +61,9 @@ function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state
       <input id={`${id}-${key}`} type="number" min={min} max={max} className="input w-full" value={form[key] || ''} onChange={(e) => set({ [key]: Number(e.target.value) })} />
     </div>
   );
-  const tick = (key: 'voucher' | 'free' | 'ask_address', label: string) => (
+  const tick = (key: 'voucher' | 'free' | 'ask_address' | 'pix', label: string, disabled = false) => (
     <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-slate-300">
-      <input type="checkbox" className="rounded mt-0.5" checked={form[key]} onChange={(e) => set({ [key]: e.target.checked })} /><span>{label}</span>
+      <input type="checkbox" className="rounded mt-0.5" disabled={disabled} checked={form[key]} onChange={(e) => set({ [key]: e.target.checked })} /><span>{label}</span>
     </label>
   );
   const chooseLogo = async (picked: File | undefined) => {
@@ -129,6 +130,28 @@ function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state
               <div className="grid sm:grid-cols-2 gap-3 pl-6">
                 {number('free_minutes', 'Minutos grátis', 5, 10_080)}
                 {number('free_every_hours', 'Uma vez por CPF a cada (horas)', 1, 8_760)}
+              </div>
+            )}
+            {tick('pix', 'Vender os planos por Pix', state.gateways === null && !state.config.pix)}
+            {form.pix && (
+              <div className="space-y-3 pl-6">
+                {state.gateways === null ? <p className="text-sm text-gray-500 dark:text-slate-400">A conta que recebe é escolhida pelo administrador geral.</p>
+                  : state.gateways.length === 0 ? <p className="text-sm text-gray-700 dark:text-slate-300">Cadastre primeiro a conta do Mercado Pago em <Link className="text-blue-600 dark:text-blue-400 hover:underline" to="/settings?tab=payment">Gateway de Pagamento</Link>.</p>
+                  : (
+                    <div>
+                      <label className="label" htmlFor={`${id}-gateway`}>Conta que recebe</label>
+                      <select id={`${id}-gateway`} className="input w-full" value={form.gateway_id ?? ''} onChange={(e) => set({ gateway_id: Number(e.target.value) || null })}>
+                        <option value="">Escolha a conta</option>
+                        {state.gateways.map((g) => <option key={g.id} value={g.id}>{g.test ? `${g.name} (teste)` : g.name}</option>)}
+                      </select>
+                      {state.gateways.find((g) => g.id === form.gateway_id)?.test && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">Conta de teste: o acesso é liberado sem dinheiro de verdade. Troque antes de abrir ao público.</p>}
+                    </div>
+                  )}
+                <div className="grid sm:grid-cols-[1fr_12rem] gap-3">
+                  {text('seller_address', 'Endereço de quem vende (aparece para o comprador)', { maxLength: 250 })}
+                  {number('pix_minutes', 'Minutos para pagar', 3, 30)}
+                </div>
+                <p className="text-xs text-gray-500 dark:text-slate-400">O visitante recebe esses minutos de internet, até 3 vezes por dia, para abrir o app do banco. Os planos e preços ficam na aba Planos. O texto sobre a compra entra sozinho no aviso de privacidade e nos termos.</p>
               </div>
             )}
             {tick('ask_address', 'Pedir também o endereço, sem obrigar. O CEP preenche a rua.')}
@@ -228,6 +251,7 @@ function OnRouter({ deviceId, state, servers, canEdit }: { deviceId: number; sta
       {state.router ? (
         <>
           <p className="text-sm text-gray-700 dark:text-slate-300">{`Em uso no hotspot "${state.router.server}".`}</p>
+          {!moved && state.config.pix && state.router.old_pages && <Failure>A página no roteador é de uma versão anterior. Atualize-a para a venda por Pix funcionar bem.</Failure>}
           {moved && <Failure>O domínio mudou depois disso. Atualize a página no roteador.</Failure>}
         </>
       ) : !state.enabled ? <p className="text-sm text-gray-500 dark:text-slate-400">Abra e salve a página antes de colocá-la no roteador.</p>

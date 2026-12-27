@@ -91,5 +91,16 @@ export async function testGateway(id: number): Promise<GatewayView | null> {
   return row && check(id, { provider: row.provider, test: row.test, keys: keysOf(row) });
 }
 
-export const removeGateway = async (id: number): Promise<boolean> =>
-  (await query(`DELETE FROM payment_gateways WHERE id = $1 RETURNING id`, [id])).length > 0;
+/** The account with its keys, to charge with. */
+export async function gatewayAccount(id: number): Promise<GatewayAccount | null> {
+  const row = await find(id);
+  return row && { provider: row.provider, test: row.test, keys: keysOf(row) };
+}
+
+export async function removeGateway(id: number): Promise<boolean> {
+  const used = await queryOne<{ place: string }>(
+    `SELECT d.name AS place FROM guest_portals p JOIN devices d ON d.id = p.device_id WHERE p.config->>'pix' = 'true' AND p.config->>'gateway_id' = $1::text
+     UNION ALL SELECT place FROM guest_purchases WHERE gateway_id = $1::int AND status = 'pending' AND expires_at > NOW() LIMIT 1`, [id]);
+  if (used) throw new PaymentError(`Esta conta recebe o Pix de ${used.place}. Troque a conta na página do visitante antes de remover.`);
+  return (await query(`DELETE FROM payment_gateways WHERE id = $1 RETURNING id`, [id])).length > 0;
+}

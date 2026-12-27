@@ -1,7 +1,7 @@
 # Página do visitante
 
-A página que o visitante vê ao entrar no Wi-Fi: ele se cadastra, aceita os termos e entra com um voucher ou com um
-tempo grátis. Fica em **Wi-Fi de visitantes**: a
+A página que o visitante vê ao entrar no Wi-Fi: ele se cadastra, aceita os termos e entra com um voucher, com um
+tempo grátis ou com um plano pago por Pix. Fica em **Wi-Fi de visitantes**: a
 **Página do visitante** dentro de cada roteador, e a aba **Cadastros**.
 
 A página roda separada do painel, em portas próprias. Por ela não se chega ao login, à API nem a nenhum arquivo do
@@ -32,11 +32,33 @@ As portas mudam com `GUEST_HTTP_PORT` e `GUEST_HTTPS_PORT`, e `GUEST_BIND_ADDRES
 | Dado | Quando |
 |------|--------|
 | Nome, CPF e celular | Sempre. O CPF é conferido pelos dígitos, sem consulta a nenhum serviço |
+| E-mail | Só na compra por Pix: o Mercado Pago exige um para gerar a cobrança |
 | Endereço | Só se a opção estiver ligada, e nunca é obrigatório. O CEP preenche a rua pelo ViaCEP ou BrasilAPI |
 | Aparelho (MAC), IP na rede, início e fim da conexão | Registrados pelo sistema. Os sites visitados não são |
 
 O tempo grátis vale uma vez por CPF e por aparelho no intervalo escolhido. Voltando em até 30 dias no mesmo aparelho, o
 visitante não preenche tudo de novo, a menos que os textos tenham mudado.
+
+## Vender por Pix
+
+Por enquanto, só com o Mercado Pago.
+
+1. No Mercado Pago, cadastre uma chave Pix na conta. Sem ela, a cobrança não é gerada.
+2. Em **Configurações, Gateway de Pagamento**, adicione a conta com o Access Token. Comece com uma chave de teste.
+3. Em **Wi-Fi de visitantes, Planos**, cadastre nome, valor, duração e velocidade.
+4. Na **Página do visitante** do roteador, marque **Vender os planos por Pix**, escolha a conta que recebe e informe o
+   endereço de quem vende. Só o administrador geral liga a venda ou troca a conta.
+5. Se a tela pedir, use **Atualizar no roteador**: as páginas novas levam o visitante de volta à compra.
+
+O visitante escolhe o plano, faz o cadastro e recebe o Pix, com copia e cola e QR Code, válido por 30 minutos. Como o
+celular dele ainda não tem internet, um botão libera alguns minutos (10, por padrão) para abrir o app do banco, no máximo
+3 vezes por dia por CPF e por aparelho. O servidor pergunta ao Mercado Pago se o Pix foi pago, então não é preciso
+configurar webhook, mas o servidor precisa alcançar `api.mercadopago.com`. Pago, o visitante recebe um código com o tempo,
+a velocidade e o número de aparelhos do plano. Se o roteador estiver fora do ar, o código é criado quando ele voltar.
+
+O dinheiro cai direto na sua conta do Mercado Pago. A devolução é feita por lá: a lei dá 7 dias de desistência nas compras
+pela internet, e a página da compra mostra isso ao visitante, com o seu contato e o número do pedido. Mudar o preço de um
+plano não altera as compras já feitas.
 
 ## Privacidade
 

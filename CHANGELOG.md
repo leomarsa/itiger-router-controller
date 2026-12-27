@@ -6,6 +6,13 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.27.0 - 2026-12-27
+
+### Novidades
+- **Venda de Wi-Fi por Pix com o Mercado Pago**: o visitante escolhe o plano na página, paga com Pix copia e cola ou QR Code e recebe o acesso sozinho, com o tempo, a velocidade e o número de aparelhos do plano. O dinheiro cai direto na sua conta.
+- **Internet para pagar**: um botão libera alguns minutos para o visitante abrir o app do banco, com limite por dia.
+- **Uma conta para cada roteador**: na página do visitante, o administrador geral liga a venda e escolhe a conta que recebe. Depois de atualizar, use **Atualizar no roteador** nas RBs que já têm a página.
+
 ## 2.26.0 - 2026-12-27
 
 ### Novidades

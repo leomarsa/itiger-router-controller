@@ -1,7 +1,7 @@
 import { writeFile, rm, readFile } from 'fs/promises';
 import { Router, type Request } from 'express';
 import { query, queryOne } from '../config/database';
-import { requireAdmin, requireAuth, requireSiteAdmin } from '../middleware/auth';
+import { isSiteScoped, requireAdmin, requireAuth, requireSiteAdmin } from '../middleware/auth';
 import { deviceIdQuery, deviceSiteAccess, guardIdParams, strictId } from '../utils/siteAccess';
 import { withGuardedChange } from '../services/changeGuard/guardedRoute';
 import { hotspotEnabled } from '../middleware/hotspotEnabled';
@@ -9,6 +9,10 @@ import { deviceIdFromQuery, deviceWriteLock } from '../services/changeGuard/devi
 import { decrypt } from '../utils/crypto';
 import { DEFAULT_CONFIG, parseConfig, parseHost, parseLogo, PortalError } from '../services/guestPortal/config';
 import { fontFile, guestPage } from '../services/guestPortal/page';
+import { PAGES_VERSION } from '../services/guestPortal/routerPages';
+import { listGateways } from '../services/payments/gateways';
+import { SELLS } from '../services/payments/pix';
+import { listPlans } from '../services/hotspotPlans';
 import { cpfHash, guestData, maskCpf, parseCpf, parseGuest, shortName, updateRegistration, type RegistrationRow, type RequestData } from '../services/guestPortal/registrations';
 import { installPages, removePages } from '../services/guestPortal/routerPages';
 import { filledTexts, PORTAL_SETTINGS_KEY, portalOf, portalSettings, savePortal, type Portal } from '../services/guestPortal/store';
@@ -60,6 +64,8 @@ const needPortal = async (req: Request): Promise<Portal> => {
   return portal;
 };
 
+const decidesMoney = (req: Request): boolean => req.user!.role === 'admin' && !isSiteScoped(req.user);
+
 router.get('/', async (req, res) => {
   const id = deviceId(req);
   const [portal, settings] = await Promise.all([portalOf(id), portalSettings()]);
@@ -72,7 +78,10 @@ router.get('/', async (req, res) => {
     `SELECT (SELECT COUNT(*)::int FROM guest_registrations WHERE portal_id = $1) AS registrations,
             (SELECT COUNT(*)::int FROM guest_data_requests WHERE portal_id = $1 AND closed_at IS NULL) AS requests`, [portal.id]) : null;
   res.json({
-    config, logo: portal?.logo ?? null, enabled: portal?.enabled ?? false, router: portal?.router ?? null,
+    config, logo: portal?.logo ?? null, enabled: portal?.enabled ?? false,
+    router: portal?.router && { ...portal.router, old_pages: (portal.router.pages ?? 1) < PAGES_VERSION },
+    // Who receives the money is the fleet admin's choice; for the others, null.
+    gateways: decidesMoney(req) ? (await listGateways()).filter((g) => g.provider === SELLS).map(({ id: gateway, name, test }) => ({ id: gateway, name, test })) : null,
     url: portal && settings.host ? `https://${settings.host}/w/${portal.public_id}` : null, host: settings.host, counts,
   });
 });
@@ -82,17 +91,27 @@ router.put('/', requireSiteAdmin, hotspotEnabled, async (req, res) => {
   const id = deviceId(req);
   if (!await queryOne(`SELECT 1 FROM devices WHERE id = $1`, [id])) throw new PortalError('Equipamento não encontrado.', 404);
   if (body.enabled === true && !(await portalSettings()).host) throw new PortalError('Informe primeiro o domínio da página do visitante.');
-  const portal = await savePortal(id, parseConfig(body.config), parseLogo(body.logo), body.enabled === true, body.reviewed === true, req.user!.username);
+  const config = parseConfig(body.config);
+  const before = (await portalOf(id))?.config;
+  if (!decidesMoney(req) && (config.gateway_id !== (before?.gateway_id ?? null) || (config.pix && !before?.pix))) {
+    throw new PortalError('Só o administrador geral liga a venda por Pix e escolhe a conta que recebe.', 403);
+  }
+  if (config.pix && config.gateway_id !== null && !(await listGateways()).some((g) => g.id === config.gateway_id && g.provider === SELLS)) {
+    throw new PortalError('A conta escolhida não existe mais ou ainda não vende por Pix. Escolha outra.');
+  }
+  const portal = await savePortal(id, config, parseLogo(body.logo), body.enabled === true, body.reviewed === true, req.user!.username);
   res.json({ ok: true, enabled: portal.enabled });
 });
 
 /** The page as it would look, for a frame that runs no script. */
-router.post('/preview', requireSiteAdmin, (req, res) => {
+router.post('/preview', requireSiteAdmin, async (req, res) => {
   const body = req.body as { config?: unknown; logo?: unknown; step?: unknown };
   const config = parseConfig(body.config);
+  const id = deviceId(req);
+  const plans = config.pix ? (await listPlans()).filter((p) => p.active && (p.all_routers || p.device_ids.includes(id))) : [];
   const fontUrl = (k: string) => `data:font/woff2;base64,${fontFile(k)!.toString('base64')}`;
   res.json({
-    html: guestPage(config, { nonce: '', logo: parseLogo(body.logo), base: '', fontUrl }, { registered: false, error: '', step: body.step === 2 ? 2 : 1 })
+    html: guestPage(config, { nonce: '', logo: parseLogo(body.logo), base: '', fontUrl }, { registered: false, error: '', plans, step: body.step === 2 ? 2 : 1 })
       .replace(/<script src=.*?<\/script>|<noscript>.*?<\/noscript>/gs, '').replace(/ href="[^"]*"/g, ''),
     texts: filledTexts(config),
   });
@@ -180,7 +199,7 @@ router.get('/registrations/:id', requireSiteAdmin, async (req, res) => {
 
 router.put('/registrations/:id', requireSiteAdmin, async (req, res) => {
   const row = await registration(req, await needPortal(req));
-  await updateRegistration(row.id, parseGuest(req.body as Record<string, unknown>, true));
+  await updateRegistration(row.id, parseGuest(req.body as Record<string, unknown>, true, 'if given'));
   res.json({ ok: true });
 });
 

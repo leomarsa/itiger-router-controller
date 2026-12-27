@@ -6,6 +6,13 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.27.0 - 2026-12-27
+
+### What's new
+- **Selling Wi-Fi by Pix with Mercado Pago**: guests choose a plan on the page, pay with a Pix code or QR Code and get in on their own, with the plan's time, speed and number of devices. The money goes straight to your account.
+- **Internet to pay**: a button gives guests a few minutes online to open their bank app, limited per day.
+- **One account per router**: in the guests' page, the fleet administrator turns sales on and chooses the receiving account. After updating, use **Update on the router** on routers that already have the page.
+
 ## 2.26.0 - 2026-12-27
 
 ### What's new

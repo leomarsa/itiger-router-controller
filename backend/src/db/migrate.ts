@@ -2457,6 +2457,38 @@ CREATE TABLE IF NOT EXISTS hotspot_plan_routers (
   device_id  INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
   PRIMARY KEY (plan_id, device_id)
 );
+-- What guests bought (services/guestPortal/purchases). The plan is copied as it
+-- was, and nothing here says who bought: that is in the registration, which
+-- may be deleted before the time a sale has to be kept.
+CREATE TABLE IF NOT EXISTS guest_purchases (
+  id               SERIAL PRIMARY KEY,
+  public_id        VARCHAR(32) NOT NULL UNIQUE,
+  portal_id        INTEGER REFERENCES guest_portals(id) ON DELETE SET NULL,
+  device_id        INTEGER REFERENCES devices(id) ON DELETE SET NULL,
+  registration_id  INTEGER REFERENCES guest_registrations(id) ON DELETE SET NULL,
+  gateway_id       INTEGER REFERENCES payment_gateways(id) ON DELETE SET NULL,
+  provider         VARCHAR(20) NOT NULL,
+  test             BOOLEAN NOT NULL,
+  place            VARCHAR(255) NOT NULL,
+  plan_id          INTEGER REFERENCES hotspot_plans(id) ON DELETE SET NULL,
+  plan             JSONB NOT NULL,
+  amount_cents     INTEGER NOT NULL,
+  -- pending, paid, expired or failed
+  status           VARCHAR(10) NOT NULL DEFAULT 'pending',
+  external_id      VARCHAR(100),
+  pix_code         TEXT,
+  -- Where the router takes the login, and the login once it is paid.
+  link             VARCHAR(300) NOT NULL,
+  mac              VARCHAR(17),
+  code             VARCHAR(64),
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at       TIMESTAMPTZ NOT NULL,
+  checked_at       TIMESTAMPTZ,
+  paid_at          TIMESTAMPTZ,
+  delivered_at     TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_guest_purchases_registration ON guest_purchases (registration_id);
+CREATE INDEX IF NOT EXISTS idx_guest_purchases_open ON guest_purchases (status, created_at) WHERE status = 'pending' OR (status = 'paid' AND delivered_at IS NULL);
 -- When a registered guest was connected, and with which local address. Never
 -- what they visited: Marco Civil da Internet, art. 14.
 CREATE TABLE IF NOT EXISTS guest_connections (

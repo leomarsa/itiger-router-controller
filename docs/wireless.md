@@ -174,7 +174,8 @@ is set up. **Registrations** is for administrators ([the guests' page](guest-por
 
 **Plans**, for fleet admins, holds what guests will be able to buy: name, price in reais, duration, speed, how many devices
 one purchase covers, and which routers sell it. Guests see the plans in the order of the list, and one that is off isn't
-offered. A change only counts for new purchases. Selling by Pix isn't available yet.
+offered. A change only counts for new purchases. Turn on
+selling in each router's guests' page: see [Página do visitante](guest-portal.md#vender-por-pix).
 
 The list is read from the routers when the page is open, at most every 10 seconds each, and isn't
 stored. Read-only accounts see that a voucher is online, not its code.

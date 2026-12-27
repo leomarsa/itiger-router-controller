@@ -128,7 +128,7 @@ export default function HotspotPlans({ routers }: { routers: Device[] }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-gray-600 dark:text-slate-300 max-w-2xl">Os planos aparecem ao visitante nesta ordem. A venda por Pix ainda não está disponível: por enquanto, aqui você só deixa os planos prontos.</p>
+        <p className="text-sm text-gray-600 dark:text-slate-300 max-w-2xl">Os planos aparecem ao visitante nesta ordem, nos roteadores com a venda por Pix ligada na página do visitante.</p>
         <button className="btn-primary flex items-center gap-1.5 self-start whitespace-nowrap" onClick={() => setEditing('new')}><Plus className="w-4 h-4" />Novo plano</button>
       </div>
       {(order.error || remove.error) && <Failure>{errorText(order.error ?? remove.error, 'Não foi possível salvar a mudança.')}</Failure>}

@@ -1854,16 +1854,19 @@ export type PortalTemplate = 'pousada' | 'comercio' | 'evento' | 'minimalista';
 export interface PortalConfig {
   template: PortalTemplate; brand: string; title: string; subtitle: string; highlight: string; footer: string; color: string;
   voucher: boolean; free: boolean; free_minutes: number; free_every_hours: number; ask_address: boolean; address_purpose: string;
+  pix: boolean; gateway_id: number | null; pix_minutes: number; seller_address: string;
   controller: string; document: string; contact: string; retention_months: number; privacy: string; terms: string;
 }
 export interface PortalState {
-  config: PortalConfig; logo: string | null; enabled: boolean; router: { server: string; host: string } | null;
+  config: PortalConfig; logo: string | null; enabled: boolean; router: { server: string; host: string; old_pages: boolean } | null;
+  /** The accounts that can sell; null for who doesn't choose where the money goes. */
+  gateways: { id: number; name: string; test: boolean }[] | null;
   url: string | null; host: string; counts: { registrations: number; requests: number } | null;
 }
 /** `certificate`: the last answer from Let's Encrypt, "ok" or "failed" and when. */
 export interface PortalSettings { host: string; auto_certificate: boolean; certificate: string | null }
 export interface GuestAddress { postal_code: string; street: string; number: string; district: string; city: string; region: string }
-export interface GuestData { name: string; cpf: string; phone: string; address: GuestAddress | null }
+export interface GuestData { name: string; cpf: string; phone: string; address: GuestAddress | null; email?: string }
 export interface GuestRow {
   id: number; name: string; cpf: string; kind: string | null; online: boolean; created_at: string; last_access_at: string;
 }

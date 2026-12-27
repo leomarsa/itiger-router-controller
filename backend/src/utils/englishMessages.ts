@@ -192,7 +192,7 @@ const MESSAGES: ReadonlyArray<readonly [string, string]> = [
   ['{0}: use um número inteiro de {1} a {2}.', '{0}: use a whole number from {1} to {2}.'],
   ['Escolha um dos modelos.', 'Choose one of the templates.'],
   ['Cor inválida.', 'Invalid color.'],
-  ['Escolha pelo menos uma forma de acesso: voucher ou grátis.', 'Choose at least one way in: voucher or free.'],
+  ['Escolha pelo menos uma forma de acesso: voucher, grátis ou Pix.', 'Choose at least one way in: voucher, free or Pix.'],
   ['Escreva o título da página.', "Write the page's title."],
   ['Informe quem é o responsável pelos dados e o CNPJ ou CPF.', 'Enter who controls the data and their CNPJ or CPF.'],
   ['Informe um contato para assuntos de privacidade.', 'Enter a contact for privacy matters.'],
@@ -248,6 +248,18 @@ const MESSAGES: ReadonlyArray<readonly [string, string]> = [
   ['Já existe um plano com esse nome.', 'There is already a plan with that name.'],
   ['Um dos roteadores não está mais liberado para o Wi-Fi de visitantes. Escolha de novo.', 'One of the routers is no longer cleared for Guest Wi-Fi. Choose again.'],
   ['Atualize a página e tente de novo.', 'Refresh the page and try again.'],
+  // Selling by Pix
+  ['Só o administrador geral liga a venda por Pix e escolhe a conta que recebe.', 'Only the fleet administrator turns on Pix sales and chooses the receiving account.'],
+  ['A conta escolhida não existe mais ou ainda não vende por Pix. Escolha outra.', "The chosen account no longer exists or can't sell by Pix yet. Choose another."],
+  ['Endereço de quem vende', "Seller's address"],
+  ['Conta que recebe', 'Receiving account'],
+  ['Minutos para pagar', 'Minutes to pay'],
+  ['Escolha a conta que recebe o Pix.', 'Choose the account that receives the Pix.'],
+  ['Informe o endereço de quem vende. A lei exige mostrá-lo ao comprador.', "Enter the seller's address. The law requires showing it to the buyer."],
+  ['E-mail inválido. Confira e tente de novo.', 'Invalid e-mail. Check it and try again.'],
+  ['Esta conta recebe o Pix de {0}. Troque a conta na página do visitante antes de remover.', "This account receives the Pix of {0}. Change the account in the guests' page before removing it."],
+  ['Por enquanto, a venda por Pix funciona só com o Mercado Pago.', 'For now, Pix sales only work with Mercado Pago.'],
+  ['Mercado Pago: a cobrança foi recusada (HTTP {0}).', 'Mercado Pago: the charge was refused (HTTP {0}).'],
 ];
 
 /** One of our messages in English; any other text as it is. */

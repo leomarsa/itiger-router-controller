@@ -15,9 +15,15 @@ import type { Portal, PortalRouter } from './store';
  * this server can't be used to try codes. For free access the manager creates
  * the login on the router first.
  */
-const FREE_COMMENT = 'cadastro grátis';
+const SHORT = {
+  free: { prefix: 'g-', comment: 'cadastro grátis' },
+  pay: { prefix: 'p-', comment: 'tempo para pagar o Pix' },
+} as const;
+/** Starts the comment of a login that was bought; its sale comes after it. */
+export const BOUGHT = 'pix ';
+const MADE_HERE = /^(cadastro grátis$|tempo para pagar o Pix$|pix )/;
 
-export async function recordAccess(registrationId: number, kind: 'voucher' | 'free', username: string, mac: string | null): Promise<number> {
+export async function recordAccess(registrationId: number, kind: 'voucher' | 'free' | 'pay' | 'pix', username: string, mac: string | null): Promise<number> {
   const row = await queryOne<{ id: number }>(
     `INSERT INTO guest_accesses (registration_id, kind, username, mac) VALUES ($1, $2, $3, $4) RETURNING id`,
     [registrationId, kind, username, mac]);
@@ -35,14 +41,15 @@ export async function nextFree(portal: Portal, hash: string, mac: string | null)
   return row?.at && row.at.getTime() > Date.now() ? row.at : null;
 }
 
-// ─── Free logins, a batch per router ─────────────────────────────────────────
+// ─── Logins on the router, a batch per connection ────────────────────────────
 
-interface Job { name: string; password: string; seconds: number; done: (e?: Error) => void }
+type Work = (c: DeviceCollector) => Promise<void>;
+interface Job { work: Work; done: (e?: Error) => void }
 const waiting = new Map<number, Job[]>();
 const LOCK_TRIES = 10;
 
-/** One connection makes every login asked for meanwhile: an event opens with many at once. */
-async function drain(device: DeviceRow, server: string): Promise<void> {
+/** One connection does everything asked for meanwhile: an event opens with many at once. */
+async function drain(device: DeviceRow): Promise<void> {
   let release: (() => void) | null = null;
   for (let i = 0; i < LOCK_TRIES && !release; i++) {
     release = await tryDeviceLock(device.id);
@@ -52,19 +59,8 @@ async function drain(device: DeviceRow, server: string): Promise<void> {
   const collector = new DeviceCollector(device);
   try {
     await collector.connect();
-    const profile = (await collector.getHotspotUserProfiles()).find((p) => p['name'] === `${server}-guest`)?.['name'];
     for (let job = waiting.get(device.id)?.shift(); job; job = waiting.get(device.id)?.shift()) {
-      try {
-        // The deadline first: a login on the router without one would never end.
-        await saveVouchers(device.id, [job.name], 'first_login', job.seconds, null);
-        await collector.addHotspotUser({
-          name: job.name, password: job.password, comment: FREE_COMMENT, 'limit-uptime': `${job.seconds}s`, ...(profile ? { profile } : {}),
-        });
-        job.done();
-      } catch (e) {
-        await forgetVoucher(device.id, job.name).catch(() => undefined);
-        job.done(e as Error);
-      }
+      await job.work(collector).then(() => job.done(), job.done);
     }
   } finally {
     collector.disconnect();
@@ -73,10 +69,10 @@ async function drain(device: DeviceRow, server: string): Promise<void> {
 }
 
 /** Until nobody waits: some may ask while the last batch is ending. */
-async function drainAll(device: DeviceRow, server: string): Promise<void> {
+async function drainAll(device: DeviceRow): Promise<void> {
   while (waiting.get(device.id)?.length) {
     try {
-      await drain(device, server);
+      await drain(device);
     } catch (e) {
       for (const job of waiting.get(device.id)?.splice(0) ?? []) job.done(e as Error);
     }
@@ -84,20 +80,70 @@ async function drainAll(device: DeviceRow, server: string): Promise<void> {
   waiting.delete(device.id);
 }
 
-export async function createFreeLogin(portal: Portal): Promise<{ username: string; password: string }> {
+export function onRouter(device: DeviceRow, work: Work): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const job: Job = { work, done: (e) => (e ? reject(e) : resolve()) };
+    const queue = waiting.get(device.id);
+    if (queue) { queue.push(job); return; }
+    waiting.set(device.id, [job]);
+    void drainAll(device);
+  });
+}
+
+export interface Login {
+  name: string; password: string; seconds: number; comment: string;
+  /** What was bought; without it, the hotspot's own guest profile. */
+  limits?: { down_mbps: number | null; up_mbps: number | null; max_devices: number };
+}
+
+/** The user profile with these limits, made when the router doesn't have it yet. */
+async function profileFor(c: DeviceCollector, server: string, limits: Login['limits']): Promise<string | undefined> {
+  const profiles = await c.getHotspotUserProfiles();
+  const own = profiles.find((p) => p['name'] === `${server}-guest`);
+  if (!limits || (limits.down_mbps === null && limits.max_devices === 1)) return own?.['name'];
+  const { down_mbps: down, up_mbps: up, max_devices: devices } = limits;
+  const name = `${server}-${down === null ? 'guest' : `${down}M-${up}M`}-${devices}`;
+  if (!profiles.some((p) => p['name'] === name)) {
+    // RouterOS counts from its own side: what it receives (upload) comes first.
+    const rate = down === null ? own?.['rate-limit'] : `${up}M/${down}M`;
+    await c.addHotspotUserProfile({ name, 'shared-users': String(devices), ...(rate ? { 'rate-limit': rate } : {}) });
+  }
+  return name;
+}
+
+/** Make a login that ends on the clock. Asked twice for the same one, it is made once. */
+export async function createLogin(device: DeviceRow, server: string, login: Login): Promise<void> {
+  await onRouter(device, async (c) => {
+    if ((await c.getHotspotUsers()).some((u) => u['name'] === login.name && u['comment'] === login.comment)) return;
+    const profile = await profileFor(c, server, login.limits);
+    // The deadline first: a login on the router without one would never end.
+    await saveVouchers(device.id, [login.name], 'first_login', login.seconds, null);
+    try {
+      await c.addHotspotUser({
+        name: login.name, password: login.password, comment: login.comment, 'limit-uptime': `${login.seconds}s`, ...(profile ? { profile } : {}),
+      });
+    } catch (e) {
+      await forgetVoucher(device.id, login.name).catch(() => undefined);
+      throw e;
+    }
+  });
+}
+
+export async function routerOf(portal: Portal): Promise<{ device: DeviceRow; server: string }> {
   const device = await queryOne<DeviceRow>(`SELECT * FROM devices WHERE id = $1`, [portal.device_id]);
   if (!device || !portal.router) throw new PortalError('Este Wi-Fi ainda não está pronto. Fale com o atendimento.', 503);
-  const server = portal.router.server;
-  const username = `g-${randomBytes(6).toString('hex')}`;
+  return { device, server: portal.router.server };
+}
+
+/** A login of a few minutes that nobody types: free access, or the time to pay. */
+export async function createShortLogin(portal: Portal, kind: keyof typeof SHORT, minutes: number): Promise<{ username: string; password: string }> {
+  const { device, server } = await routerOf(portal);
+  // eslint-disable-next-line security/detect-object-injection -- kind is one of SHORT's own
+  const { prefix, comment } = SHORT[kind];
+  const username = `${prefix}${randomBytes(6).toString('hex')}`;
   const password = randomBytes(9).toString('hex');
   try {
-    await new Promise<void>((resolve, reject) => {
-      const job: Job = { name: username, password, seconds: portal.config.free_minutes * 60, done: (e) => (e ? reject(e) : resolve()) };
-      const queue = waiting.get(device.id);
-      if (queue) { queue.push(job); return; }
-      waiting.set(device.id, [job]);
-      void drainAll(device, server);
-    });
+    await createLogin(device, server, { name: username, password, seconds: minutes * 60, comment });
   } catch (e) {
     console.warn(`[guest-portal] ${logSafe(device.name)}: ${logSafe((e as Error).message)}`);
     throw new PortalError('Não foi possível liberar agora. Tente de novo em um minuto.', 503);
@@ -114,7 +160,7 @@ const PRIVATE = /^(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-
  * page's own link, so only one on a private network, or under the name this
  * router uses, is believed: a code must never be sent to a stranger's site.
  */
-export function loginUrl(raw: unknown, router: PortalRouter | null, username: string, password: string): string {
+export function loginUrl(raw: unknown, router: PortalRouter | null, username: string, password: string, then?: string): string {
   let url: URL | null = null;
   try { url = new URL(typeof raw === 'string' ? raw : ''); } catch { /* refused below */ }
   const ours = url && /^https?:$/.test(url.protocol) && !url.username && !url.password
@@ -124,6 +170,7 @@ export function loginUrl(raw: unknown, router: PortalRouter | null, username: st
   url.hash = '';
   url.searchParams.set('username', username);
   url.searchParams.set('password', password);
+  if (then) url.searchParams.set('dst', then);
   return url.href;
 }
 
@@ -157,24 +204,25 @@ async function watchDevice(device: DeviceRow, portalId: number): Promise<void> {
          SELECT id, $3, $4, NOW() - make_interval(secs => $5), NOW() FROM access`,
         [portalId, a['user'], a['mac-address'] ?? null, a['address'] ?? null, rosDurationSeconds(a['uptime']) ?? 0]);
     }
-    await clearFreeLogins(device, collector);
+    await clearEndedLogins(device, collector);
   } finally {
     collector.disconnect();
   }
 }
 
-/** Ended free logins off the router, so they don't pile up there. */
-async function clearFreeLogins(device: DeviceRow, collector: DeviceCollector): Promise<void> {
+/** Ended short and bought logins off the router, so they don't pile up there. */
+async function clearEndedLogins(device: DeviceRow, collector: DeviceCollector): Promise<void> {
   const ended = await query<{ name: string }>(
-    `SELECT name FROM hotspot_vouchers WHERE device_id = $1 AND name LIKE 'g-%'
-        AND (expired_at IS NOT NULL OR (first_used_at IS NULL AND created_at < NOW() - INTERVAL '1 day'))`, [device.id]);
+    `SELECT name FROM hotspot_vouchers WHERE device_id = $1 AND (
+        ((name LIKE 'g-%' OR name LIKE 'p-%') AND (expired_at IS NOT NULL OR (first_used_at IS NULL AND created_at < NOW() - INTERVAL '1 day')))
+        OR (expired_at < NOW() - INTERVAL '1 day' AND name IN (SELECT code FROM guest_purchases WHERE device_id = $1)))`, [device.id]);
   if (ended.length === 0) return;
   const release = await tryDeviceLock(device.id);
   if (!release) return;
   try {
     const users = await collector.getHotspotUsers();
     for (const { name } of ended) {
-      const user = users.find((u) => u['name'] === name && u['comment'] === FREE_COMMENT);
+      const user = users.find((u) => u['name'] === name && MADE_HERE.test(u['comment'] ?? ''));
       if (user) await collector.removeHotspotUser(user['.id']);
       await forgetVoucher(device.id, name);
     }

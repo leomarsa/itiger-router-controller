@@ -63,13 +63,6 @@ function Form({ saved, onClose, onSaved }: { saved: PaymentGateway | null; onClo
             <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">No Mercado Pago, quem define se é teste é a própria chave. Escolha o ambiente igual ao da chave.</p>
           )}
         </div>
-        {form.provider === 'mercadopago' && (
-          <div>
-            <label className="label" htmlFor={`${id}-secret`}>Assinatura secreta do webhook (opcional)</label>
-            <input id={`${id}-secret`} type="password" autoComplete="new-password" className="input w-full font-mono text-sm" value={form.webhook_secret} onFocus={(e) => e.target.select()} onChange={(e) => setForm({ ...form, webhook_secret: e.target.value })} />
-            <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">Confirma que o aviso de pagamento veio mesmo do Mercado Pago. Pode ficar para quando a venda por Pix for ligada.</p>
-          </div>
-        )}
         {save.error && <Failure error={save.error} />}
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
@@ -123,7 +116,7 @@ export default function GatewaySettings() {
         <button type="button" className="btn-primary text-sm flex items-center gap-1.5" onClick={() => setEditing('new')}><Plus className="w-4 h-4" />Adicionar conta</button>
       }>
         <p className="text-sm text-gray-600 dark:text-slate-300">
-          O dinheiro vai direto para a sua conta no gateway e nunca passa pelo iTiger. A venda por Pix ainda não está disponível: por enquanto, aqui você só guarda e testa a chave.
+          O dinheiro vai direto para a sua conta no gateway e nunca passa pelo iTiger. Por enquanto, a venda por Pix funciona só com o Mercado Pago. Ligue a venda na página do visitante de cada roteador.
         </p>
         {rows.length === 0
           ? <p className="text-sm text-gray-500 dark:text-slate-400">Nenhuma conta cadastrada. Comece pelo ambiente de teste.</p>
