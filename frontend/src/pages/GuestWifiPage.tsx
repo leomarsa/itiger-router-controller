@@ -7,7 +7,9 @@ import {
 } from 'lucide-react';
 import clsx from 'clsx';
 import { guestWifiApi, devicesApi, type GuestSetup, type HotspotUser, type VoucherMode } from '../services/api';
-import { useCanWrite } from '../hooks/useCanWrite';
+import { useCanWrite, useIsAdminIn } from '../hooks/useCanWrite';
+import PortalEditor from '../components/guestPortal/PortalEditor';
+import PortalRegistrations from '../components/guestPortal/PortalRegistrations';
 import type { Device } from '../types';
 import DevicePicker from '../components/common/DevicePicker';
 import FastTrackNote from '../components/common/FastTrackNote';
@@ -444,6 +446,7 @@ export default function GuestWifiPage() {
   const canWrite = useCanWrite();
   const [deviceId, setDeviceId] = useState<number | ''>('');
   const [wgHost, setWgHost] = useState('');
+  const [tab, setTab] = useState<'access' | 'page' | 'guests'>('access');
   const { formatDateTime } = useDateTimeFormat();
 
   const { data: devices = [] } = useQuery({
@@ -453,15 +456,19 @@ export default function GuestWifiPage() {
   });
   // Hotspots belong on the device that serves the guest network: an AP or the
   // gateway router. Switches (and 'other') aren't sensible portal hosts.
-  const online = (devices as Device[]).filter(
-    d => d.status === 'online' && (d.device_type === 'wireless_ap' || d.device_type === 'router')
-  );
-  const devId = typeof deviceId === 'number' ? deviceId : (online[0]?.id ?? 0);
+  const hosts = (devices as Device[]).filter(d => d.device_type === 'wireless_ap' || d.device_type === 'router');
+  const online = hosts.filter(d => d.status === 'online');
+  // The guests' page and what they registered stay reachable with the router offline.
+  const choices = tab === 'access' ? online : hosts;
+  const devId = (choices.find(d => d.id === deviceId) ?? choices[0])?.id ?? 0;
+  const device = hosts.find(d => d.id === devId);
+  const isOnline = device?.status === 'online';
+  const isAdmin = useIsAdminIn(device?.site_id);
 
   const { data: overview, isLoading, isFetching } = useQuery({
     queryKey: ['guest-wifi-overview', devId],
     queryFn: () => guestWifiApi.overview(devId).then(r => r.data),
-    enabled: devId > 0,
+    enabled: devId > 0 && isOnline,
   });
 
   const hasServer = (overview?.servers?.length ?? 0) > 0;
@@ -519,7 +526,7 @@ export default function GuestWifiPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <DevicePicker
-            className="w-auto min-w-[16rem]" devices={online} aria-label="Device"
+            className="w-auto min-w-[16rem]" devices={choices} aria-label="Device"
             describe={(d) => (d.device_type === 'wireless_ap' ? 'AP' : hasRadios(d) ? 'Router with Wi-Fi' : 'Router')}
             value={devId ?? null}
             onChange={(id) => { if (id != null) setDeviceId(id); }}
@@ -531,7 +538,21 @@ export default function GuestWifiPage() {
         </div>
       </div>
 
-      {online.length === 0 ? (
+      <div className="flex overflow-x-auto border-b border-gray-200 dark:border-slate-700" role="tablist">
+        {([['access', 'Access and vouchers'], ['page', "Guests' page"], ...(isAdmin ? [['guests', 'Registrations']] : [])] as [typeof tab, string][]).map(([key, name]) => (
+          <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
+            className={clsx('px-4 py-2.5 text-sm font-medium border-b-2 -mb-px whitespace-nowrap', tab === key
+              ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200')}>{name}</button>
+        ))}
+      </div>
+
+      {tab !== 'access' && devId === 0 ? (
+        <div className="card p-10 text-center text-sm text-gray-400 dark:text-slate-500">No routers yet.</div>
+      ) : tab === 'page' ? (
+        <PortalEditor key={devId} deviceId={devId} canEdit={isAdmin} servers={isOnline ? (overview?.servers ?? []).map(s => s['name']) : []} />
+      ) : tab === 'guests' && isAdmin ? (
+        <PortalRegistrations key={devId} deviceId={devId} />
+      ) : online.length === 0 ? (
         <div className="card p-10 text-center text-sm text-gray-400 dark:text-slate-500">No online devices.</div>
       ) : isLoading ? (
         <div className="card p-10 text-center text-sm text-gray-400 dark:text-slate-500">

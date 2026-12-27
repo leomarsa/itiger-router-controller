@@ -26,6 +26,8 @@ COPY --from=frontend-builder /frontend/dist /usr/share/nginx/html
 # Copy nginx config: the listeners, and the app they serve (#256)
 COPY nginx/nginx.conf /etc/nginx/conf.d/default.conf
 COPY nginx/mtm-app.conf /etc/nginx/mtm-app.conf
+# The guests' Wi-Fi page, on ports of its own
+COPY nginx/guest-portal.conf /etc/nginx/conf.d/guest-portal.conf
 
 # Remove default nginx config backup
 RUN rm -f /etc/nginx/conf.d/default.conf.bak
@@ -34,6 +36,6 @@ RUN rm -f /etc/nginx/conf.d/default.conf.bak
 COPY nginx/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-EXPOSE 80 443
+EXPOSE 80 443 8080 8443
 
 ENTRYPOINT ["/entrypoint.sh"]

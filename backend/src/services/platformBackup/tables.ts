@@ -53,6 +53,9 @@ export const CONFIG_TABLES = [
   'dns_sources',
   'firewall_zone_configs',
   'command_schedules',
+  // The guests' page and the texts it has shown; what guests typed is not configuration.
+  'guest_portals',
+  'guest_portal_texts',
 ] as const;
 
 /**
@@ -76,6 +79,7 @@ export const STATE_TABLES = new Set([
   'lte_data_cap_sends', 'firmware_rollouts', 'firmware_rollout_devices', 'firmware_mirror_files',
   'optic_readings', 'discovered_alerted', 'dhcp_pool_usage', 'client_traffic_daily', 'netflow_sessions',
   'proxy_connections', 'proxy_usage_hourly', 'ppp_sessions', 'ppp_samples', 'ptp_samples', 'ptp_outages', 'hotspot_vouchers',
+  'guest_registrations', 'guest_accesses', 'guest_connections', 'guest_data_requests',
   // Logged-out sessions: this server's own, and expired within a day.
   'revoked_sessions',
   // Read from the devices, other sources and feeds; polling reads them again.

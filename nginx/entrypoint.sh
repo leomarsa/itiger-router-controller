@@ -21,6 +21,14 @@ if [ ! -f "$CERT" ] || [ ! -f "$KEY" ]; then
     echo "[entrypoint] Self-signed certificate generated (valid 10 years)."
 fi
 
+# The guests' page has a certificate of its own (nginx/guest-portal.conf).
+GUEST_CERT=/certs/portal.crt
+GUEST_KEY=/certs/portal.key
+if [ ! -f "$GUEST_CERT" ] || [ ! -f "$GUEST_KEY" ]; then
+    openssl req -x509 -nodes -days 3650 -newkey rsa:2048 -keyout "$GUEST_KEY" -out "$GUEST_CERT" \
+        -subj "/CN=Wi-Fi" 2>/dev/null
+fi
+
 # The backend (a non-root user, uid 100 / gid 101 in backend/Dockerfile)
 # replaces these files when a certificate is uploaded or regenerated in
 # Settings. Left owned by root, as this script creates them, that failed with
@@ -30,8 +38,8 @@ BACKEND_UID="${CERTS_OWNER_UID:-100}"
 BACKEND_GID="${CERTS_OWNER_GID:-101}"
 chown -R "$BACKEND_UID:$BACKEND_GID" /certs 2>/dev/null || echo "[entrypoint] warning: could not hand /certs to the backend user"
 chmod 700 /certs
-chmod 600 "$KEY"
-chmod 644 "$CERT"
+chmod 600 "$KEY" "$GUEST_KEY"
+chmod 644 "$CERT" "$GUEST_CERT"
 
 # The HTTP-01 challenge webroot is separate from /certs so nginx workers can
 # read challenge files without gaining access to the private key. It lives on
@@ -116,10 +124,14 @@ fi
 if [ -f /proc/net/if_inet6 ]; then
     echo 'listen [::]:80;' > /var/cache/nginx/listen-v6-http.conf
     echo 'listen [::]:443 ssl;' > /var/cache/nginx/listen-v6-https.conf
+    echo 'listen [::]:8080;' > /var/cache/nginx/listen-v6-guest-http.conf
+    echo 'listen [::]:8443 ssl;' > /var/cache/nginx/listen-v6-guest-https.conf
 else
     echo "[entrypoint] IPv6 isn't available; listening on IPv4 only."
     : > /var/cache/nginx/listen-v6-http.conf
     : > /var/cache/nginx/listen-v6-https.conf
+    : > /var/cache/nginx/listen-v6-guest-http.conf
+    : > /var/cache/nginx/listen-v6-guest-https.conf
 fi
 
 # Optional HTTP-01 ACME issuance and renewal. Web settings are stored in the
@@ -322,6 +334,42 @@ else
     if [ -n "$ACME_DOMAIN" ] || [ -n "$ACME_EMAIL" ]; then
         echo "[entrypoint] warning: ACME requires a domain and TLS_MODE=https; ACME is disabled."
     fi
+fi
+
+# The guests' page: a Let's Encrypt certificate for the domain the panel wrote
+# in /certs/portal-domain, when it asked for one. Kept apart from the panel's
+# (its own Certbot folders), so neither can hold up the other. Certbot leaves a
+# certificate alone until it is close to its end; a failure waits an hour.
+GUEST_DOMAIN_FILE=/certs/portal-domain
+GUEST_STATUS_FILE=/certs/portal-certificate
+if [ "$ACME_WEBROOT_OK" = 1 ]; then
+    (
+        LAST_GUEST_DOMAIN=
+        NEXT_GUEST_RUN=0
+        while true; do
+            GUEST_DOMAIN=
+            [ -f "$GUEST_DOMAIN_FILE" ] && GUEST_DOMAIN=$(head -n 1 "$GUEST_DOMAIN_FILE")
+            case "$GUEST_DOMAIN" in *[!a-z0-9.-]*|-*) GUEST_DOMAIN= ;; esac
+            NOW=$(date +%s)
+            if [ -n "$GUEST_DOMAIN" ] && { [ "$GUEST_DOMAIN" != "$LAST_GUEST_DOMAIN" ] || [ "$NOW" -ge "$NEXT_GUEST_RUN" ]; }; then
+                LAST_GUEST_DOMAIN=$GUEST_DOMAIN
+                if su-exec "$BACKEND_UID:$BACKEND_GID" certbot certonly --webroot -w "$ACME_WEBROOT" --non-interactive --agree-tos \
+                    --register-unsafely-without-email --keep-until-expiring --cert-name portal --renew-with-new-domains -d "$GUEST_DOMAIN" \
+                    --config-dir /certs/letsencrypt-portal --work-dir /tmp/letsencrypt-portal-work --logs-dir /tmp/letsencrypt-portal-logs --max-log-backups 1 \
+                    --deploy-hook 'cp "$RENEWED_LINEAGE/fullchain.pem" /certs/portal.crt && cp "$RENEWED_LINEAGE/privkey.pem" /certs/portal.key && chmod 600 /certs/portal.key && touch /certs/.reload'; then
+                    RESULT=ok
+                    NEXT_GUEST_RUN=$((NOW + 43200))
+                else
+                    RESULT=failed
+                    NEXT_GUEST_RUN=$((NOW + 3600))
+                    echo "[entrypoint] Certificate request for the guests' page failed; it will be retried in an hour."
+                fi
+                echo "$RESULT $(date -u '+%Y-%m-%dT%H:%M:%SZ')" > "$GUEST_STATUS_FILE"
+                chown "$BACKEND_UID:$BACKEND_GID" "$GUEST_STATUS_FILE"
+            fi
+            sleep 5
+        done
+    ) &
 fi
 
 # Background watcher: reload nginx when backend writes a .reload signal file

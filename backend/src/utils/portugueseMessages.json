@@ -859,5 +859,6 @@
  "Hotspot not found on this router": "Hotspot não encontrado neste roteador",
  "Isolate guests of '{0}'": "Isolar os visitantes de '{0}'",
  "Stop isolating guests of '{0}'": "Parar de isolar os visitantes de '{0}'",
- "Isolating the guests on it": "Isolar os visitantes nela"
+ "Isolating the guests on it": "Isolar os visitantes nela",
+ "The router didn't keep these pages: {0}. Its login page was left as it was. RouterOS 7.9 or later is needed.": "O roteador não guardou estas páginas: {0}. A página de login dele ficou como estava. É preciso RouterOS 7.9 ou mais novo."
 }

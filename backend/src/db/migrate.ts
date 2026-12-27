@@ -2360,6 +2360,83 @@ CREATE TABLE IF NOT EXISTS hotspot_vouchers (
   UNIQUE (device_id, name)
 );
 
+-- The page guests see before they get online (services/guestPortal): one per
+-- router. What a guest types is kept encrypted, and only until its time is up.
+CREATE TABLE IF NOT EXISTS guest_portals (
+  id           SERIAL PRIMARY KEY,
+  device_id    INTEGER NOT NULL UNIQUE REFERENCES devices(id) ON DELETE CASCADE,
+  public_id    VARCHAR(32) NOT NULL UNIQUE,
+  enabled      BOOLEAN NOT NULL DEFAULT FALSE,
+  config       JSONB NOT NULL,
+  logo         TEXT,
+  text_id      INTEGER,
+  -- The hotspot profile that shows this page, and what it had before.
+  router       JSONB,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- Every wording a guest may have accepted. Rows are added, never changed.
+CREATE TABLE IF NOT EXISTS guest_portal_texts (
+  id          SERIAL PRIMARY KEY,
+  portal_id   INTEGER NOT NULL REFERENCES guest_portals(id) ON DELETE CASCADE,
+  terms       TEXT NOT NULL,
+  privacy     TEXT NOT NULL,
+  created_by  VARCHAR(150),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS guest_registrations (
+  id              SERIAL PRIMARY KEY,
+  portal_id       INTEGER NOT NULL REFERENCES guest_portals(id) ON DELETE CASCADE,
+  data_encrypted  TEXT NOT NULL,
+  cpf_hash        CHAR(64) NOT NULL,
+  -- Hash of the cookie that spares this phone from filling the form again.
+  token_hash      CHAR(64) NOT NULL UNIQUE,
+  text_id         INTEGER NOT NULL REFERENCES guest_portal_texts(id) ON DELETE CASCADE,
+  accepted_ip     VARCHAR(64),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_access_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_guest_registrations_cpf ON guest_registrations (portal_id, cpf_hash);
+CREATE INDEX IF NOT EXISTS idx_guest_registrations_seen ON guest_registrations (portal_id, last_access_at);
+-- Which hotspot login each registration used.
+CREATE TABLE IF NOT EXISTS guest_accesses (
+  id               SERIAL PRIMARY KEY,
+  registration_id  INTEGER NOT NULL REFERENCES guest_registrations(id) ON DELETE CASCADE,
+  kind             VARCHAR(8) NOT NULL,
+  username         VARCHAR(64) NOT NULL,
+  mac              VARCHAR(17),
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_guest_accesses_user ON guest_accesses (username, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_guest_accesses_registration ON guest_accesses (registration_id);
+-- When a registered guest was connected, and with which local address. Never
+-- what they visited: Marco Civil da Internet, art. 14.
+CREATE TABLE IF NOT EXISTS guest_connections (
+  id          BIGSERIAL PRIMARY KEY,
+  access_id   INTEGER NOT NULL REFERENCES guest_accesses(id) ON DELETE CASCADE,
+  mac         VARCHAR(17),
+  ip          VARCHAR(64),
+  started_at  TIMESTAMPTZ NOT NULL,
+  last_seen_at TIMESTAMPTZ NOT NULL,
+  ended_at    TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_guest_connections_access ON guest_connections (access_id);
+CREATE INDEX IF NOT EXISTS idx_guest_connections_open ON guest_connections (access_id) WHERE ended_at IS NULL;
+-- What a guest asks about their own data (LGPD, art. 18).
+CREATE TABLE IF NOT EXISTS guest_data_requests (
+  id              SERIAL PRIMARY KEY,
+  portal_id       INTEGER NOT NULL REFERENCES guest_portals(id) ON DELETE CASCADE,
+  protocol        VARCHAR(16) NOT NULL UNIQUE,
+  kind            VARCHAR(12) NOT NULL,
+  data_encrypted  TEXT NOT NULL,
+  cpf_hash        CHAR(64) NOT NULL,
+  due_at          TIMESTAMPTZ NOT NULL,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  closed_at       TIMESTAMPTZ,
+  closed_by       VARCHAR(150),
+  answer          TEXT
+);
+
 -- Point-to-point radio links (utils/ptp.ts): a station and its access point.
 -- Either end can be a device that isn't managed, known only by its MAC.
 -- The radio that could not be read, usually for lack of permission.

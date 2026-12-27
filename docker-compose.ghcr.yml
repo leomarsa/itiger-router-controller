@@ -26,6 +26,11 @@ services:
       # close them; see docs/configuration.md#network-exposure.
       - "${BIND_ADDRESS:+${BIND_ADDRESS}:}${HTTP_PORT:-80}:80"
       - "${BIND_ADDRESS:+${BIND_ADDRESS}:}${HTTPS_PORT:-443}:443"
+      # The guests' Wi-Fi page, apart from the panel: when guests come from the
+      # internet, forward 443 and 80 to these two and never to the panel's.
+      # Closed (404) until a page is turned on. See docs/guest-portal.md.
+      - "${GUEST_BIND_ADDRESS:+${GUEST_BIND_ADDRESS}:}${GUEST_HTTP_PORT:-18080}:8080"
+      - "${GUEST_BIND_ADDRESS:+${GUEST_BIND_ADDRESS}:}${GUEST_HTTPS_PORT:-18443}:8443"
     environment:
       # The redirect from HTTP keeps a non-default HTTPS port (outside review O5).
       HTTPS_PORT: ${HTTPS_PORT:-443}

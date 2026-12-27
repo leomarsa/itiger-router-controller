@@ -6,6 +6,15 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.22.0 - 2026-12-27
+
+### What's new
+- **Guests' page**: Guest WiFi gets a page of its own, with 4 templates (2 light and 2 dark) and a logo, color and words you change while seeing the result. Guests get in with a voucher or with some free time per CPF, the Brazilian taxpayer number.
+- **Registration before access**: name, CPF checked by its digits, and mobile. The address is optional and filled in from the postal code.
+- **Privacy (LGPD, Brazil's data protection law)**: notice and terms kept by version, recorded acceptance, encrypted data, automatic deletion after the time you choose, and a My data page where guests ask to see, correct or delete what is theirs. The texts are drafts: have a lawyer review them.
+- **Registrations in the panel**: search by CPF, correction, deletion, a file to hand to the guest, and requests with their 15-day deadline. Only administrators see them, and every look goes to the audit log.
+- **Apart from the panel**: the page uses ports 18080 and 18443 and its own certificate, so it can face the internet without exposing the administration. It starts closed, and no router changes unless you say so. The steps are in docs/guest-portal.md.
+
 ## 2.21.0 - 2026-12-27
 
 ### What's new

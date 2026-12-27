@@ -64,6 +64,8 @@ import sessionsRoutes from './routes/sessions';
 import proxyRoutes from './routes/proxy';
 import backupsRoutes from './routes/backups';
 import guestWifiRoutes from './routes/guestWifi';
+import guestPortalRoutes from './routes/guestPortal';
+import { guestApp } from './services/guestPortal/app';
 import firmwareRoutes from './routes/firmware';
 import firmwareMirrorRoutes from './routes/firmwareMirror';
 import { startMirrorScheduler } from './services/firmwareMirror';
@@ -177,6 +179,7 @@ app.set('trust proxy', 1);
 app.set('query parser', 'extended');
 const httpServer = createServer(app);
 const PORT = parseInt(process.env.PORT || '3001', 10);
+const GUEST_PORT = parseInt(process.env.GUEST_PORT || '3002', 10);
 
 // ─── Socket.io ────────────────────────────────────────────────────────────────
 const io = new SocketServer(httpServer, {
@@ -527,6 +530,7 @@ app.use('/api/proxy', proxyRoutes);
 app.use('/api/backups', backupsRoutes);
 app.use('/api/operations', operationsRoutes);
 app.use('/api/guest-wifi', guestWifiRoutes);
+app.use('/api/guest-portal', guestPortalRoutes);
 // Before /api/firmware, whose router would otherwise see these paths first (#193).
 app.use('/api/firmware/mirrors', firmwareMirrorRoutes);
 app.use('/api/firmware', firmwareRoutes);
@@ -744,6 +748,11 @@ async function start(): Promise<void> {
     void buildEventIndexes().catch((e) =>
       console.error('[events] index build failed:', e));
   });
+
+  // The guests' page, on a port of its own: whoever is on the Wi-Fi reaches
+  // that and nothing of the panel (services/guestPortal/app.ts).
+  createServer(guestApp()).listen(GUEST_PORT, () => console.log(`✓ Guest page on port ${GUEST_PORT}`))
+    .on('error', (e) => console.error('[guest-portal] could not start:', e.message));
 
   // Scan-heavy proxy backfills (instance list, hourly rollup) run now that the server is
   // up, so a large install does not hold up the health check; readers fall back to the

@@ -44,12 +44,15 @@ const COLUMNS: Array<{ table: string; id: string; column: string; label: string 
   { table: 'cgnat_peers', id: 'id', column: 'preshared_key_encrypted', label: 'CGNAT router keys' },
   { table: 'cgnat_peers', id: 'id', column: 'password_encrypted', label: 'CGNAT router passwords' },
   { table: 'firmware_mirrors', id: 'id', column: 'password_encrypted', label: 'Package mirror logins' },
+  { table: 'guest_registrations', id: 'id', column: 'data_encrypted', label: 'Guest registrations' },
+  { table: 'guest_data_requests', id: 'id', column: 'data_encrypted', label: 'Guest data requests' },
 ];
 
 /** Settings rows that hold one encrypted value: the row's key, the field, and a name for the UI. */
 const SETTINGS = [
   { key: 'oidc_config', field: 'client_secret_encrypted', label: 'SSO client secret' },
   { key: 'sms_infobip', field: 'api_key_encrypted', label: 'SMS API key' },
+  { key: 'guest_portal_hash', field: 'key_encrypted', label: 'Guest CPF index key' },
 ] as const;
 
 type Row = { id: number; value: string };

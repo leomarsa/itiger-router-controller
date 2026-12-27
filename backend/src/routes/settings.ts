@@ -10,6 +10,7 @@ import { netflowCollector } from '../services/netflow/NetflowCollector';
 import { validatePassword } from '../utils/passwordPolicy';
 import { OIDC_SETTINGS_KEY } from '../services/oidc/oidcConfig';
 import { SMS_SETTINGS_KEY } from '../services/sms/config';
+import { PORTAL_SETTINGS_KEY } from '../services/guestPortal/store';
 import { AI_SETTINGS_KEY } from '../services/mcp/settings';
 import { ORGANIZATION_KEY } from '../utils/organization';
 import { isTimeFormat } from '../utils/timeFormat';
@@ -26,7 +27,9 @@ router.use(requireAuth);
 // The AI Connections settings hold an encrypted OAuth client secret the same way
 // (GHSA-qm4w-hmcg-7rq9); they have their own admin-only endpoints too.
 // The organization's record is checked field by field in /api/organization.
-const PROTECTED_SETTING_KEYS = new Set<string>([OIDC_SETTINGS_KEY, AI_SETTINGS_KEY, ORGANIZATION_KEY, SMS_SETTINGS_KEY]);
+const PROTECTED_SETTING_KEYS = new Set<string>([OIDC_SETTINGS_KEY, AI_SETTINGS_KEY, ORGANIZATION_KEY, SMS_SETTINGS_KEY,
+  // The guests' page has its own checks, and the key that finds a CPF again is a secret.
+  PORTAL_SETTINGS_KEY, 'guest_portal_hash']);
 
 // What a viewer or a site-limited account's pages need from the settings,
 // and nothing else: those accounts see only their own account in Settings,

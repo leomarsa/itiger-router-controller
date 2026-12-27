@@ -1,6 +1,6 @@
 {
   "name": "mikrotik-manager-backend",
-  "version": "2.21.0",
+  "version": "2.22.0",
   "description": "Mikrotik Network Management Platform - Backend API",
   "main": "dist/index.js",
   "scripts": {
@@ -13,6 +13,12 @@
     "test:coverage": "jest --coverage"
   },
   "dependencies": {
+    "@fontsource/barlow": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "@fontsource/bricolage-grotesque": "^6.0.1",
+    "@fontsource/figtree": "^6.0.0",
+    "@fontsource/geist": "^6.0.1",
+    "@fontsource/lora": "^6.0.1",
     "@influxdata/influxdb-client": "^1.33.2",
     "@influxdata/influxdb-client-apis": "^1.35.0",
     "@modelcontextprotocol/sdk": "^1.32.2",

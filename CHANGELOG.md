@@ -6,6 +6,15 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.22.0 - 2026-12-27
+
+### Novidades
+- **Página do visitante**: o Wi-Fi de visitantes ganha uma página própria, com 4 modelos (2 claros e 2 escuros), logo, cor e frases que você troca vendo o resultado na hora. O visitante entra com voucher ou com um tempo grátis por CPF.
+- **Cadastro antes do acesso**: nome, CPF conferido pelos dígitos e celular. O endereço é opcional e preenchido pelo CEP.
+- **Privacidade (LGPD)**: aviso e termos com versões, aceite registrado, dados criptografados, exclusão automática no prazo que você escolhe e a página Meus dados, para o visitante pedir a consulta, a correção ou a exclusão. Os textos são minutas: peça a revisão de um advogado.
+- **Cadastros no painel**: busca por CPF, correção, exclusão, arquivo para entregar ao visitante e pedidos com o prazo de 15 dias. Só administradores veem, e cada consulta fica na auditoria.
+- **Separada do painel**: a página usa as portas 18080 e 18443 e certificado próprio, para abrir à internet sem expor a administração. Ela vem fechada, e nenhum roteador muda sem você mandar. O passo a passo está em docs/guest-portal.md.
+
 ## 2.21.0 - 2026-12-27
 
 ### Novidades

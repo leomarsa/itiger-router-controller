@@ -5,8 +5,11 @@ import { toEnglish } from '../englishMessages';
 
 const SRC = path.join(__dirname, '../..');
 /** What isn't a message for the panel, or has its English beside it. */
-const ELSEWHERE = new Set(['utils/englishMessages.ts', 'services/whatsapp/messages.ts']);
-const OWN = [/coordenador\)$/, /^Suporte técnico$/, /suporte\)$/, /^Descrição do que aconteceu\.$/];
+const ELSEWHERE = new Set(['utils/englishMessages.ts', 'services/whatsapp/messages.ts',
+  // What guests on the Wi-Fi read, always in Portuguese.
+  'services/guestPortal/texts.ts', 'services/guestPortal/page.ts', 'services/guestPortal/app.ts', 'services/guestPortal/access.ts']);
+const OWN = [/coordenador\)$/, /^Suporte técnico$/, /suporte\)$/, /^Descrição do que aconteceu\.$/,
+  /^<(h1|form)/, /^Até logo$/, /^itiger: página do visitante$/, /^Faça um cadastro rápido para usar a internet\.$/, /^Escolha o que você quer pedir\.$/];
 
 /** Every text with a Portuguese letter in the source, with sample values in its places. */
 function portugueseTexts(): [string, string][] {

@@ -4965,6 +4965,11 @@ export class DeviceCollector {
     return { users, active };
   }
 
+  /** Who is on the hotspot now. Throws when it can't be read: empty means nobody. */
+  async getHotspotSessions(): Promise<Record<string, string>[]> {
+    return this.client.execute('/ip/hotspot/active/print', { '.proplist': '.id,user,address,mac-address,uptime' });
+  }
+
   /** End a hotspot user: no new logins, and off the network now. */
   async endHotspotUser(id: string, name: string, sessionIds: string[]): Promise<void> {
     await this.client.execute('/ip/hotspot/user/set', { '.id': id, disabled: 'yes' });
@@ -5037,6 +5042,46 @@ export class DeviceCollector {
 
   async removeWalledGardenEntry(id: string): Promise<void> {
     await this.client.execute('/ip/hotspot/walled-garden/remove', { '.id': id });
+  }
+
+  async setHotspotProfile(id: string, params: Record<string, string>): Promise<void> {
+    await this.client.execute('/ip/hotspot/profile/set', { '.id': id, ...params });
+  }
+
+  /** Reach a host before logging in, HTTPS included: the plain walled garden only sees HTTP names. */
+  async allowBeforeLogin(host: string, comment: string): Promise<void> {
+    const rows = await this.client.execute('/ip/hotspot/walled-garden/ip/print', {});
+    const mine = rows.filter((r) => r['comment'] === comment);
+    if (mine.length === 1 && mine[0]['dst-host'] === host) return;
+    for (const r of mine) await this.client.execute('/ip/hotspot/walled-garden/ip/remove', { '.id': r['.id'] });
+    await this.client.execute('/ip/hotspot/walled-garden/ip/add', { action: 'accept', 'dst-host': host, comment });
+  }
+
+  async forgetBeforeLogin(comment: string): Promise<void> {
+    for (const r of await this.client.execute('/ip/hotspot/walled-garden/ip/print', {})) {
+      if (r['comment'] === comment) await this.client.execute('/ip/hotspot/walled-garden/ip/remove', { '.id': r['.id'] });
+    }
+  }
+
+  /** Write the hotspot's own pages, and check that every one is there before anyone uses them. */
+  async writeHotspotPages(directory: string, pages: ReadonlyMap<string, string>): Promise<void> {
+    const list = () => this.client.execute('/file/print', { '.proplist': '.id,name,size' });
+    let files = await list();
+    if (!files.some((f) => f['name'] === directory)) {
+      // Older versions make the folder with its first file.
+      await this.client.execute('/file/add', { name: directory, type: 'directory' }).catch(() => []);
+    }
+    for (const [page, contents] of pages) {
+      const name = `${directory}/${page}`;
+      const old = files.find((f) => f['name'] === name);
+      if (old) await this.client.execute('/file/set', { '.id': old['.id'], contents });
+      else await this.client.execute('/file/add', { name, contents });
+    }
+    files = await list();
+    const missing = [...pages.keys()].filter((page) => !files.some((f) => f['name'] === `${directory}/${page}`));
+    if (missing.length > 0) {
+      throw new Error(`The router didn't keep these pages: ${missing.join(', ')}. Its login page was left as it was. RouterOS 7.9 or later is needed.`);
+    }
   }
 
   /**

@@ -20,6 +20,9 @@ Set in `.env` at the project root. Changing any of these requires a container re
 | `PASSWORD_LOGIN` | `true` | `false` makes sign-in SSO-only. See [SSO-only sign-in](sso-oidc.md#behaviour-and-safety) |
 | `HTTP_PORT` | `80` | Host port for HTTP (redirects to HTTPS, or serves the app with `TLS_MODE=proxy`) |
 | `HTTPS_PORT` | `443` | Host port for HTTPS |
+| `GUEST_HTTP_PORT` | `18080` | Host port for the guests' Wi-Fi page over HTTP: redirects, and Let's Encrypt. See [Página do visitante](guest-portal.md) |
+| `GUEST_HTTPS_PORT` | `18443` | Host port for the guests' Wi-Fi page. Forward the internet's 443 here, never to the panel's port |
+| `GUEST_BIND_ADDRESS` | *every interface* | Host address the guests' page is published on |
 | `HTTPS_PROXY` | *unset* | Optional proxy URL passed to `npm` and `apk` while building source images |
 | `ACME_DOMAIN` | *unset* | DNS name for a Let's Encrypt certificate. See [Let's Encrypt](#lets-encrypt-acme) |
 | `ACME_EMAIL` | *unset* | Contact email for Let's Encrypt expiry notices |

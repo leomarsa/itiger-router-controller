@@ -5765,5 +5765,9 @@
  "vouchers#{0} from the first login": "{0} após o primeiro acesso",
  "vouchers#{0} online": "{0} de uso",
  "After the first login": "Após o 1º acesso",
- "By time online": "Por tempo de uso"
+ "By time online": "Por tempo de uso",
+ "Access and vouchers": "Acesso e vouchers",
+ "Guests' page": "Página do visitante",
+ "GuestWifiPage#Registrations": "Cadastros",
+ "No routers yet.": "Nenhum roteador ainda."
 }

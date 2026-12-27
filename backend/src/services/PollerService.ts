@@ -32,6 +32,8 @@ import { checkTunnels } from './tunnelAlerts';
 import { checkPpp } from './pppAlerts';
 import { checkPtp } from './ptpAlerts';
 import { checkVouchers } from './guestVouchers';
+import { watchConnections } from './guestPortal/access';
+import { purgeExpired } from './guestPortal/registrations';
 import { refreshUsual, scannableRadios } from './ptpStore';
 import { checkMlag } from './mlag';
 import { isRestoring, scheduleTick as platformBackupTick } from './platformBackup/service';
@@ -666,6 +668,14 @@ export class PollerService {
       if (now - (await this.getTimestamp(voucherKey)) > 60_000) {
         await this.setTimestamp(voucherKey, now, 60_000);
         checkVouchers().catch((e) => console.error('[Poller] Voucher check failed:', e));
+        // Registered guests: when each was connected (services/guestPortal).
+        watchConnections().catch((e) => console.error('[Poller] Guest connection check failed:', e));
+      }
+      // Guest data past its retention time, every hour.
+      const guestPurgeKey = 'task:guest_purge';
+      if (now - (await this.getTimestamp(guestPurgeKey)) > 3_600_000) {
+        await this.setTimestamp(guestPurgeKey, now, 3_600_000);
+        purgeExpired().catch((e) => console.error('[Poller] Guest data clean-up failed:', e));
       }
       const ptpUsualKey = 'task:ptp_usual';
       if (now - (await this.getTimestamp(ptpUsualKey)) > 3_600_000) {

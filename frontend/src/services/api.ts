@@ -1778,6 +1778,58 @@ export const guestWifiApi = {
     api.delete(`/guest-wifi/servers/${encodeURIComponent(id)}`, { params: { deviceId } }),
 };
 
+// ─── The guests' page and registrations ─────────────────────────────────────────
+export type PortalTemplate = 'pousada' | 'comercio' | 'evento' | 'minimalista';
+export interface PortalConfig {
+  template: PortalTemplate; brand: string; title: string; subtitle: string; highlight: string; footer: string; color: string;
+  voucher: boolean; free: boolean; free_minutes: number; free_every_hours: number; ask_address: boolean; address_purpose: string;
+  controller: string; document: string; contact: string; retention_months: number; privacy: string; terms: string;
+}
+export interface PortalState {
+  config: PortalConfig; logo: string | null; enabled: boolean; router: { server: string; host: string } | null;
+  url: string | null; host: string; counts: { registrations: number; requests: number } | null;
+}
+/** `certificate`: the last answer from Let's Encrypt, "ok" or "failed" and when. */
+export interface PortalSettings { host: string; auto_certificate: boolean; certificate: string | null }
+export interface GuestAddress { postal_code: string; street: string; number: string; district: string; city: string; region: string }
+export interface GuestData { name: string; cpf: string; phone: string; address: GuestAddress | null }
+export interface GuestRow {
+  id: number; name: string; cpf: string; kind: string | null; online: boolean; created_at: string; last_access_at: string;
+}
+export interface GuestRecord {
+  id: number; data: GuestData; accepted_at: string; accepted_ip: string | null; last_access_at: string;
+  text: { id: number; created_at: string } | null;
+  accesses: { kind: string; username: string; mac: string | null; created_at: string }[];
+  connections: { mac: string | null; ip: string | null; started_at: string; last_seen_at: string; ended_at: string | null }[];
+}
+export interface GuestDataRequest {
+  id: number; protocol: string; kind: 'acesso' | 'correcao' | 'exclusao' | 'outro'; due_at: string; created_at: string;
+  closed_at: string | null; closed_by: string | null; answer: string | null;
+  data: { name: string; cpf: string; contact: string; message: string };
+}
+
+const onDevice = (deviceId: number) => ({ params: { deviceId } });
+export const guestPortalApi = {
+  settings: () => api.get<PortalSettings>('/guest-portal/settings'),
+  saveSettings: (data: Pick<PortalSettings, 'host' | 'auto_certificate'>) => api.put('/guest-portal/settings', data),
+  get: (deviceId: number) => api.get<PortalState>('/guest-portal', onDevice(deviceId)),
+  save: (deviceId: number, data: { config: PortalConfig; logo: string | null; enabled: boolean; reviewed: boolean }) =>
+    api.put('/guest-portal', data, onDevice(deviceId)),
+  preview: (deviceId: number, data: { config: PortalConfig; logo: string | null; step: 1 | 2 }) =>
+    api.post<{ html: string; texts: { terms: string; privacy: string } }>('/guest-portal/preview', data, onDevice(deviceId)),
+  install: (deviceId: number, server: string) =>
+    api.post('/guest-portal/router', { server }, { ...onDevice(deviceId), timeout: 300_000 }),
+  uninstall: (deviceId: number) => api.delete('/guest-portal/router', { ...onDevice(deviceId), timeout: 300_000 }),
+  // The CPF goes in the body, so it never lands in an address or a log.
+  search: (deviceId: number, data: { cpf?: string; before?: number }) =>
+    api.post<{ rows: GuestRow[]; more: boolean }>('/guest-portal/registrations/search', data, onDevice(deviceId)),
+  record: (deviceId: number, id: number) => api.get<GuestRecord>(`/guest-portal/registrations/${id}`, onDevice(deviceId)),
+  correct: (deviceId: number, id: number, data: GuestData) => api.put(`/guest-portal/registrations/${id}`, data, onDevice(deviceId)),
+  erase: (deviceId: number, id: number) => api.delete(`/guest-portal/registrations/${id}`, onDevice(deviceId)),
+  requests: (deviceId: number) => api.get<GuestDataRequest[]>('/guest-portal/requests', onDevice(deviceId)),
+  answer: (deviceId: number, id: number, answer: string) => api.put(`/guest-portal/requests/${id}`, { answer }, onDevice(deviceId)),
+};
+
 // ─── Platform & automation ──────────────────────────────────────────────────────
 export interface ApiToken {
   id: number; name: string; prefix: string; scope: 'read' | 'write';
