@@ -40,6 +40,12 @@ for the two-factor code only works for `/api/auth/totp/verify`; it isn't a sessi
 gets 5 wrong codes per 15 minutes, from any address, and each code signs in once; before 1.0.1
 only the per-address limit applied.
 
+`/api/auth/login` also needs `challenge`: ask `POST /api/auth/login-challenge` with `{"username"}`,
+which returns `{challenge, bits, signature}`, and find a number `solution` for which the SHA-256 of
+`challenge + "." + solution` starts with `bits` zero bits. Send `{challenge, signature, solution}`.
+It works once, for that username, for 2 minutes. Scripts should use an API token instead, which
+needs none of this.
+
 Setting up two-factor again (`/api/auth/totp/setup`) doesn't touch the authenticator in use:
 the new secret replaces it only when `/api/auth/totp/confirm` accepts a code from it. Before
 0.24.50 starting setup and abandoning it locked the user out.

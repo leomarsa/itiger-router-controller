@@ -59,8 +59,12 @@ export function auditMiddleware(req: Request, res: Response, next: NextFunction)
     if (fullPath === '/api/mcp' && res.statusCode < 400) return;
     // Likewise each OpenAPI review call (routes/review.ts), success or not.
     if (res.locals.reviewAudited) return;
+    // The login page asking for its challenge; the try that follows is recorded.
+    if (fullPath === '/api/auth/login-challenge') return;
     const { entityType, entityId } = extractEntity(fullPath);
-    const { userId, username } = extractUser(req);
+    const { userId, username: signedIn } = extractUser(req);
+    // A sign-in names the account tried, when there is one: what else was typed may be a password.
+    const username = signedIn ?? (res.locals.auditUsername as string | undefined) ?? null;
     // A "Review changes" preview (#255) applied nothing; say so in the log.
     const summary = `${req.get('x-preview-changes') === '1' ? 'PREVIEW ' : ''}${req.method} ${fullPath}`;
     const ip = (req.ip ?? '').replace(/^::ffff:/, '');

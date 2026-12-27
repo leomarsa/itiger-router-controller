@@ -12,6 +12,9 @@ import { validatePassword } from '../utils/passwordPolicy';
 import { sessionResponse } from '../utils/sessionResponse';
 import { passwordLoginEnabled } from '../utils/passwordLogin';
 import { companyLanguage } from '../utils/language';
+import { challengeSolved, newChallenge } from '../utils/loginChallenge';
+import { blockedMinutes, recentFailures, recordRightPassword, recordWrongPassword } from '../utils/loginGuard';
+import { seal, unseal } from '../utils/sealed';
 import { totpLockedOut, recordTotpFailure, claimTotpStep } from '../utils/totpGuard';
 
 const router = Router();
@@ -24,7 +27,7 @@ const router = Router();
 async function pendingLoginBinding(userId: number): Promise<{ sv: number; tf: string }> {
   const r = await queryOne<{ session_version: number | null; totp_secret: string | null }>(
     `SELECT session_version, totp_secret FROM users WHERE id = $1`, [userId]);
-  const tf = createHash('sha256').update(r?.totp_secret ?? '').digest('base64url').slice(0, 16);
+  const tf = createHash('sha256').update(unseal(r?.totp_secret ?? '')).digest('base64url').slice(0, 16);
   return { sv: r?.session_version ?? 0, tf };
 }
 
@@ -89,27 +92,55 @@ async function refuseIfPasswordLoginOff(res: Response): Promise<boolean> {
   return true;
 }
 
+/** A bcrypt hash of nothing anyone types, at the cost real ones use. */
+const NO_ACCOUNT_HASH = '$2b$12$Emccq7WLh4uYOlODnhDjZOiWL/eOptD.2iKM8yDIs0mBhqxBgOxa2';
+
+const isUsername = (v: unknown): v is string => typeof v === 'string' && v !== '' && v.length <= 200;
+
+// POST /api/auth/login-challenge { username } — public. What the browser must solve before a password try.
+router.post('/login-challenge', rateLimitRedis({ windowSec: 60, max: 30, keyPrefix: 'login-challenge' }), async (req, res) => {
+  const username: unknown = req.body?.username;
+  if (!isUsername(username)) return res.status(400).json({ error: 'Username and password are required' });
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json(newChallenge(username, await recentFailures(req.ip, username)));
+});
+
 // lgtm[js/missing-rate-limiting] - loginRateLimit() middleware handles per-IP rate limiting
 router.post('/login', loginRateLimit(), async (req, res) => {
   if (await refuseIfPasswordLoginOff(res)) return;
-  const { username, password } = req.body;
+  const { username, password, challenge } = (req.body ?? {}) as Record<string, unknown>;
 
-  if (!username || !password) {
+  if (!isUsername(username) || typeof password !== 'string' || !password || password.length > 1000) {
     return res.status(400).json({ error: 'Username and password are required' });
+  }
+  // Before the password: hashing one is expensive, and a bot could use that alone to slow the server.
+  if (!(await challengeSolved(username, challenge))) {
+    return res.status(400).json({ error: 'This sign-in could not be verified. Reload the page and try again.', code: 'challenge_failed' });
+  }
+  const wait = await blockedMinutes(req.ip, username);
+  if (wait !== null) {
+    res.setHeader('Retry-After', String(wait * 60));
+    return res.status(429).json({ error: `Too many wrong passwords. Try again in ${wait} min.` });
   }
 
   const user = await queryOne<{
     id: number;
     username: string;
-    password_hash: string;
+    password_hash: string | null;
     role: string;
     totp_enabled: boolean;
     must_change_password: boolean;
   }>(`SELECT id, username, password_hash, role, totp_enabled, must_change_password, session_version FROM users WHERE username = $1`, [username]);
 
-  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+  // The same work whether or not the account exists (or has only SSO), so the
+  // time an answer takes doesn't tell which usernames are real.
+  const right = await bcrypt.compare(password, user?.password_hash || NO_ACCOUNT_HASH);
+  if (user) res.locals.auditUsername = user.username;
+  if (!user?.password_hash || !right) {
+    await recordWrongPassword(req.ip, username);
     return res.status(401).json({ error: 'Invalid credentials' });
   }
+  await recordRightPassword(req.ip, username);
 
   if (user.totp_enabled) {
     // Bound to the account as it is now: a password reset, ended
@@ -155,7 +186,7 @@ router.post('/totp/verify', rateLimitRedis({ windowSec: 60, max: 5, keyPrefix: '
   if (await totpLockedOut(user.id)) {
     return res.status(429).json({ error: 'Too many wrong codes. Wait 15 minutes, then sign in again.' });
   }
-  const totp = new OTPAuth.TOTP({ secret: OTPAuth.Secret.fromBase32(user.totp_secret), digits: 6, period: 30 });
+  const totp = new OTPAuth.TOTP({ secret: OTPAuth.Secret.fromBase32(unseal(user.totp_secret)), digits: 6, period: 30 });
   const delta = totp.validate({ token: code.replace(/\s/g, ''), window: 1 });
   if (delta === null) {
     await recordTotpFailure(user.id);
@@ -200,7 +231,7 @@ router.post('/totp/setup', requireAuth, credentialRecheck, async (req, res) => {
   // Held as pending until a code from it is confirmed (outside review S1).
   // Writing it over totp_secret replaced a working authenticator the moment
   // setup was started, so an abandoned re-setup locked the user out.
-  await query(`UPDATE users SET totp_pending_secret = $1 WHERE id = $2`, [secret.base32, req.user!.userId]);
+  await query(`UPDATE users SET totp_pending_secret = $1 WHERE id = $2`, [seal(secret.base32), req.user!.userId]);
   return res.json({ secret: secret.base32, uri, qr: qrDataUrl });
 });
 
@@ -220,7 +251,7 @@ router.post('/totp/confirm', requireAuth, credentialRecheck, async (req, res) =>
   );
   if (!user?.totp_pending_secret) return res.status(400).json({ error: 'Run /totp/setup first' });
 
-  const totp = new OTPAuth.TOTP({ secret: OTPAuth.Secret.fromBase32(user.totp_pending_secret), digits: 6, period: 30 });
+  const totp = new OTPAuth.TOTP({ secret: OTPAuth.Secret.fromBase32(unseal(user.totp_pending_secret)), digits: 6, period: 30 });
   const delta = totp.validate({ token: code.replace(/\s/g, ''), window: 1 });
   if (delta === null) return res.status(400).json({ error: 'Invalid code', code: 'credential_rejected' });
 

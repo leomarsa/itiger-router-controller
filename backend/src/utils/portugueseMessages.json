@@ -834,5 +834,16 @@
  "{0}d ago": "há {0} d",
  "{0}h ago": "há {0} h",
  "{0}m ago": "há {0} min",
- "{0}{1}. Bad frames on a link that stays up usually mean a failing optic or cable.": "{0}{1}. Quadros com defeito em um link que continua ativo costumam indicar um módulo óptico ou cabo com problema."
+ "{0}{1}. Bad frames on a link that stays up usually mean a failing optic or cable.": "{0}{1}. Quadros com defeito em um link que continua ativo costumam indicar um módulo óptico ou cabo com problema.",
+ "This sign-in could not be verified. Reload the page and try again.": "Não foi possível verificar este acesso. Recarregue a página e tente de novo.",
+ "Too many wrong passwords. Try again in {0} min.": "Muitas senhas erradas. Tente de novo em {0} min.",
+ "Too many login attempts. Please try again later.": "Muitas tentativas de entrar. Tente de novo mais tarde.",
+ "Too many requests. Please try again later.": "Muitas solicitações. Tente de novo mais tarde.",
+ "Too many wrong codes. Wait 15 minutes, then sign in again.": "Muitos códigos errados. Espere 15 minutos e entre de novo.",
+ "Username and password are required": "Informe o usuário e a senha.",
+ "Two-factor secrets": "Chaves da verificação em duas etapas",
+ "Your sign-in expired. Sign in again.": "O seu acesso expirou. Entre de novo.",
+ "Invalid TOTP code": "Código incorreto",
+ "Invalid or expired TOTP token": "O seu acesso expirou. Entre de novo.",
+ "That code has already been used. Wait for the next one.": "Esse código já foi usado. Espere o próximo."
 }

@@ -21,6 +21,7 @@ import request from 'supertest';
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import * as OTPAuth from 'otpauth';
+import { solveChallenge } from '../../test/solveChallenge';
 
 const PG = process.env.PG_E2E_URL;
 const suite = PG ? describe : describe.skip;
@@ -40,7 +41,10 @@ suite('sign-in state without Redis and pending logins', () => {
   let ip = 0;
   const from = () => `198.51.100.${(ip++ % 250) + 1}`;
 
-  const login = () => request(app).post('/api/auth/login').set('X-Forwarded-For', from()).send({ username: 'carol', password: 'Correct-Horse-9' });
+  const login = async (username = 'carol', password = 'Correct-Horse-9', address = from()) => {
+    const c = await request(app).post('/api/auth/login-challenge').set('X-Forwarded-For', address).send({ username });
+    return request(app).post('/api/auth/login').set('X-Forwarded-For', address).send({ username, password, challenge: solveChallenge(c.body) });
+  };
   const verify = (token: string, code = totp.generate()) => request(app).post('/api/auth/totp/verify').set('X-Forwarded-For', from()).send({ totp_token: token, code });
   const fresh = async () => {
     await db.query(`UPDATE users SET totp_failures = 0, totp_failures_until = NULL, totp_last_step = NULL WHERE id = $1`, [userId]);
@@ -86,6 +90,38 @@ suite('sign-in state without Redis and pending logins', () => {
     const step2 = await verify(step1.body.totp_token);
     expect(step2.status).toBe(200);
     expect(step2.body.token).toEqual(expect.any(String));
+  });
+
+  it('checks no password without a solved challenge', async () => {
+    const r = await request(app).post('/api/auth/login').set('X-Forwarded-For', from()).send({ username: 'carol', password: 'Correct-Horse-9' });
+    expect([r.status, r.body.code]).toEqual([400, 'challenge_failed']);
+  });
+
+  it('answers alike for a wrong password, no such user and an SSO-only account', async () => {
+    await db.query(`INSERT INTO users (username, role, auth_provider) VALUES ('sso', 'viewer', 'oidc')`);
+    for (const [user, password] of [['carol', 'wrong'], ['nobody', 'wrong'], ['sso', 'wrong']]) {
+      const r = await login(user, password);
+      expect([r.status, r.body.error]).toEqual([401, 'Invalid credentials']);
+    }
+  });
+
+  it('stops an address after five wrong passwords, and only that address', async () => {
+    const attacker = '203.0.113.77';
+    for (let i = 0; i < 5; i++) expect((await login('carol', `wrong-${i}`, attacker)).status).toBe(401);
+    const blocked = await login('carol', 'Correct-Horse-9', attacker);
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers['retry-after']).toBe('900');
+    expect((await login()).status).toBe(200);
+  });
+
+  it('encrypts two-factor secrets kept in plain text, which go on working', async () => {
+    const { sealPlaintextSecrets, encryptionStatus } = require('../../services/encryptedData') as typeof import('../../services/encryptedData');
+    expect(await sealPlaintextSecrets()).toBe(1);
+    const [row] = await db.query<{ totp_secret: string }>(`SELECT totp_secret FROM users WHERE id = $1`, [userId]);
+    expect(row.totp_secret).toMatch(/^enc:/);
+    expect(await encryptionStatus(false)).toContainEqual({ location: 'Two-factor secrets', current: 1, old: 0, unreadable: 0 });
+    await fresh();
+    expect((await verify((await login()).body.totp_token)).status).toBe(200);
   });
 
   it('a code that signed in is refused a second time, Redis or not', async () => {

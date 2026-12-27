@@ -3,6 +3,7 @@ import { useState, FormEvent, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, AlertCircle, ShieldCheck, LogIn } from 'lucide-react';
 import { authApi } from '../services/api';
+import { answerLoginChallenge } from '../utils/loginChallenge';
 import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
 import CircuitBackground from '../components/CircuitBackground';
@@ -81,7 +82,7 @@ export default function LoginPage() {
     setLoading(true);
     setError('');
     try {
-      const { data } = await authApi.login(username, password);
+      const { data } = await authApi.login(username, password, await answerLoginChallenge(username));
       if (data.requires_totp && data.totp_token) {
         setTotpToken(data.totp_token);
         setTimeout(() => totpInputRef.current?.focus(), 50);
@@ -244,6 +245,7 @@ export default function LoginPage() {
                     />
                     <button
                       type="button"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
                       className={`absolute right-3 top-1/2 -translate-y-1/2 transition-colors ${
                         isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-400 hover:text-slate-600'
                       }`}
@@ -303,6 +305,10 @@ export default function LoginPage() {
                 </button>
               </>
             )}
+            <p className={`flex items-center justify-center gap-1.5 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0" />
+              Protected against bots and password guessing
+            </p>
           </form>
           )}
         </div>

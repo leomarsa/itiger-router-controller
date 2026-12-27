@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import type { ParamsDictionary } from 'express-serve-static-core';
 import { limiterRedis } from '../config/redis';
 import { query } from '../config/database';
+import { limiterAddress } from '../utils/clientIp';
 
 // Per-process fallback used ONLY when Redis is unavailable, so throttling
 // degrades gracefully (esp. for /login) instead of failing fully open exactly
@@ -67,6 +68,33 @@ async function hit(key: string, windowSec: number): Promise<{ count: number; ttl
   return { count: Number(count), ttlMs: Number(ttlMs) };
 }
 
+/** One more hit on `key`, counted in memory while Redis doesn't answer. */
+export async function countHit(key: string, windowSec: number): Promise<{ count: number; ttlMs: number }> {
+  try {
+    return await hit(key, windowSec);
+  } catch (e) {
+    sayFallback('login', (e as Error).message);
+    memoryLimitExceeded(key, windowSec, Infinity);
+    const hits = memBuckets.get(key)?.hits ?? [];
+    return { count: hits.length, ttlMs: windowSec * 1000 - (Date.now() - (hits[0] ?? Date.now())) };
+  }
+}
+
+/** Hits on `key` so far, without adding one. */
+export async function hitsSoFar(key: string): Promise<number> {
+  try {
+    return Number(await withTimeout(limiterRedis().get(key))) || 0;
+  } catch {
+    const b = memBuckets.get(key);
+    return b ? b.hits.filter((t) => Date.now() - t < b.windowMs).length : 0;
+  }
+}
+
+export async function forgetHits(key: string): Promise<void> {
+  memBuckets.delete(key);
+  await withTimeout(limiterRedis().del(key)).catch(() => { /* it expires by itself */ });
+}
+
 /** Shared decision for both limiters; true when the request was refused. */
 async function limited(res: Response, key: string, windowSec: number, max: number, message: string, tag: string): Promise<boolean> {
   try {
@@ -110,7 +138,7 @@ export function rateLimitRedis(options: {
       return;
     }
     const uid = req.user?.userId;
-    const key = `rl:${keyPrefix}:${uid != null ? `u:${uid}` : `ip:${req.ip || 'unknown'}`}`;
+    const key = `rl:${keyPrefix}:${uid != null ? `u:${uid}` : `ip:${limiterAddress(req.ip)}`}`;
     if (await limited(res, key, windowSec, max, 'Too many requests. Please try again later.', 'rateLimitRedis')) return;
     next();
   };
@@ -143,8 +171,7 @@ async function getLoginLimits(): Promise<{ windowSec: number; max: number }> {
  */
 export function loginRateLimit(): Middleware {
   return async <P>(req: Request<P>, res: Response, next: NextFunction): Promise<void> => {
-    const ip = req.ip || 'unknown';
-    const key = `rl:login:ip:${ip}`;
+    const key = `rl:login:ip:${limiterAddress(req.ip)}`;
     const { windowSec, max } = await getLoginLimits();
     if (await limited(res, key, windowSec, max, 'Too many login attempts. Please try again later.', 'loginRateLimit')) return;
     next();

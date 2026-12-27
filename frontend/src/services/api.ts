@@ -175,10 +175,13 @@ export async function signOut(): Promise<void> {
 export interface LanguagePreference { language: Language | null; company_language: Language }
 
 export const authApi = {
-  login: (username: string, password: string) =>
+  /** What the browser must solve before a password try; see utils/loginChallenge.ts. */
+  loginChallenge: (username: string) =>
+    api.post<{ challenge: string; bits: number; signature: string }>('/auth/login-challenge', { username }),
+  login: (username: string, password: string, challenge: { challenge: string; signature: string; solution: string }) =>
     api.post<{ token?: string; user?: import('../types').User; requires_totp?: boolean; totp_token?: string }>(
       '/auth/login',
-      { username, password }
+      { username, password, challenge }
     ),
   totpVerify: (totp_token: string, code: string) =>
     api.post<{ token: string; user: import('../types').User }>('/auth/totp/verify', { totp_token, code }),
