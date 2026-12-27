@@ -6,6 +6,11 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.16.0 - 2026-12-26
+
+### What's new
+- **Server health on the Dashboard**: CPU, memory, uptime, temperature and disk of the machine iTiger is installed on, at the top of the Dashboard, in cards like those of the PPPoE concentrator. It is read every 15 seconds, with nothing to install. Servers without a temperature sensor say so. Users limited to some sites do not see these cards.
+
 ## 2.15.0 - 2026-12-26
 
 ### What's new

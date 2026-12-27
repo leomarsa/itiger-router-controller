@@ -19,9 +19,11 @@ export function ResourceCard({ icon: Icon, label, className, children }: { icon:
 }
 
 /** A device's CPU, memory, uptime and version, as its page and the PPP concentrator page show them. Null is not read. */
-export default function ResourceCards({ cpu, memUsed, memTotal, uptimeSeconds, bootAt, version, firmware, versionClass, children }: {
+export default function ResourceCards({ cpu, memUsed, memTotal, uptimeSeconds, bootAt, version, firmware, versionClass, noVersion, children }: {
   cpu: number | null; memUsed: number | null; memTotal: number | null; uptimeSeconds: number | null; bootAt?: string | null;
   version?: string | null; firmware?: string | null; versionClass?: string;
+  /** Leaves the version card out. */
+  noVersion?: boolean;
   /** More cards, shown before the version. */
   children?: ReactNode;
 }) {
@@ -56,10 +58,12 @@ export default function ResourceCards({ cpu, memUsed, memTotal, uptimeSeconds, b
 
       {children}
 
-      <ResourceCard icon={Activity} label="Version" className={versionClass}>
-        <div className="text-sm font-bold text-gray-900 dark:text-white">{version || '—'}</div>
-        <div className="text-xs text-gray-400 dark:text-slate-500 mt-1">{firmware || ''}</div>
-      </ResourceCard>
+      {!noVersion && (
+        <ResourceCard icon={Activity} label="Version" className={versionClass}>
+          <div className="text-sm font-bold text-gray-900 dark:text-white">{version || '—'}</div>
+          <div className="text-xs text-gray-400 dark:text-slate-500 mt-1">{firmware || ''}</div>
+        </ResourceCard>
+      )}
     </>
   );
 }

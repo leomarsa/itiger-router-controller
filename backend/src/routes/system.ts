@@ -8,6 +8,7 @@ import { fieldLanguage, requestLanguage, type Language } from '../utils/language
 import { DARK_SITE_FEATURES, DARK_SITE_KEYS, internetAllowed } from '../utils/darkSite';
 import type { PollerService } from '../services/PollerService';
 import { globalSettings } from '../services/pollSettings';
+import { serverHealthNow } from '../services/serverHealth';
 import { cleanOverrides, effectiveValues } from '../utils/pollOverrides';
 
 const router = Router();
@@ -132,6 +133,9 @@ router.get('/dark-site', fieldLanguage('label', 'cost', 'destination'), async (_
     features: DARK_SITE_FEATURES.map((f) => ({ ...f, enabled: internetAllowed(map, f.key) })),
   });
 });
+
+// GET /api/system/server — health of the machine the panel is installed on. It isn't in any site, so accounts limited to sites don't see it.
+router.get('/server', fleetOnly, (_req, res) => { res.json(serverHealthNow()); });
 
 async function updateCheckOff(): Promise<boolean> {
   const flag = await query<{ value: unknown }>(

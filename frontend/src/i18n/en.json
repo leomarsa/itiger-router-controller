@@ -432,5 +432,12 @@
   "Média": "Average",
   "Pico": "Peak",
   "Uso de CPU": "CPU load",
-  "Não foi possível ler o histórico de CPU, memória e temperatura.": "Could not read the CPU, memory and temperature history."
+  "Não foi possível ler o histórico de CPU, memória e temperatura.": "Could not read the CPU, memory and temperature history.",
+  "Saúde do servidor": "Server health",
+  "máquina onde o iTiger está instalado": "machine iTiger is installed on",
+  "Este servidor não informa": "This server does not report it",
+  "Não foi possível ler a saúde do servidor agora.": "Could not read the server's health right now.",
+  "Disco": "Disk",
+  "livres": "free",
+  "Quase cheio": "Almost full"
 }

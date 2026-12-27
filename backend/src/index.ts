@@ -94,6 +94,7 @@ import { dnsLogService } from './services/dns/DnsLogService';
 import credentialPresetsRoutes from './routes/credentialPresets';
 import jumpHostsRoutes from './routes/jumpHosts';
 import commandRoutes from './routes/commands';
+import { startServerHealth, stopServerHealth } from './services/serverHealth';
 import systemRoutes, { setPollerService as setSystemPoller } from './routes/system';
 import sitesRoutes from './routes/sites';
 import siteGroupsRoutes from './routes/siteGroups';
@@ -722,6 +723,7 @@ async function start(): Promise<void> {
   commandScheduler.start();
   // WhatsApp alerts still waiting from before a restart go out now.
   whatsAppService.start();
+  startServerHealth();
 
   // Start HTTP server. No host given, Node listens on :: (IPv4 and IPv6) where
   // the kernel has IPv6 and falls back to 0.0.0.0 where it doesn't (#231).
@@ -751,6 +753,7 @@ async function start(): Promise<void> {
     await stopSshKeyFleetWorker();
     cgnatService.stop();
     whatsAppService.stop();
+    stopServerHealth();
     await netflowCollector.stop();
     dnsLogService.stop();
     await pollerService.stop();

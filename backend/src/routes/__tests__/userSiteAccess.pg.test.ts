@@ -53,7 +53,7 @@ const MOUNTS: Record<string, string> = {
   'user-manager': 'userManager', traffic: 'trafficAnalytics', 'dns-sources': 'dnsSources', 'credential-presets': 'credentialPresets',
   'jump-hosts': 'jumpHosts', 'audit-log': 'auditLog', tags: 'tags', 'maintenance-windows': 'maintenanceWindows',
   'config-history': 'configHistory', commands: 'commands', sites: 'sites', 'site-groups': 'siteGroups', romon: 'romon',
-  'command-templates': 'commandTemplates', certificates: 'certificates', routing: 'routing', tunnels: 'tunnels', ppp: 'ppp', ptp: 'ptp',
+  'command-templates': 'commandTemplates', certificates: 'certificates', routing: 'routing', tunnels: 'tunnels', ppp: 'ppp', ptp: 'ptp', system: 'system',
   'reverse-proxy': 'reverseProxy', 'firewall-bans': 'firewallBans', mlag: 'mlag', cgnat: 'cgnat', automation: 'automation',
 };
 

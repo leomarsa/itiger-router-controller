@@ -16,7 +16,7 @@ import type { OpsAttentionItem, OpsCapacityRow, OpsActivityItem } from '../servi
 import TerminalModal from '../components/TerminalModal';
 import ProxyUsageCard from '../components/ProxyUsageCard';
 import { useSocket } from '../hooks/useSocket';
-import { useCanWrite } from '../hooks/useCanWrite';
+import { useCanWrite, useIsSiteScoped } from '../hooks/useCanWrite';
 import { useRowsHeight } from '../hooks/useRowsHeight';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -32,6 +32,7 @@ import { filterDevices } from '../utils/devicePicker';
 import { commonPrefix, shortName, sortCapacity, loadColor, loadText, memText, memHint, capacityGrid, CAPACITY_NARROW_PX } from '../utils/capacityCard';
 import { useElementWidth } from '../hooks/useElementWidth';
 import { chartTooltip } from '../components/common/chartTooltip';
+import ServerHealth from '../components/ServerHealth';
 import UpdateCommands from '../components/UpdateCommands';
 
 // ─── Primitives ───────────────────────────────────────────────────────────────
@@ -391,6 +392,8 @@ function SummaryView(props: Record<string, any>) {
   });
   // Off until settings have loaded (outside review U6): unknown used to count as on,
   // so a Dark Site install fetched map tiles and geocoding before, or without, the setting.
+  // The server is in no site, so an account limited to sites can't read it.
+  const showServer = !useIsSiteScoped();
   const mapsEnabled = appSettings !== undefined && appSettings['maps_enabled'] !== false;
 
   const { summary, devices, wirelessCount, clientSparkline, clientsOverTime,
@@ -436,6 +439,8 @@ function SummaryView(props: Record<string, any>) {
         wirelessCount={wirelessCount}
         clientSparkline={clientSparkline}
       />
+
+      {showServer && <ServerHealth />}
 
       {/* Main grid: clients chart + devices list */}
       {/* Side by side from lg up; stacked on a phone, where both squeezed. */}

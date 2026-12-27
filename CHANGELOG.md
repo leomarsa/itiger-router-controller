@@ -6,6 +6,11 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.16.0 - 2026-12-26
+
+### Novidades
+- **Saúde do servidor no Painel**: CPU, memória, tempo ligado, temperatura e disco da máquina onde o iTiger está instalado, no topo do Painel, com cartões iguais aos do Concentrador PPPoE. A leitura é feita a cada 15 segundos e não exige instalar nada. Servidores sem sensor de temperatura mostram que não informam. Usuários limitados a alguns sites não veem esses cartões.
+
 ## 2.15.0 - 2026-12-26
 
 ### Novidades

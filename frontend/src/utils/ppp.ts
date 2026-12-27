@@ -64,7 +64,7 @@ const SENSORS: Record<string, string> = {
 const sensorName = (s: string) => SENSORS[s] ?? s.replace(/_?temperature_?/, ' ').replace(/_/g, ' ').trim();
 
 /** The processor's temperature when the router has it, else its hottest sensor, and which sensors there are. */
-export function mainTemperature(h: PppHealth): { value: number; sensors: string } | null {
+export function mainTemperature(h: Pick<PppHealth, 'temperatures'>): { value: number; sensors: string } | null {
   const sorted = [...h.temperatures].sort((a, b) => Number(b.sensor === 'cpu_temperature') - Number(a.sensor === 'cpu_temperature') || b.value - a.value);
   const main = sorted[0];
   if (!main) return null;

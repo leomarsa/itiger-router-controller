@@ -1494,7 +1494,14 @@ export const deviceToolsApi = {
 };
 
 // ─── System ───────────────────────────────────────────────────────────────────
+/** The machine the panel is installed on. */
+export interface ServerHealth {
+  read_at: string | null; cpu: number | null; memory_used: number | null; memory_total: number | null;
+  disk_used: number | null; disk_total: number | null; boot_at: string | null;
+  temperatures: { sensor: string; value: number }[]; temperature_limit: number; has_sensor: boolean | null;
+}
 export const systemApi = {
+  server: () => api.get<ServerHealth>('/system/server'),
   versionCheck: (refresh = false) =>
     api.get<{ current: string; latest: string | null; update_available: boolean; disabled?: boolean }>('/system/version-check',
       { params: refresh ? { refresh: 1 } : undefined }),
