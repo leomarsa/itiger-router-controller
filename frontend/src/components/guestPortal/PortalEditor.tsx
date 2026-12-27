@@ -17,7 +17,7 @@ export default function PortalEditor({ deviceId, servers, canEdit }: { deviceId:
 }
 
 type TextKey = 'brand' | 'title' | 'subtitle' | 'highlight' | 'footer' | 'address_purpose' | 'controller' | 'document' | 'contact' | 'seller_address';
-type NumberKey = 'free_minutes' | 'free_every_hours' | 'retention_months' | 'pix_minutes';
+type NumberKey = 'free_minutes' | 'free_every_hours' | 'retention_months' | 'pix_minutes' | 'pix_times';
 
 function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state: PortalState; servers: string[]; canEdit: boolean }) {
   const id = useId();
@@ -58,7 +58,7 @@ function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state
   const number = (key: NumberKey, label: string, min: number, max: number) => (
     <div>
       <label className="label" htmlFor={`${id}-${key}`}>{label}</label>
-      <input id={`${id}-${key}`} type="number" min={min} max={max} className="input w-full" value={form[key] || ''} onChange={(e) => set({ [key]: Number(e.target.value) })} />
+      <input id={`${id}-${key}`} type="number" min={min} max={max} className="input w-full" value={form[key] || (min === 0 ? 0 : '')} onChange={(e) => set({ [key]: Number(e.target.value) })} />
     </div>
   );
   const tick = (key: 'voucher' | 'free' | 'ask_address' | 'pix' | 'pix_whatsapp', label: string, disabled = false) => (
@@ -147,13 +147,16 @@ function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state
                       {state.gateways.find((g) => g.id === form.gateway_id)?.test && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">Conta de teste: o acesso é liberado sem dinheiro de verdade. Troque antes de abrir ao público.</p>}
                     </div>
                   )}
-                <div className="grid sm:grid-cols-[1fr_12rem] gap-3">
-                  {text('seller_address', 'Endereço de quem vende (aparece para o comprador)', { maxLength: 250 })}
+                <div className="grid sm:grid-cols-2 gap-3">
                   {number('pix_minutes', 'Minutos para pagar', 3, 30)}
+                  {number('pix_times', 'Vezes por dia (0 é sem limite)', 0, 50)}
+                </div>
+                <div>
+                  {text('seller_address', 'Endereço de quem vende (aparece para o comprador)', { maxLength: 250 })}
                 </div>
                 {tick('pix_whatsapp', 'Enviar o código por WhatsApp quando o pagamento for confirmado')}
                 {form.pix_whatsapp && !state.whatsapp && <p className="pl-6 text-xs text-amber-700 dark:text-amber-400">O WhatsApp do painel não está ligado. Sem ele, o código aparece só na página da compra.</p>}
-                <p className="text-xs text-gray-500 dark:text-slate-400">O visitante recebe esses minutos de internet, até 3 vezes por dia, para abrir o app do banco. Os planos e preços ficam na aba Planos. O texto sobre a compra entra sozinho no aviso de privacidade e nos termos.</p>
+                <p className="text-xs text-gray-500 dark:text-slate-400">A cada toque no botão, o visitante recebe esses minutos de internet para abrir o app do banco. Sem limite de vezes, alguém pode navegar sem pagar tocando de novo; o limite conta por CPF e por aparelho. Os planos e preços ficam na aba Planos. O texto sobre a compra entra sozinho no aviso de privacidade e nos termos.</p>
               </div>
             )}
             {tick('ask_address', 'Pedir também o endereço, sem obrigar. O CEP preenche a rua.')}

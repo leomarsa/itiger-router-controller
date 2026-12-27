@@ -196,7 +196,7 @@ export const saleState = (p: Pick<Purchase, 'status' | 'delivered_at' | 'pix_cod
   (p.status === 'paid' ? (p.delivered_at ? 'ready' : 'releasing') : p.status === 'pending' && p.pix_code ? 'pending' : 'over');
 
 /** One sale: pay it, wait for it, or go in with it. */
-export function salePage(c: PortalConfig, o: PageOptions, p: Purchase, qr: string, online: Date | null = null): string {
+export function salePage(c: PortalConfig, o: PageOptions, p: Purchase, qr: string, online: Date | null = null, entered = false): string {
   const state = saleState(p);
   const back = `${o.base}?${new URLSearchParams({ mac: p.mac ?? '', link: p.link })}`;
   const plan = `<div class="sum"><span><b>${esc(p.plan.name)}</b><span class="small soft">${esc(offered(p.plan))}, a partir da primeira conexão</span></span><b>${money(p.amount_cents)}</b></div>`;
@@ -212,7 +212,7 @@ ${online ? `<div class="on" id="livre" role="status" data-falta="${Math.max(1, M
 <details><summary>Pagar com outro celular, pelo QR Code</summary><div class="qr">${qr}</div></details>
 <p id="espera" role="status">Aguardando o pagamento. Esta página avisa sozinha.</p>`,
     releasing: `<h1>Pagamento confirmado</h1>${plan}<p id="espera" role="status">Estamos liberando o seu acesso. Leva alguns segundos.</p>`,
-    ready: `<h1>Pagamento confirmado</h1>${plan}<p>Este é o seu código. Guarde: ele serve para entrar de novo${p.plan.max_devices > 1 ? ` e em até ${p.plan.max_devices} aparelhos` : ''}.</p><p class="code">${esc(p.code)}</p>${p.whatsapp === 'sent' ? '<p class="small soft">Também enviamos o código para o WhatsApp do seu cadastro.</p>' : ''}${bad}<button type="button" class="main" id="entrar">Entrar na internet</button>`,
+    ready: `<h1>Pagamento confirmado</h1>${plan}<p>Este é o seu código. Guarde: ele serve para entrar de novo${p.plan.max_devices > 1 ? ` e em até ${p.plan.max_devices} aparelhos` : ''}.</p><p class="code">${esc(p.code)}</p>${p.whatsapp === 'sent' ? '<p class="small soft">Também enviamos o código para o WhatsApp do seu cadastro.</p>' : ''}${bad}${entered ? '<div class="on" role="status"><b>Você está na internet.</b> Pode fechar esta página e navegar.</div><button type="button" class="plain" id="entrar">Não abriu? Entrar de novo</button>' : '<button type="button" class="main" id="entrar">Entrar na internet</button>'}`,
     over: `<h1>Este Pix venceu</h1>${plan}<p>Nada foi cobrado. Se você pagou agora há pouco, espere um minuto e abra esta página de novo.</p><a class="button main" href="${esc(back)}">Escolher o plano de novo</a>`,
   }[state];
   return frame(c, o, 'Sua compra', `<div class="page" id="compra" data-base="${esc(`${o.base}/compra/${p.public_id}`)}" data-estado="${state}"><header class="top">${brand(c, o)}${state === 'pending' ? `<span id="vence" data-em="${p.expires_at.toISOString()}"></span>` : ''}</header>

@@ -189,23 +189,23 @@ export function guestApp(): Express {
   app.get('/w/:id/compra/:sale', async (req, res) => {
     const sale = (await refresh(saleOf(res).id))!;
     const qr = sale.status === 'pending' && sale.pix_code ? await QRCode.toString(sale.pix_code, { type: 'svg', margin: 2 }) : '';
-    // `livre` is only in the address the router sends the phone to after letting it in.
-    const online = sale.status === 'pending' && req.query.livre === '1' ? await payingUntil(portalOf(res), sale) : null;
-    res.type('html').send(salePage(portalOf(res).config, options(res), sale, qr, online));
+    // `livre` and `dentro` are only in the address a phone goes to after it was let in, to pay or with the code.
+    const until = req.query.livre === '1' && sale.status === 'pending' ? await payingUntil(portalOf(res), sale) : null;
+    res.type('html').send(salePage(portalOf(res).config, options(res), sale, qr, until, req.query.dentro === '1'));
   });
   app.get('/w/:id/compra/:sale/estado', async (_req, res) => {
     const sale = (await refresh(saleOf(res).id))!;
     res.json({ state: saleState(sale) });
   });
+  const backTo = (res: Response, why: 'livre' | 'dentro') => `https://${portalOf(res).router?.host ?? ''}/w/${portalOf(res).public_id}/compra/${saleOf(res).public_id}?${why}=1`;
   app.post('/w/:id/compra/:sale/navegar', async (req, res) => {
     const portal = portalOf(res);
     await slowDown(portal, req, saleOf(res).mac);
-    const page = `https://${portal.router?.host ?? ''}/w/${portal.public_id}/compra/${saleOf(res).public_id}?livre=1`;
-    res.json({ go: await timeToPay(portal, saleOf(res), page) });
+    res.json({ go: await timeToPay(portal, saleOf(res), backTo(res, 'livre')) });
   });
   app.post('/w/:id/compra/:sale/entrar', async (req, res) => {
     await slowDown(portalOf(res), req, saleOf(res).mac);
-    res.json({ go: await enterWith(portalOf(res), saleOf(res)) });
+    res.json({ go: await enterWith(portalOf(res), saleOf(res), backTo(res, 'dentro')) });
   });
 
   app.post('/w/:id/meus-dados', rateLimitRedis({ windowSec: 3600, max: 30, keyPrefix: 'guest-request' }), async (req, res) => {

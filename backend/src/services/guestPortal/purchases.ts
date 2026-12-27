@@ -6,7 +6,7 @@ import { listPlans, type Plan } from '../hotspotPlans';
 import { gatewayAccount } from '../payments/gateways';
 import { chargeState, createCharge, PIX_MINUTES, SELLS } from '../payments/pix';
 import { PaymentError } from '../payments/providers';
-import { BOUGHT, createLogin, createShortLogin, loginUrl, onRouter, recordAccess, routerOf } from './access';
+import { BOUGHT, createLogin, createShortLogin, letIn, loginUrl, onRouter, recordAccess, routerOf } from './access';
 import { PortalError } from './config';
 import type { GuestData } from './registrations';
 import { openPortal, type Portal } from './store';
@@ -27,9 +27,6 @@ export interface Purchase {
   created_at: Date; expires_at: Date; paid_at: Date | null; delivered_at: Date | null;
   whatsapp: 'waiting' | 'sent' | 'failed' | null;
 }
-
-/** Short connections to pay, per person and per phone, in a day. */
-const PAY_TIMES = 3;
 
 export async function plansOf(portal: Portal): Promise<Plan[]> {
   if (!portal.config.pix || !portal.config.gateway_id) return [];
@@ -127,35 +124,43 @@ export async function payingUntil(portal: Portal, p: Purchase): Promise<Date | n
   return row?.until && row.until.getTime() > Date.now() ? row.until : null;
 }
 
-/** A few minutes online to pay; the page is where the router sends the phone next. */
+/** End the minutes to pay this person has, or the router would answer "already in" to the next login. */
+async function endPayTime(portal: Portal, registrationId: number): Promise<void> {
+  const short = await query<{ username: string }>(`SELECT username FROM guest_accesses WHERE registration_id = $1 AND kind = 'pay' AND created_at > NOW() - INTERVAL '1 day'`, [registrationId]);
+  if (short.length === 0) return;
+  const { device } = await routerOf(portal);
+  const names = new Set(short.map((s) => s.username));
+  await onRouter(device, async (c) => {
+    const users = (await c.getHotspotUsers()).filter((u) => names.has(u['name'] ?? '') && u['disabled'] !== 'true');
+    const active = users.length > 0 ? await c.getHotspotSessions() : [];
+    for (const u of users) await c.endHotspotUser(u['.id'], u['name'], active.filter((a) => a['user'] === u['name']).map((a) => a['.id']));
+  }).catch((e) => console.warn(`[guest-pix] ${logSafe(device.name)}: ${logSafe((e as Error).message)}`));
+}
+
+/** A few minutes online to pay, and where the phone goes next: the page, or the router's login on the way to it. */
 export async function timeToPay(portal: Portal, p: Purchase, page: string): Promise<string> {
   if (p.status !== 'pending' || p.expires_at.getTime() < Date.now()) throw new PortalError('Este Pix venceu. Escolha o plano de novo.', 409);
-  const used = await queryOne<{ n: number }>(
+  const times = portal.config.pix_times;
+  const used = times === 0 ? null : await queryOne<{ n: number }>(
     `SELECT COUNT(*)::int AS n FROM guest_accesses a JOIN guest_registrations r ON r.id = a.registration_id
       WHERE r.portal_id = $1 AND a.kind = 'pay' AND a.created_at > NOW() - INTERVAL '1 day'
         AND (r.cpf_hash = (SELECT cpf_hash FROM guest_registrations WHERE id = $2) OR a.mac = $3)`, [portal.id, p.registration_id, p.mac]);
-  if (used!.n >= PAY_TIMES) throw new PortalError('Você já usou a internet para pagar hoje. Pague usando os dados móveis ou outro aparelho.', 409);
+  if (used && used.n >= times) throw new PortalError('Você já usou a internet para pagar hoje. Pague usando os dados móveis ou outro aparelho.', 409);
+  await endPayTime(portal, p.registration_id!);
   const login = await createShortLogin(portal, 'pay', portal.config.pix_minutes);
   await recordAccess(p.registration_id!, 'pay', login.username, p.mac);
+  if (await letIn((await routerOf(portal)).device, p.mac, login.username, login.password)) return page;
   return loginUrl(p.link, portal.router, login.username, login.password, page);
 }
 
-/** The way in with what was bought. The minutes to pay end here, or the router would answer "already in". */
-export async function enterWith(portal: Portal, p: Purchase): Promise<string> {
+/** The way in with what was bought; the minutes to pay end here. */
+export async function enterWith(portal: Portal, p: Purchase, page: string): Promise<string> {
   if (p.status !== 'paid' || !p.delivered_at || !p.code) throw new PortalError('Estamos liberando o seu acesso. Espere alguns segundos.', 409);
   if (p.registration_id !== null) {
-    const short = await query<{ username: string }>(`SELECT username FROM guest_accesses WHERE registration_id = $1 AND kind = 'pay' AND created_at > NOW() - INTERVAL '1 day'`, [p.registration_id]);
-    if (short.length > 0) {
-      const { device } = await routerOf(portal);
-      const names = new Set(short.map((s) => s.username));
-      await onRouter(device, async (c) => {
-        const users = (await c.getHotspotUsers()).filter((u) => names.has(u['name'] ?? ''));
-        const active = users.length > 0 ? await c.getHotspotSessions() : [];
-        for (const u of users) await c.endHotspotUser(u['.id'], u['name'], active.filter((a) => a['user'] === u['name']).map((a) => a['.id']));
-      }).catch((e) => console.warn(`[guest-pix] ${logSafe(device.name)}: ${logSafe((e as Error).message)}`));
-    }
+    await endPayTime(portal, p.registration_id);
     await recordAccess(p.registration_id, 'pix', p.code, p.mac);
   }
+  if (await letIn((await routerOf(portal)).device, p.mac, p.code, '')) return page;
   return loginUrl(p.link, portal.router, p.code, '');
 }
 

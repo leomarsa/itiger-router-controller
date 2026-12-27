@@ -151,6 +151,19 @@ export async function createShortLogin(portal: Portal, kind: keyof typeof SHORT,
   return { username, password };
 }
 
+/**
+ * Put a phone that is on the hotspot online, without its browser having to
+ * open the router's address. False when the router doesn't see that phone or
+ * refuses it: the login address is still there for that.
+ */
+export async function letIn(device: DeviceRow, mac: string | null, username: string, password: string): Promise<boolean> {
+  if (!mac) return false;
+  let online = false;
+  await onRouter(device, async (c) => { online = await c.loginHotspotHost(mac, username, password); })
+    .catch((e) => console.warn(`[guest-portal] ${logSafe(device.name)}: ${logSafe((e as Error).message)}`));
+  return online;
+}
+
 // ─── Where the guest goes to log in ──────────────────────────────────────────
 
 const PRIVATE = /^(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d{1,3}\.\d{1,3}$/;

@@ -6,6 +6,14 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.29.2 - 2026-12-27
+
+### Improvements
+- **Internet to pay by Pix, with no limit of times**: each tap on the button gives the minutes again. If someone abuses it to browse without paying, set **Times a day** on the **Guest page**. The limit starts off, also on the pages that already exist.
+
+### Fixes
+- The internet to pay, and the one of the plan that was bought, are now opened by the server straight on the router. Before, they depended on the phone opening an address on the router, and the turn was spent even when it didn't.
+
 ## 2.29.1 - 2026-12-27
 
 ### Improvements

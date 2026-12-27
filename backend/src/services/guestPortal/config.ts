@@ -27,6 +27,8 @@ export interface PortalConfig {
   gateway_id: number | null;
   /** Minutes online to open the bank's app and pay. */
   pix_minutes: number;
+  /** How many times a day a person, or a phone, can have those minutes; 0 for no limit. */
+  pix_times: number;
   /** Send the code that was bought by WhatsApp, to the phone of the registration. */
   pix_whatsapp: boolean;
   /** The seller's address, which a sale online must show (Decreto 7.962/2013, art. 2). */
@@ -47,7 +49,7 @@ export const DEFAULT_CONFIG: PortalConfig = {
   template: 'pousada', brand: 'iTiger', title: 'Bem-vindo ao nosso Wi-Fi', subtitle: 'Faça um cadastro rápido para usar a internet.',
   highlight: '', footer: '', color: '',
   voucher: true, free: false, free_minutes: 30, free_every_hours: 24,
-  pix: false, gateway_id: null, pix_minutes: 3, pix_whatsapp: true, seller_address: '',
+  pix: false, gateway_id: null, pix_minutes: 3, pix_times: 0, pix_whatsapp: true, seller_address: '',
   ask_address: false, address_purpose: 'emitir nota ou recibo',
   controller: '', document: '', contact: '', retention_months: 12,
   privacy: DEFAULT_PRIVACY, terms: DEFAULT_TERMS,
@@ -92,7 +94,7 @@ export function parseConfig(body: unknown): PortalConfig {
     free_minutes: whole(b.get('free_minutes'), 5, 10_080, 'Minutos grátis'),
     free_every_hours: whole(b.get('free_every_hours'), 1, 8_760, 'Intervalo do acesso grátis'),
     pix: b.get('pix') === true, gateway_id: b.get('gateway_id') === null ? null : whole(b.get('gateway_id'), 1, 2 ** 31 - 1, 'Conta que recebe'),
-    pix_minutes: whole(b.get('pix_minutes'), 3, 30, 'Minutos para pagar'), pix_whatsapp: b.get('pix_whatsapp') === true, seller_address: text('seller_address'),
+    pix_minutes: whole(b.get('pix_minutes'), 3, 30, 'Minutos para pagar'), pix_times: whole(b.get('pix_times'), 0, 50, 'Vezes por dia'), pix_whatsapp: b.get('pix_whatsapp') === true, seller_address: text('seller_address'),
     ask_address: b.get('ask_address') === true, address_purpose: text('address_purpose'),
     controller: text('controller'), document: text('document').replace(/[\s./-]/g, '').toUpperCase(), contact: text('contact'),
     retention_months: whole(b.get('retention_months'), 1, 60, 'Prazo de guarda'),

@@ -6,6 +6,14 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.29.2 - 2026-12-27
+
+### Melhorias
+- **Internet para pagar o Pix sem limite de vezes**: cada toque no botão libera os minutos de novo. Se alguém abusar para navegar sem pagar, defina **Vezes por dia** na **Página do visitante**. O limite começa desligado, também nas páginas que já existem.
+
+### Correções
+- A internet para pagar, e a do plano comprado, agora são liberadas pelo servidor direto no roteador. Antes dependiam de o celular abrir um endereço do roteador, e a vez era gasta mesmo quando ele não abria.
+
 ## 2.29.1 - 2026-12-27
 
 ### Melhorias

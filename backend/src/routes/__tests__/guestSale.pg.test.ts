@@ -58,6 +58,7 @@ class FakeRouter {
     const i = rows.findIndex((r) => r['.id'] === params['.id']);
     if (verb === 'add') { if (menu !== '/file' || this.keepFiles) rows.push({ '.id': `*${++this.n}`, ...params }); }
     else if (verb === 'set') Object.assign(rows[i]!, params);
+    else if (verb === 'login') rows.push({ '.id': `*${++this.n}`, user: params['user']!, address: params['ip']!, 'mac-address': params['mac-address']! });
     else if (verb === 'remove') rows.splice(i, 1);
     else return rows.map((r) => ({ ...r }));
     return [];
@@ -306,6 +307,25 @@ suite('selling by Pix', () => {
     expect(router.rows(`${HS}/user`)).toEqual([]);
   });
 
+  it('lets the phone in from here when the router sees it', async () => {
+    const page = await open();
+    const sale = (await buy(page, GUEST)).body.page as string;
+    router.rows(`${HS}/host`).push({ '.id': '*H', 'mac-address': MAC, address: '10.5.50.7', 'to-address': '10.5.50.7' });
+    expect((await go(sale, 'navegar')).body.go).toBe(`https://wifi.exemplo.com.br${sale}?livre=1`);
+    const [pay] = router.rows(`${HS}/active`);
+    expect(pay).toMatchObject({ address: '10.5.50.7', 'mac-address': MAC, user: expect.stringMatching(/^p-/) });
+    expect((await go(sale, 'navegar')).status).toBe(200);
+    expect(router.rows(`${HS}/active`)).toHaveLength(1);
+    expect(router.rows(`${HS}/active`)[0]!['user']).not.toBe(pay!['user']);
+    Object.assign(orders.get('ORD1')!, { status: 'processed', status_detail: 'accredited' });
+    expect(await state(sale)).toBe('ready');
+    // Paid while online to pay: not in with the code yet.
+    expect((await request(guests).get(`${sale}?livre=1`)).text).toContain('Entrar na internet');
+    expect((await go(sale, 'entrar')).body.go).toBe(`https://wifi.exemplo.com.br${sale}?dentro=1`);
+    expect(router.rows(`${HS}/active`)).toEqual([expect.objectContaining({ user: router.rows(`${HS}/user`).at(-1)!['name'] })]);
+    expect((await request(guests).get(`${sale}?dentro=1`)).text).toContain('Você está na internet');
+  });
+
   it('limits the minutes to pay, asks for the e-mail, and does not charge twice', async () => {
     const page = await open();
     expect((await buy(page, { ...GUEST, email: 'marina' })).body.error).toMatch(/E-mail inválido/);
@@ -320,7 +340,12 @@ suite('selling by Pix', () => {
     expect(orders.size).toBe(1);
     const tries = [];
     for (let i = 0; i < 4; i++) tries.push((await go(r.body.page, 'navegar')).status);
-    expect(tries).toEqual([200, 200, 200, 409]);
+    expect(tries).toEqual([200, 200, 200, 200]);
+    // Each one ends the one before: one person never holds two.
+    expect(router.rows(`${HS}/user`).filter((u) => u['disabled'] !== 'yes')).toHaveLength(1);
+    await open({ pix_times: 5 });
+    expect((await go(r.body.page, 'navegar')).status).toBe(200);
+    expect((await go(r.body.page, 'navegar')).status).toBe(409);
     mpUp = false;
     const other = (await db.queryOne<{ id: number }>(`INSERT INTO hotspot_plans (name, price_cents, minutes) VALUES ('Uma hora', 300, 60) RETURNING id`))!.id;
     expect((await buy(page, { plan: other }, cookieOf(voucher))).status).toBe(503);

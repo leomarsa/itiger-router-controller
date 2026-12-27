@@ -5018,6 +5018,15 @@ export class DeviceCollector {
     return name;
   }
 
+  /** Log in a phone that is already on the hotspot. Returns whether it is online with that user. */
+  async loginHotspotHost(mac: string, user: string, password: string): Promise<boolean> {
+    const hosts = await this.client.execute('/ip/hotspot/host/print', { '.proplist': 'mac-address,address,to-address' });
+    const host = hosts.filter((h) => h['mac-address'] === mac).at(-1);
+    if (!host) return false;
+    await this.client.execute('/ip/hotspot/active/login', { user, password, 'mac-address': mac, ip: host['to-address'] || host['address'] });
+    return (await this.getHotspotSessions()).some((a) => a['user'] === user && a['mac-address'] === mac);
+  }
+
   /** End a hotspot user: no new logins, and off the network now. */
   async endHotspotUser(id: string, name: string, sessionIds: string[]): Promise<void> {
     await this.client.execute('/ip/hotspot/user/set', { '.id': id, disabled: 'yes' });
