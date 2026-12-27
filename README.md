@@ -39,9 +39,21 @@ Contribuição de **[Leomar Soares](https://github.com/leomarsa)** ao projeto or
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/pagina/tela-pppoe.webp" width="100%" alt="Concentrador PPPoE: saúde do roteador, clientes conectados e tráfego" />
+      <img src="docs/pagina/tela-saude.webp" width="100%" alt="Saúde de um equipamento: gráficos de CPU, memória e temperatura em 24 horas" />
+      <h3>Saúde dos equipamentos</h3>
+      <p>CPU, memória e temperatura em gráficos de 1 hora a 30 dias. O aviso de CPU em 70% e o de temperatura em 50 °C já vêm ligados, e os limites são seus. <a href="docs/alerting.md">Como funciona</a></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/pagina/tela-servidor.webp" width="100%" alt="Painel com a saúde do servidor: CPU, memória, tempo ligado, temperatura e disco" />
+      <h3>Saúde do servidor</h3>
+      <p>CPU, memória, temperatura e disco da máquina onde o iTiger está instalado, no topo do Painel. A leitura é a cada 15 segundos.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/pagina/tela-pppoe.webp" width="100%" alt="Concentrador PPPoE: clientes conectados e gráficos de saúde do roteador e de tráfego" />
       <h3>Concentrador PPPoE</h3>
-      <p>Clientes PPPoE e L2TP: quem está conectado, velocidade, consumo e aviso de queda em massa. Só lê o roteador. <a href="docs/network-services.md#ppp-concentrator">Como funciona</a></p>
+      <p>Clientes PPPoE e L2TP: quem está conectado, velocidade, consumo, saúde do roteador em gráficos e aviso de queda em massa. Só lê o roteador. <a href="docs/network-services.md#ppp-concentrator">Como funciona</a></p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/pagina/tela-ptp.webp" width="100%" alt="Janela de um enlace PtP: qualidade, sinal e taxa dos dois lados, gráficos de 24 horas e quedas" />
@@ -56,9 +68,9 @@ Contribuição de **[Leomar Soares](https://github.com/leomarsa)** ao projeto or
       <p>Avisos pela sua <a href="https://github.com/EvolutionAPI/evolution-api">Evolution API</a> para usuários, contatos e grupos, de todos os sites ou só dos marcados. <a href="docs/alerting.md#whatsapp-evolution-api">Como funciona</a></p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/pagina/tela-usuarios.webp" width="100%" alt="Usuários por site: contato, perfil e sites de cada usuário" />
+      <img src="docs/pagina/tela-usuarios.webp" width="100%" alt="Usuários por site: nome, contato, perfil e sites de cada usuário" />
       <h3>Usuários por site</h3>
-      <p>Cada usuário só vê e só mexe nos equipamentos dos sites marcados para ele. O cadastro guarda também o WhatsApp e o e-mail. <a href="docs/sites.md#per-site-access">Como funciona</a></p>
+      <p>Cada usuário só vê e só mexe nos equipamentos dos sites marcados para ele. O cadastro guarda também o nome, o WhatsApp e o e-mail. <a href="docs/sites.md#per-site-access">Como funciona</a></p>
     </td>
   </tr>
   <tr>
@@ -87,7 +99,7 @@ Contribuição de **[Leomar Soares](https://github.com/leomarsa)** ao projeto or
   </tr>
 </table>
 
-O sistema também avisa quando a CPU ou a memória fica alta por 5 minutos seguidos.
+Um sino na barra do topo mostra quantos equipamentos têm RouterOS ou RouterBOOT novo.
 
 ## Base do sistema
 

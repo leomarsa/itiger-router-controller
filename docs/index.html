@@ -33,6 +33,7 @@
      <ul class="panel" id="lista">
        <li><a href="#geo"><b>Painel GEO</b>Todos os equipamentos no mapa, ao vivo</a></li>
        <li><a href="#acesso"><b>Acesso remoto</b>Winbox, WebFig e SSH sem IP público</a></li>
+       <li><a href="#saude"><b>Saúde dos equipamentos</b>CPU, memória e temperatura ao longo do tempo</a></li>
        <li><a href="#pppoe"><b>Concentrador PPPoE</b>Clientes conectados, velocidade e consumo</a></li>
        <li><a href="#ptp"><b>Enlaces PtP</b>Sinal, taxa e quedas dos rádios</a></li>
        <li><a href="#whatsapp"><b>Alertas no WhatsApp</b>O aviso certo para a pessoa certa</a></li>
@@ -76,6 +77,8 @@
  <div class="stage" role="group" aria-label="Telas dos módulos">
    <img data-src="pagina/tela-geo.webp" data-name="Painel GEO" data-text="Todos os equipamentos no mapa, ao vivo" alt="Painel GEO" width="1640" height="1265">
    <img data-src="pagina/tela-acesso.webp" data-name="Acesso remoto" data-text="Winbox, WebFig e SSH sem IP público" alt="Acesso remoto" width="1640" height="1265">
+   <img data-src="pagina/tela-saude.webp" data-name="Saúde dos equipamentos" data-text="CPU, memória e temperatura ao longo do tempo" alt="Saúde dos equipamentos" width="1640" height="1265">
+   <img data-src="pagina/tela-servidor.webp" data-name="Saúde do servidor" data-text="A máquina do iTiger também é acompanhada" alt="Saúde do servidor" width="1640" height="1265">
    <img data-src="pagina/tela-pppoe.webp" data-name="Concentrador PPPoE" data-text="Clientes conectados, velocidade e consumo" alt="Concentrador PPPoE" width="1640" height="1265">
    <img data-src="pagina/tela-ptp.webp" data-name="Enlaces PtP" data-text="Sinal, taxa e quedas dos rádios" alt="Enlaces PtP" width="1640" height="1264">
    <img data-src="pagina/tela-whatsapp.webp" data-name="Alertas no WhatsApp" data-text="O aviso certo para a pessoa certa" alt="Alertas no WhatsApp" width="1640" height="1265">
@@ -134,16 +137,25 @@
   <div class="shot"><img loading="lazy" src="pagina/tela-acesso.webp" width="1640" height="1265" alt="Acesso remoto: um acesso aberto, com prazo, e a lista de roteadores conectados pelo túnel"></div>
  </article>
 
- <article class="mod" id="pppoe">
+ <article class="mod" id="saude">
+  <div>
+   <h3>A saúde da rede, em gráficos</h3>
+   <p>CPU, memória e temperatura de cada equipamento, de 1 hora a 30 dias. O painel avisa quando a CPU ou a temperatura passa do limite que você definir.</p>
+   <ul><li>Alertas já ligados: CPU em 70% e temperatura em 50 °C</li><li>Média e pico de CPU no mesmo gráfico</li><li>Saúde do servidor do iTiger, com o espaço em disco</li><li>Sino com os equipamentos que têm RouterOS novo</li></ul>
+  </div>
+  <div class="shot"><img loading="lazy" src="pagina/tela-saude.webp" width="1640" height="1265" alt="Visão geral de um equipamento: CPU, memória, tempo ligado e gráficos de 24 horas de CPU, memória e temperatura"></div>
+ </article>
+
+ <article class="mod flip" id="pppoe">
   <div>
    <h3>Clientes PPPoE sob acompanhamento</h3>
    <p>Veja quem está conectado, a velocidade e o consumo de cada cliente PPPoE ou L2TP autenticado no próprio MikroTik.</p>
-   <ul><li>Alerta de queda em massa</li><li>Histórico de conexões por cliente</li><li>CPU, memória e temperatura do concentrador</li><li>Somente leitura: nada muda no roteador</li></ul>
+   <ul><li>Alerta de queda em massa</li><li>Histórico de conexões por cliente</li><li>Gráficos de CPU, memória e temperatura do concentrador</li><li>Somente leitura: nada muda no roteador</li></ul>
   </div>
-  <div class="shot"><img loading="lazy" src="pagina/tela-pppoe.webp" width="1640" height="1265" alt="Concentrador PPPoE: saúde do roteador, 206 clientes conectados, gráficos de clientes e de tráfego e a lista de clientes"></div>
+  <div class="shot"><img loading="lazy" src="pagina/tela-pppoe.webp" width="1640" height="1265" alt="Concentrador PPPoE: 206 clientes conectados e gráficos de CPU, memória, temperatura, clientes e tráfego"></div>
  </article>
 
- <article class="mod flip" id="ptp">
+ <article class="mod" id="ptp">
   <div>
    <h3>Enlaces PtP medidos nas duas pontas</h3>
    <p>O painel identifica o par AP e Station e acompanha sinal, qualidade e taxa dos dois lados. Cada enlace é comparado com o seu próprio padrão.</p>
@@ -151,21 +163,21 @@
   </div>
   <div class="shot"><img loading="lazy" src="pagina/tela-ptp.webp" width="1640" height="1264" alt="Janela de um enlace PtP: qualidade, sinal e taxa dos dois lados, gráficos de 24 horas e quedas"></div>
  </article>
- <article class="mod" id="whatsapp">
+ <article class="mod flip" id="whatsapp">
   <div>
    <h3>Alertas no WhatsApp de quem resolve</h3>
    <p>Defina quais alertas saem pelo WhatsApp e quem recebe os de cada site. O envio usa a sua própria Evolution API.</p>
-   <ul><li>Usuários, contatos avulsos e grupos</li><li>Equipamento fora do ar, CPU e memória altas</li><li>Textos editáveis, histórico e reenvio automático</li></ul>
+   <ul><li>Usuários, contatos avulsos e grupos</li><li>Equipamento fora do ar, CPU, memória e temperatura altas</li><li>Textos editáveis, histórico e reenvio automático</li></ul>
   </div>
   <div class="shot"><img loading="lazy" src="pagina/tela-whatsapp.webp" width="1564" height="1206" alt="WhatsApp: destinatários dos alertas e os sites que cada um acompanha"></div>
  </article>
- <article class="mod flip" id="usuarios">
+ <article class="mod" id="usuarios">
   <div>
    <h3>Permissões por usuário e por site</h3>
    <p>Cada pessoa vê e opera somente os sites que lhe cabem. Assim, a equipe cresce sem abrir a rede inteira para todos.</p>
-   <ul><li>Perfis Administrador, Operador e Leitura</li><li>WhatsApp e e-mail no cadastro do usuário</li><li>Visão única de quem acessa o quê</li></ul>
+   <ul><li>Perfis Administrador, Operador e Leitura</li><li>Nome, WhatsApp e e-mail no cadastro do usuário</li><li>Visão única de quem acessa o quê</li></ul>
   </div>
-  <div class="shot"><img loading="lazy" src="pagina/tela-usuarios.webp" width="1640" height="1265" alt="Usuários: contato, perfil e sites a que cada um tem acesso"></div>
+  <div class="shot"><img loading="lazy" src="pagina/tela-usuarios.webp" width="1640" height="1265" alt="Usuários: nome, contato, perfil e sites a que cada um tem acesso"></div>
  </article>
 
  <div class="trio">
@@ -304,7 +316,7 @@
   <div class="wrap">
    <div class="cols">
     <div class="mark"><b>iTiger Router Controller</b><p>Gestão profissional de redes MikroTik no seu próprio servidor.</p></div>
-    <div><h3>Módulos</h3><ul class="two"><li><a href="#geo">Painel GEO</a></li><li><a href="#acesso">Acesso remoto</a></li><li><a href="#pppoe">Concentrador PPPoE</a></li><li><a href="#ptp">Enlaces PtP</a></li><li><a href="#whatsapp">Alertas no WhatsApp</a></li><li><a href="#usuarios">Usuários por site</a></li><li><a href="#local">Local e contato</a></li><li><a href="#organizacao">Organização</a></li><li><a href="#versoes">Versões e novidades</a></li></ul></div>
+    <div><h3>Módulos</h3><ul class="two"><li><a href="#geo">Painel GEO</a></li><li><a href="#acesso">Acesso remoto</a></li><li><a href="#saude">Saúde dos equipamentos</a></li><li><a href="#pppoe">Concentrador PPPoE</a></li><li><a href="#ptp">Enlaces PtP</a></li><li><a href="#whatsapp">Alertas no WhatsApp</a></li><li><a href="#usuarios">Usuários por site</a></li><li><a href="#local">Local e contato</a></li><li><a href="#organizacao">Organização</a></li><li><a href="#versoes">Versões e novidades</a></li></ul></div>
     <div><h3>Projeto</h3><ul><li><a href="https://github.com/leomarsa/itiger-router-controller">Código-fonte</a></li><li><a href="https://github.com/leomarsa/itiger-router-controller/tree/main/docs">Documentação</a></li><li><a href="https://github.com/leomarsa/itiger-router-controller/blob/main/CHANGELOG.md">O que mudou</a></li><li><a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">Projeto original</a></li></ul></div>
     <div><h3>Idioma</h3><ul class="tongues"><li><a href="./" hreflang="pt-BR" lang="pt-BR" aria-current="page"><img src="pagina/bandeira-br.svg" alt="" width="22" height="16">Português</a></li><li><a href="en/" hreflang="en" lang="en"><img src="pagina/bandeira-us.svg" alt="" width="22" height="16">English</a></li><li><a href="fr/" hreflang="fr" lang="fr"><img src="pagina/bandeira-fr.svg" alt="" width="22" height="16">Français</a></li></ul></div>
    </div>

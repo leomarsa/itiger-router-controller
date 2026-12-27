@@ -33,6 +33,7 @@
      <ul class="panel" id="lista">
        <li><a href="#geo"><b>Panneau GEO</b>Tous les équipements sur la carte, en direct</a></li>
        <li><a href="#acesso"><b>Accès à distance</b>Winbox, WebFig et SSH sans IP publique</a></li>
+       <li><a href="#saude"><b>Santé des équipements</b>CPU, mémoire et température dans le temps</a></li>
        <li><a href="#pppoe"><b>Concentrateur PPPoE</b>Clients connectés, débit et consommation</a></li>
        <li><a href="#ptp"><b>Liaisons PtP</b>Signal, débit et coupures de vos radios</a></li>
        <li><a href="#whatsapp"><b>Alertes sur WhatsApp</b>La bonne alerte à la bonne personne</a></li>
@@ -76,6 +77,8 @@
  <div class="stage" role="group" aria-label="Écrans des modules">
    <img data-src="../pagina/tela-en-geo.webp" data-name="Panneau GEO" data-text="Tous les équipements sur la carte, en direct" alt="Panneau GEO" width="1640" height="1265">
    <img data-src="../pagina/tela-en-acesso.webp" data-name="Accès à distance" data-text="Winbox, WebFig et SSH sans IP publique" alt="Accès à distance" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-saude.webp" data-name="Santé des équipements" data-text="CPU, mémoire et température dans le temps" alt="Santé des équipements" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-servidor.webp" data-name="Santé du serveur" data-text="La machine d’iTiger est suivie aussi" alt="Santé du serveur" width="1640" height="1265">
    <img data-src="../pagina/tela-en-pppoe.webp" data-name="Concentrateur PPPoE" data-text="Clients connectés, débit et consommation" alt="Concentrateur PPPoE" width="1640" height="1265">
    <img data-src="../pagina/tela-en-ptp.webp" data-name="Liaisons PtP" data-text="Signal, débit et coupures de vos radios" alt="Liaisons PtP" width="1640" height="1264">
    <img data-src="../pagina/tela-en-whatsapp.webp" data-name="Alertes sur WhatsApp" data-text="La bonne alerte à la bonne personne" alt="Alertes sur WhatsApp" width="1640" height="1265">
@@ -134,16 +137,25 @@
   <div class="shot"><img loading="lazy" src="../pagina/tela-en-acesso.webp" width="1640" height="1265" alt="Accès à distance : un accès ouvert à durée limitée et la liste des routeurs connectés par le tunnel"></div>
  </article>
 
- <article class="mod" id="pppoe">
+ <article class="mod" id="saude">
+  <div>
+   <h3>La santé du réseau, en graphiques</h3>
+   <p>CPU, mémoire et température de chaque équipement, d’une heure à 30 jours. Le panneau vous avertit quand le CPU ou la température dépasse la limite que vous fixez.</p>
+   <ul><li>Alertes déjà actives : CPU à 70 % et température à 50 °C</li><li>Moyenne et pic de CPU sur le même graphique</li><li>Santé du serveur iTiger, avec l’espace disque</li><li>Une cloche avec les équipements à mettre à jour</li></ul>
+  </div>
+  <div class="shot"><img loading="lazy" src="../pagina/tela-en-saude.webp" width="1640" height="1265" alt="Vue d’ensemble d’un équipement : CPU, mémoire, temps de marche et graphiques sur 24 heures de CPU, mémoire et température"></div>
+ </article>
+
+ <article class="mod flip" id="pppoe">
   <div>
    <h3>Vos clients PPPoE sous surveillance</h3>
    <p>Voyez qui est connecté, ainsi que le débit et la consommation de chaque client PPPoE ou L2TP authentifié sur le MikroTik lui-même.</p>
-   <ul><li>Alerte de coupure massive</li><li>Historique des connexions par client</li><li>CPU, mémoire et température du concentrateur</li><li>Lecture seule : rien ne change sur le routeur</li></ul>
+   <ul><li>Alerte de coupure massive</li><li>Historique des connexions par client</li><li>Graphiques de CPU, mémoire et température du concentrateur</li><li>Lecture seule : rien ne change sur le routeur</li></ul>
   </div>
-  <div class="shot"><img loading="lazy" src="../pagina/tela-en-pppoe.webp" width="1640" height="1265" alt="Concentrateur PPPoE : état du routeur, 206 clients connectés, graphiques des clients et du trafic et liste des clients"></div>
+  <div class="shot"><img loading="lazy" src="../pagina/tela-en-pppoe.webp" width="1640" height="1265" alt="Concentrateur PPPoE : 206 clients connectés et graphiques de CPU, mémoire, température, clients et trafic"></div>
  </article>
 
- <article class="mod flip" id="ptp">
+ <article class="mod" id="ptp">
   <div>
    <h3>Des liaisons PtP mesurées aux deux extrémités</h3>
    <p>Le panneau reconnaît la paire AP et Station et suit le signal, la qualité et le débit des deux côtés. Chaque liaison est comparée à son propre niveau habituel.</p>
@@ -151,21 +163,21 @@
   </div>
   <div class="shot"><img loading="lazy" src="../pagina/tela-en-ptp.webp" width="1640" height="1264" alt="Fenêtre d’une liaison PtP : qualité, signal et débit des deux côtés, graphiques sur 24 heures et coupures"></div>
  </article>
- <article class="mod" id="whatsapp">
+ <article class="mod flip" id="whatsapp">
   <div>
    <h3>Des alertes WhatsApp pour ceux qui interviennent</h3>
    <p>Choisissez les alertes envoyées par WhatsApp et qui reçoit celles de chaque site. L’envoi passe par votre propre Evolution API.</p>
-   <ul><li>Utilisateurs, autres contacts et groupes</li><li>Équipement hors ligne, CPU et mémoire élevés</li><li>Messages modifiables, historique et renvoi automatique</li></ul>
+   <ul><li>Utilisateurs, autres contacts et groupes</li><li>Équipement hors ligne, CPU, mémoire ou température élevés</li><li>Messages modifiables, historique et renvoi automatique</li></ul>
   </div>
   <div class="shot"><img loading="lazy" src="../pagina/tela-en-whatsapp.webp" width="1564" height="1206" alt="WhatsApp : destinataires des alertes et sites suivis par chacun"></div>
  </article>
- <article class="mod flip" id="usuarios">
+ <article class="mod" id="usuarios">
   <div>
    <h3>Des droits par utilisateur et par site</h3>
    <p>Chacun ne voit et ne gère que les sites qui lui sont confiés. L’équipe peut grandir sans ouvrir tout le réseau à tout le monde.</p>
-   <ul><li>Profils Administrateur, Opérateur et Lecture</li><li>WhatsApp et e-mail dans la fiche de l’utilisateur</li><li>Une vue unique de qui accède à quoi</li></ul>
+   <ul><li>Profils Administrateur, Opérateur et Lecture</li><li>Nom, WhatsApp et e-mail dans la fiche de l’utilisateur</li><li>Une vue unique de qui accède à quoi</li></ul>
   </div>
-  <div class="shot"><img loading="lazy" src="../pagina/tela-en-usuarios.webp" width="1640" height="1265" alt="Utilisateurs : contact, profil et sites accessibles à chacun"></div>
+  <div class="shot"><img loading="lazy" src="../pagina/tela-en-usuarios.webp" width="1640" height="1265" alt="Utilisateurs : nom, contact, profil et sites accessibles à chacun"></div>
  </article>
 
  <div class="trio">
@@ -304,7 +316,7 @@
   <div class="wrap">
    <div class="cols">
     <div class="mark"><b>iTiger Router Controller</b><p>Gestion professionnelle de réseaux MikroTik sur votre propre serveur.</p></div>
-    <div><h3>Modules</h3><ul class="two"><li><a href="#geo">Panneau GEO</a></li><li><a href="#acesso">Accès à distance</a></li><li><a href="#pppoe">Concentrateur PPPoE</a></li><li><a href="#ptp">Liaisons PtP</a></li><li><a href="#whatsapp">Alertes sur WhatsApp</a></li><li><a href="#usuarios">Utilisateurs par site</a></li><li><a href="#local">Lieu et contact</a></li><li><a href="#organizacao">Organisation</a></li><li><a href="#versoes">Versions et nouveautés</a></li></ul></div>
+    <div><h3>Modules</h3><ul class="two"><li><a href="#geo">Panneau GEO</a></li><li><a href="#acesso">Accès à distance</a></li><li><a href="#saude">Santé des équipements</a></li><li><a href="#pppoe">Concentrateur PPPoE</a></li><li><a href="#ptp">Liaisons PtP</a></li><li><a href="#whatsapp">Alertes sur WhatsApp</a></li><li><a href="#usuarios">Utilisateurs par site</a></li><li><a href="#local">Lieu et contact</a></li><li><a href="#organizacao">Organisation</a></li><li><a href="#versoes">Versions et nouveautés</a></li></ul></div>
     <div><h3>Projet</h3><ul><li><a href="https://github.com/leomarsa/itiger-router-controller">Code source</a></li><li><a href="https://github.com/leomarsa/itiger-router-controller/tree/main/docs">Documentation</a></li><li><a href="https://github.com/leomarsa/itiger-router-controller/blob/main/CHANGELOG.en.md">Nouveautés (en anglais)</a></li><li><a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">Projet d’origine</a></li></ul></div>
     <div><h3>Langue</h3><ul class="tongues"><li><a href="../" hreflang="pt-BR" lang="pt-BR"><img src="../pagina/bandeira-br.svg" alt="" width="22" height="16">Português</a></li><li><a href="../en/" hreflang="en" lang="en"><img src="../pagina/bandeira-us.svg" alt="" width="22" height="16">English</a></li><li><a href="../fr/" hreflang="fr" lang="fr" aria-current="page"><img src="../pagina/bandeira-fr.svg" alt="" width="22" height="16">Français</a></li></ul></div>
    </div>
