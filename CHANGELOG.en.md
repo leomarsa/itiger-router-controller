@@ -6,6 +6,16 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.19.0 - 2026-12-27
+
+### What's new
+- **SMS through Infobip**: under Settings, SMS, the administrator enters the address, key and sender of the Infobip account. There is a test message, a history with the delivery of each SMS and a daily limit against unexpected charges.
+- **Recover the password by phone**: "I forgot my password", on the sign-in page, sends a code and lets the person create a new password. It works for those who confirmed a phone under My Password.
+- **Second factor by phone**: each user can have a code by SMS or WhatsApp asked for after the password. The authenticator app is still available and is the safest option.
+- **Server light on the sign-in page**: it shows whether the server is online and able to send codes. While offline, "I forgot my password" isn't shown. Signing in with a password or the authenticator app still works.
+- **Backup codes**: turning on the second factor by phone gives 8 single-use codes, to sign in while the server is offline or without the phone.
+- **Turn off a user's second factor**: under Users & Roles, for someone who lost the phone or the authenticator app.
+
 ## 2.18.0 - 2026-12-27
 
 ### What's new

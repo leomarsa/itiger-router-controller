@@ -6,6 +6,16 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.19.0 - 2026-12-27
+
+### Novidades
+- **SMS pela Infobip**: em Configurações, SMS, o administrador informa o endereço, a chave e o remetente da conta Infobip. Há envio de teste, histórico com a entrega de cada SMS e limite diário contra gastos inesperados.
+- **Recuperar a senha pelo celular**: "Esqueci minha senha", na tela de entrada, envia um código e deixa criar uma senha nova. Vale para quem confirmou um celular em Minha senha.
+- **Segundo fator pelo celular**: cada usuário pode pedir que um código por SMS ou WhatsApp seja exigido depois da senha. O aplicativo autenticador continua disponível e é a opção mais segura.
+- **Indicador do servidor no login**: uma luz mostra se o servidor está online e consegue enviar códigos. Offline, "Esqueci minha senha" não aparece. Entrar com senha ou com o aplicativo autenticador continua funcionando.
+- **Códigos reserva**: quem liga o segundo fator pelo celular recebe 8 códigos de uso único, para entrar com o servidor offline ou sem o celular.
+- **Desligar o segundo fator de um usuário**: em Usuários e perfis, para quem perdeu o celular ou o aplicativo autenticador.
+
 ## 2.18.0 - 2026-12-27
 
 ### Novidades
