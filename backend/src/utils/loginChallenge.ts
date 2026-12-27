@@ -8,7 +8,7 @@
  * Each challenge is signed, tied to the username it was asked for, good for two
  * minutes and for a single try.
  */
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'crypto';
 import { countHit } from '../middleware/rateLimitRedis';
 import { jwtSigningSecret, jwtVerifierSecrets } from './secrets';
 
@@ -55,4 +55,31 @@ export async function challengeSolved(username: string, answer: unknown, now = D
   if (user !== usernameKey(username) || Number(expires) * 1000 < now) return false;
   if (zeroBits(sha256(`${challenge}.${solution}`)) < Number(bits)) return false;
   return (await countHit(`login:challenge:${nonce}`, TTL_S)).count === 1;
+}
+
+/**
+ * The sum a person answers on the login page. A bot can read it too; it turns
+ * away the ones that only fill in fields, and the proof of work costs the rest.
+ */
+export interface LoginQuestion { a: number; b: number; question: string; signature: string }
+
+const QUESTION_TTL_S = 600;
+
+export function newQuestion(now = Date.now()): LoginQuestion {
+  const a = randomInt(1, 10);
+  const b = randomInt(1, 10);
+  const question = ['sum', randomBytes(16).toString('base64url'), a, b, Math.floor(now / 1000) + QUESTION_TTL_S].join('.');
+  return { a, b, question, signature: sign(question, jwtSigningSecret()) };
+}
+
+/** Each question takes one answer, right or wrong. 'invalid': not ours, expired or already answered. */
+export async function checkQuestion(answer: unknown, now = Date.now()): Promise<'right' | 'wrong' | 'invalid'> {
+  const { question, signature, answer: sum } = (answer ?? {}) as Record<string, unknown>;
+  if (typeof question !== 'string' || typeof signature !== 'string' || typeof sum !== 'string') return 'invalid';
+  if (question.length > 100 || !/^[\w-]{43}$/.test(signature)) return 'invalid';
+  if (!jwtVerifierSecrets().some((secret) => same(sign(question, secret), signature))) return 'invalid';
+  const [kind, nonce, a, b, expires] = question.split('.');
+  if (kind !== 'sum' || Number(expires) * 1000 < now) return 'invalid';
+  if ((await countHit(`login:question:${nonce}`, QUESTION_TTL_S)).count !== 1) return 'invalid';
+  return /^\d{1,3}$/.test(sum) && Number(sum) === Number(a) + Number(b) ? 'right' : 'wrong';
 }

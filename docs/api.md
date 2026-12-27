@@ -43,7 +43,8 @@ only the per-address limit applied.
 `/api/auth/login` also needs `challenge`: ask `POST /api/auth/login-challenge` with `{"username"}`,
 which returns `{challenge, bits, signature}`, and find a number `solution` for which the SHA-256 of
 `challenge + "." + solution` starts with `bits` zero bits. Send `{challenge, signature, solution}`.
-It works once, for that username, for 2 minutes. Scripts should use an API token instead, which
+It works once, for that username, for 2 minutes. It needs `question` too: `GET /api/auth/login-question` returns
+`{a, b, question, signature}`; send `{question, signature, answer}` with the sum of `a` and `b` as text. Scripts should use an API token instead, which
 needs none of this.
 
 Setting up two-factor again (`/api/auth/totp/setup`) doesn't touch the authenticator in use:

@@ -6,6 +6,8 @@ import { authApi } from '../services/api';
 import { answerLoginChallenge } from '../utils/loginChallenge';
 import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
+import HumanCheck from '../components/auth/HumanCheck';
+import { useHumanCheck } from '../hooks/useHumanCheck';
 import CircuitBackground from '../components/CircuitBackground';
 
 const SSO_ERRORS = new Map<string, string>([
@@ -54,6 +56,8 @@ export default function LoginPage() {
     }
   }, []);
 
+  const human = useHumanCheck(!totpToken && !loading);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
@@ -78,11 +82,11 @@ export default function LoginPage() {
     }
 
     // Step 1: username + password
-    if (!username || !password) return;
+    if (!username || !password || !human.answer) return;
     setLoading(true);
     setError('');
     try {
-      const { data } = await authApi.login(username, password, await answerLoginChallenge(username));
+      const { data } = await authApi.login(username, password, await answerLoginChallenge(username), human.answer);
       if (data.requires_totp && data.totp_token) {
         setTotpToken(data.totp_token);
         setTimeout(() => totpInputRef.current?.focus(), 50);
@@ -98,6 +102,7 @@ export default function LoginPage() {
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
       setError(msg || 'Login failed. Please check your credentials.');
+      human.renew();
     } finally {
       setLoading(false);
     }
@@ -190,7 +195,7 @@ export default function LoginPage() {
                 />
                 <button
                   type="button"
-                  onClick={() => { setTotpToken(null); setTotpCode(''); setError(''); }}
+                  onClick={() => { setTotpToken(null); setTotpCode(''); setError(''); human.renew(); }}
                   className={`mt-2 text-sm ${isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700'}`}
                 >
                   Back to login
@@ -255,6 +260,8 @@ export default function LoginPage() {
                     </button>
                   </div>
                 </div>
+
+                <HumanCheck check={human} isDark={isDark} />
               </>
             )}
 
@@ -271,7 +278,7 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading || (totpToken ? totpCode.length !== 6 : !username || !password)}
+              disabled={loading || (totpToken ? totpCode.length !== 6 : !username || !password || !human.answer)}
               className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors"
             >
               {loading ? (

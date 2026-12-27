@@ -3,9 +3,9 @@ const down = () => Promise.reject(new Error('ECONNREFUSED'));
 jest.mock('../../config/redis', () => ({ limiterRedis: () => ({ eval: down, get: down, del: down }) }));
 jest.mock('../../config/database', () => ({ query: jest.fn().mockResolvedValue([]) }));
 
-import { solveChallenge } from '../../test/solveChallenge';
+import { answerQuestion, solveChallenge } from '../../test/solveChallenge';
 import { limiterAddress } from '../clientIp';
-import { challengeSolved, difficulty, newChallenge, zeroBits } from '../loginChallenge';
+import { challengeSolved, checkQuestion, difficulty, newChallenge, newQuestion, zeroBits } from '../loginChallenge';
 import { blockedMinutes, MAX_TRIES, recentFailures, recordRightPassword, recordWrongPassword } from '../loginGuard';
 
 beforeAll(() => { process.env.JWT_SECRET = 'a-strong-secret-for-tests-0123456789abcdef'; });
@@ -36,6 +36,28 @@ describe('login challenge', () => {
   it('gets harder with wrong passwords, up to a limit a phone can take', () => {
     expect([0, 1, 3, 15, 1e9].map(difficulty)).toEqual([14, 15, 16, 18, 19]);
     expect(zeroBits(Uint8Array.from([0, 0x10]))).toBe(11);
+  });
+});
+
+describe('login question', () => {
+  it('takes one answer, right or wrong', async () => {
+    const q = newQuestion();
+    expect(await checkQuestion(answerQuestion(q))).toBe('right');
+    expect(await checkQuestion(answerQuestion(q))).toBe('invalid');
+    const other = newQuestion();
+    expect(await checkQuestion(answerQuestion(other, String(other.a + other.b + 1)))).toBe('wrong');
+    expect(await checkQuestion(answerQuestion(other))).toBe('invalid');
+  });
+
+  it('refuses a late, changed or missing question, and a proof of work in its place', async () => {
+    const q = newQuestion();
+    expect(await checkQuestion(answerQuestion(q), Date.now() + 601_000)).toBe('invalid');
+    const easier = q.question.split('.').map((p, i) => (i === 2 ? String(q.a + 1) : p)).join('.');
+    expect(await checkQuestion({ ...answerQuestion(q), question: easier })).toBe('invalid');
+    const c = newChallenge('ana', 0);
+    expect(await checkQuestion({ question: c.challenge, signature: c.signature, answer: '1' })).toBe('invalid');
+    for (const junk of [undefined, 'x', {}, { question: 1 }]) expect(await checkQuestion(junk)).toBe('invalid');
+    expect(await checkQuestion(answerQuestion(q))).toBe('right');
   });
 });
 

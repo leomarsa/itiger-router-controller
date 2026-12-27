@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { zeroBits, type LoginChallenge } from '../utils/loginChallenge';
+import { zeroBits, type LoginChallenge, type LoginQuestion } from '../utils/loginChallenge';
 
 /** Answers a login challenge as the browser does. */
 export function solveChallenge(c: LoginChallenge): { challenge: string; signature: string; solution: string } {
@@ -9,3 +9,5 @@ export function solveChallenge(c: LoginChallenge): { challenge: string; signatur
     }
   }
 }
+
+export const answerQuestion = (q: LoginQuestion, answer = String(q.a + q.b)) => ({ question: q.question, signature: q.signature, answer });

@@ -174,14 +174,22 @@ export async function signOut(): Promise<void> {
 /** `language` is null until the account chooses one; it follows the company's meanwhile. */
 export interface LanguagePreference { language: Language | null; company_language: Language }
 
+export interface LoginQuestion { a: number; b: number; question: string; signature: string }
+
 export const authApi = {
   /** What the browser must solve before a password try; see utils/loginChallenge.ts. */
   loginChallenge: (username: string) =>
     api.post<{ challenge: string; bits: number; signature: string }>('/auth/login-challenge', { username }),
-  login: (username: string, password: string, challenge: { challenge: string; signature: string; solution: string }) =>
+  /** The sum shown on the login page. Each one takes a single answer. */
+  loginQuestion: () => api.get<LoginQuestion>('/auth/login-question'),
+  login: (
+    username: string, password: string,
+    challenge: { challenge: string; signature: string; solution: string },
+    question: { question: string; signature: string; answer: string },
+  ) =>
     api.post<{ token?: string; user?: import('../types').User; requires_totp?: boolean; totp_token?: string }>(
       '/auth/login',
-      { username, password, challenge }
+      { username, password, challenge, question }
     ),
   totpVerify: (totp_token: string, code: string) =>
     api.post<{ token: string; user: import('../types').User }>('/auth/totp/verify', { totp_token, code }),

@@ -98,7 +98,10 @@ the same prompt at its next login.
 
 ## Sign-in protection
 
-Before the password is checked, the browser solves a short calculation that the server issues. A person
+The sign-in page asks for a simple sum, such as 3 + 4, which the server checks before looking at the
+password. A wrong answer brings a new sum and doesn't count as a wrong password.
+
+Also, before the password is checked, the browser solves a short calculation that the server issues. A person
 doesn't notice it; a bot pays for it at every attempt, and it gets up to 32 times heavier while wrong
 passwords keep coming for the same account or address. Nothing is loaded from the internet, so it works on an isolated LAN.
 

@@ -12,7 +12,7 @@ import { validatePassword } from '../utils/passwordPolicy';
 import { sessionResponse } from '../utils/sessionResponse';
 import { passwordLoginEnabled } from '../utils/passwordLogin';
 import { companyLanguage } from '../utils/language';
-import { challengeSolved, newChallenge } from '../utils/loginChallenge';
+import { challengeSolved, checkQuestion, newChallenge, newQuestion } from '../utils/loginChallenge';
 import { blockedMinutes, recentFailures, recordRightPassword, recordWrongPassword } from '../utils/loginGuard';
 import { seal, unseal } from '../utils/sealed';
 import { totpLockedOut, recordTotpFailure, claimTotpStep } from '../utils/totpGuard';
@@ -105,10 +105,16 @@ router.post('/login-challenge', rateLimitRedis({ windowSec: 60, max: 30, keyPref
   return res.json(newChallenge(username, await recentFailures(req.ip, username)));
 });
 
+// GET /api/auth/login-question — public. The sum the login page shows.
+router.get('/login-question', rateLimitRedis({ windowSec: 60, max: 30, keyPrefix: 'login-question', allMethods: true }), (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json(newQuestion());
+});
+
 // lgtm[js/missing-rate-limiting] - loginRateLimit() middleware handles per-IP rate limiting
 router.post('/login', loginRateLimit(), async (req, res) => {
   if (await refuseIfPasswordLoginOff(res)) return;
-  const { username, password, challenge } = (req.body ?? {}) as Record<string, unknown>;
+  const { username, password, challenge, question } = (req.body ?? {}) as Record<string, unknown>;
 
   if (!isUsername(username) || typeof password !== 'string' || !password || password.length > 1000) {
     return res.status(400).json({ error: 'Username and password are required' });
@@ -116,6 +122,13 @@ router.post('/login', loginRateLimit(), async (req, res) => {
   // Before the password: hashing one is expensive, and a bot could use that alone to slow the server.
   if (!(await challengeSolved(username, challenge))) {
     return res.status(400).json({ error: 'This sign-in could not be verified. Reload the page and try again.', code: 'challenge_failed' });
+  }
+  const sum = await checkQuestion(question);
+  if (sum === 'invalid') {
+    return res.status(400).json({ error: 'The sum expired. Answer the new one.', code: 'question_expired' });
+  }
+  if (sum === 'wrong') {
+    return res.status(400).json({ error: 'Wrong answer to the sum. Answer the new one.', code: 'question_wrong' });
   }
   const wait = await blockedMinutes(req.ip, username);
   if (wait !== null) {

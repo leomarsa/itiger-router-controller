@@ -5736,6 +5736,7 @@
  "High memory usage for 5 minutes in a row (threshold, %)": "Uso alto de memória por 5 minutos seguidos (limite, %)",
  "High temperature: the processor, or the hottest sensor of a device without that one (threshold, °C)": "Temperatura alta: a do processador ou, se o equipamento não a informar, a do sensor mais quente (limite, °C)",
  "High temperature": "Temperatura alta",
+ "Confirm you are not a robot": "Confirme que você não é um robô",
  "Protected against bots and password guessing": "Protegido contra robôs e tentativas de adivinhar a senha",
  "Hide password": "Ocultar senha",
  "Show password": "Mostrar senha"

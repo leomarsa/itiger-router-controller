@@ -21,7 +21,7 @@ import request from 'supertest';
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import * as OTPAuth from 'otpauth';
-import { solveChallenge } from '../../test/solveChallenge';
+import { answerQuestion, solveChallenge } from '../../test/solveChallenge';
 
 const PG = process.env.PG_E2E_URL;
 const suite = PG ? describe : describe.skip;
@@ -41,9 +41,11 @@ suite('sign-in state without Redis and pending logins', () => {
   let ip = 0;
   const from = () => `198.51.100.${(ip++ % 250) + 1}`;
 
-  const login = async (username = 'carol', password = 'Correct-Horse-9', address = from()) => {
+  const login = async (username = 'carol', password = 'Correct-Horse-9', address = from(), sum?: string) => {
     const c = await request(app).post('/api/auth/login-challenge').set('X-Forwarded-For', address).send({ username });
-    return request(app).post('/api/auth/login').set('X-Forwarded-For', address).send({ username, password, challenge: solveChallenge(c.body) });
+    const q = await request(app).get('/api/auth/login-question').set('X-Forwarded-For', address);
+    return request(app).post('/api/auth/login').set('X-Forwarded-For', address)
+      .send({ username, password, challenge: solveChallenge(c.body), question: answerQuestion(q.body, sum) });
   };
   const verify = (token: string, code = totp.generate()) => request(app).post('/api/auth/totp/verify').set('X-Forwarded-For', from()).send({ totp_token: token, code });
   const fresh = async () => {
@@ -95,6 +97,11 @@ suite('sign-in state without Redis and pending logins', () => {
   it('checks no password without a solved challenge', async () => {
     const r = await request(app).post('/api/auth/login').set('X-Forwarded-For', from()).send({ username: 'carol', password: 'Correct-Horse-9' });
     expect([r.status, r.body.code]).toEqual([400, 'challenge_failed']);
+  });
+
+  it('checks no password with a wrong sum', async () => {
+    const r = await login('carol', 'Correct-Horse-9', from(), '99');
+    expect([r.status, r.body.code]).toEqual([400, 'question_wrong']);
   });
 
   it('answers alike for a wrong password, no such user and an SSO-only account', async () => {
