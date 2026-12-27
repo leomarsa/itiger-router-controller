@@ -82,6 +82,8 @@ router.get('/', async (req, res) => {
     router: portal?.router && { ...portal.router, old_pages: (portal.router.pages ?? 1) < PAGES_VERSION },
     // Who receives the money is the fleet admin's choice; for the others, null.
     gateways: decidesMoney(req) ? (await listGateways()).filter((g) => g.provider === SELLS).map(({ id: gateway, name, test }) => ({ id: gateway, name, test })) : null,
+    // The code of a sale goes out by the same WhatsApp as the alerts.
+    whatsapp: (await queryOne(`SELECT 1 FROM alert_channels WHERE type = 'evolution' AND enabled`)) !== null,
     url: portal && settings.host ? `https://${settings.host}/w/${portal.public_id}` : null, host: settings.host, counts,
   });
 });

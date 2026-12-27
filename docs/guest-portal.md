@@ -45,7 +45,7 @@ Por enquanto, só com o Mercado Pago.
 
 1. No Mercado Pago, cadastre uma chave Pix na conta. Sem ela, a cobrança não é gerada.
 2. Em **Configurações, Gateway de Pagamento**, adicione a conta com o Access Token. Comece com uma chave de teste.
-3. Em **Wi-Fi de visitantes, Planos**, cadastre nome, valor, duração e velocidade.
+3. Em **Wi-Fi de visitantes, Planos**, cadastre nome, valor, duração e velocidade, ou crie a tabela pronta e mude o que quiser.
 4. Na **Página do visitante** do roteador, marque **Vender os planos por Pix**, escolha a conta que recebe e informe o
    endereço de quem vende. Só o administrador geral liga a venda ou troca a conta.
 5. Se a tela pedir, use **Atualizar no roteador**: as páginas novas levam o visitante de volta à compra.
@@ -55,6 +55,11 @@ celular dele ainda não tem internet, um botão libera alguns minutos (10, por p
 3 vezes por dia por CPF e por aparelho. O servidor pergunta ao Mercado Pago se o Pix foi pago, então não é preciso
 configurar webhook, mas o servidor precisa alcançar `api.mercadopago.com`. Pago, o visitante recebe um código com o tempo,
 a velocidade e o número de aparelhos do plano. Se o roteador estiver fora do ar, o código é criado quando ele voltar.
+
+Com **Enviar o código por WhatsApp** marcado, o código também vai para o celular do cadastro, pelo mesmo WhatsApp dos
+alertas. O acesso não espera a mensagem: se ela falhar, o painel tenta de novo por até um dia, e o código continua na
+página da compra. Nas páginas criadas antes da versão 2.28.0 a opção vem desligada, porque ligá-la muda o aviso de
+privacidade: marque, confirme que os textos foram revisados e salve.
 
 O dinheiro cai direto na sua conta do Mercado Pago. A devolução é feita por lá: a lei dá 7 dias de desistência nas compras
 pela internet, e a página da compra mostra isso ao visitante, com o seu contato e o número do pedido. Mudar o preço de um

@@ -2487,6 +2487,11 @@ CREATE TABLE IF NOT EXISTS guest_purchases (
   paid_at          TIMESTAMPTZ,
   delivered_at     TIMESTAMPTZ
 );
+-- The code sent by WhatsApp: null (not sent there), waiting, sent or failed; whatsapp_at is the next try, or when it ended.
+ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(10);
+ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS whatsapp_tries SMALLINT NOT NULL DEFAULT 0;
+ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS whatsapp_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_guest_purchases_whatsapp ON guest_purchases (whatsapp_at) WHERE whatsapp = 'waiting';
 CREATE INDEX IF NOT EXISTS idx_guest_purchases_registration ON guest_purchases (registration_id);
 CREATE INDEX IF NOT EXISTS idx_guest_purchases_open ON guest_purchases (status, created_at) WHERE status = 'pending' OR (status = 'paid' AND delivered_at IS NULL);
 -- When a registered guest was connected, and with which local address. Never

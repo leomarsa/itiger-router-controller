@@ -1,3 +1,11 @@
+const sent: { number: string; text: string }[] = [];
+let whatsappFails: Error | null = null;
+jest.mock('../../services/whatsapp/evolutionClient', () => ({
+  ...jest.requireActual('../../services/whatsapp/evolutionClient'),
+  requireOpen: async () => {},
+  sendText: async (_server: unknown, number: string, text: string) => { if (whatsappFails) throw whatsappFails; sent.push({ number, text }); },
+}));
+
 /**
  * Buying a plan by Pix against a real database, a pretend router and a pretend
  * Mercado Pago: nobody gets in without paying, and whoever paid always does.
@@ -145,6 +153,9 @@ suite('selling by Pix', () => {
       [require('../../utils/crypto').encrypt('x')]))[0]!.id;
     expect((await api('put', '/settings', { host: 'https://WiFi.exemplo.com.br/' })).body).toEqual({ host: 'wifi.exemplo.com.br', auto_certificate: false });
     orders.clear();
+    sent.length = 0;
+    whatsappFails = null;
+    await db.query(`DELETE FROM alert_channels WHERE type = 'evolution'`);
     mpUp = true;
     await db.query(`DELETE FROM guest_purchases`);
     await db.query(`DELETE FROM payment_gateways`);
@@ -211,6 +222,62 @@ suite('selling by Pix', () => {
     await Promise.all([purchases.checkPurchases(), purchases.checkPurchases(), request(guests).get(`${sale}/estado`)]);
     expect(await state(sale)).toBe('ready');
     expect(router.rows(`${HS}/user`).map((u) => u['name'])).toEqual([code]);
+  });
+
+  const connectWhatsApp = () => require('../../services/whatsapp/WhatsAppService').whatsAppService
+    .save({ server_url: 'https://evo.exemplo.com.br', instance: 'x', api_key: 'k', recipients: [], templates: {} }, true);
+  const paid = async (over: object = {}) => {
+    const sale = (await buy(await open(over), GUEST)).body.page as string;
+    Object.assign(orders.get('ORD1')!, { status: 'processed', status_detail: 'accredited' });
+    expect(await state(sale)).toBe('ready');
+    return sale;
+  };
+  const { sendVouchers } = { sendVouchers: (ms = 0) => require('../../services/guestPortal/voucherMessage').sendVouchers(ms) as Promise<void> };
+  const messageState = async () => (await db.queryOne<{ whatsapp: string; whatsapp_tries: number }>(`SELECT whatsapp, whatsapp_tries FROM guest_purchases`))!;
+
+  it('sends the code by WhatsApp once, and only where the texts say so', async () => {
+    await connectWhatsApp();
+    const sale = await paid();
+    await sendVouchers();
+    await sendVouchers();
+    const code = router.rows(`${HS}/user`).at(-1)!['name']!;
+    expect(sent).toEqual([{ number: '5565999991234', text: expect.stringContaining(`*${code}*`) }]);
+    expect(sent[0]!.text).toMatch(/Venda de teste[\s\S]*Um dia: 1 dia · 20 Mbps · 2 aparelhos[\s\S]*Atendimento/);
+    expect((await request(guests).get(sale)).text).toContain('Também enviamos o código');
+    expect((await db.query(`SELECT 1 FROM whatsapp_messages`)).length).toBe(0);
+    expect((await request(guests).get(`${sale.split('/compra')[0]}/privacidade`)).text).toContain('por WhatsApp ao celular');
+    // A page saved before this existed says nothing about it, so nothing is sent.
+    await db.query(`UPDATE guest_portals SET config = config - 'pix_whatsapp'`);
+    expect((await api('get', '/')).body.config.pix_whatsapp).toBe(false);
+  });
+
+  it('gives the internet whatever happens to the message, and tries it again', async () => {
+    const { EvolutionError } = jest.requireActual('../../services/whatsapp/evolutionClient');
+    await paid();
+    await sendVouchers();
+    expect((await messageState()).whatsapp).toBe('waiting');
+    await connectWhatsApp();
+    const again = async (error: Error | null) => {
+      whatsappFails = error;
+      await db.query(`UPDATE guest_purchases SET whatsapp_at = NOW()`);
+      await sendVouchers();
+      return messageState();
+    };
+    expect(await again(new EvolutionError('x', 'setup'))).toEqual({ whatsapp: 'waiting', whatsapp_tries: 0 });
+    expect(await again(new EvolutionError('x', 'temporary'))).toEqual({ whatsapp: 'waiting', whatsapp_tries: 1 });
+    expect(await again(null)).toEqual({ whatsapp: 'sent', whatsapp_tries: 1 });
+    await db.query(`UPDATE guest_purchases SET whatsapp = 'waiting', whatsapp_tries = 4`);
+    expect((await again(new EvolutionError('x', 'temporary'))).whatsapp).toBe('failed');
+    await db.query(`UPDATE guest_purchases SET whatsapp = 'waiting', registration_id = NULL`);
+    expect((await again(null)).whatsapp).toBe('failed');
+    expect(sent.length).toBe(1);
+  });
+
+  it('sends nothing when it is turned off', async () => {
+    await connectWhatsApp();
+    await paid({ pix_whatsapp: false });
+    await sendVouchers();
+    expect(sent).toEqual([]);
   });
 
   it('believes only an answer about this sale and this amount', async () => {

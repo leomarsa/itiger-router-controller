@@ -6,6 +6,15 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.28.0 - 2026-12-27
+
+### Novidades
+- **Código por WhatsApp**: com o Pix confirmado, o visitante recebe o código no celular do cadastro, pelo mesmo WhatsApp dos alertas. A internet é liberada na hora, sem esperar a mensagem, e o código continua na página da compra. Nas páginas que já existem, marque a opção na **Página do visitante** e confirme os textos.
+- **Tabela de planos pronta**: com a lista vazia, crie quatro planos com um clique e mude o que quiser.
+
+### Correções
+- A página da compra mostrava a validade do Pix no horário de Brasília. Agora usa a hora do celular do visitante.
+
 ## 2.27.0 - 2026-12-27
 
 ### Novidades

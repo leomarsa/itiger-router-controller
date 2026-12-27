@@ -6,6 +6,15 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.28.0 - 2026-12-27
+
+### What's new
+- **Code by WhatsApp**: once the Pix is confirmed, guests get the code on the phone they registered, from the same WhatsApp as the alerts. The internet is released right away, without waiting for the message, and the code stays on the purchase page. On pages that already exist, tick the option in the **Guests' page** and confirm the texts.
+- **Ready-made plans**: while the list is empty, create four plans with one click and change what you like.
+
+### Fixes
+- The purchase page showed the Pix deadline in Brasília time. It now uses the time on the guest's phone.
+
 ## 2.27.0 - 2026-12-27
 
 ### What's new

@@ -107,6 +107,14 @@ suite('hotspot plans', () => {
     expect((await request(app).post('/g/order').send({ ids: ['x'] })).status).toBe(400);
   });
 
+  it('offers a first table only on an empty list', async () => {
+    await db.query(`DELETE FROM hotspot_plans`);
+    const r = await request(app).post('/g/starter');
+    expect(r.body.map((p: { name: string; price_cents: number; active: boolean }) => [p.name, p.price_cents, p.active]))
+      .toEqual([['Uma hora', 300, true], ['Um dia', 800, true], ['Uma semana', 2990, true], ['Evento, dois dias', 1500, false]]);
+    expect((await request(app).post('/g/starter')).status).toBe(400);
+  });
+
   it('is for fleet administrators only', async () => {
     const { id } = (await save(DAY)).body;
     for (const user of [{ role: 'operator' }, { role: 'admin', siteRoles: { 1: 'admin' } }]) {

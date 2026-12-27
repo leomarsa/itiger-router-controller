@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { requireAdmin, requireAuth } from '../middleware/auth';
-import { listPlans, orderPlans, PlanError, removePlan, savePlan } from '../services/hotspotPlans';
+import { createStarterPlans, listPlans, orderPlans, PlanError, removePlan, savePlan } from '../services/hotspotPlans';
 import { guardIdParams } from '../utils/siteAccess';
 
 /** Guest Wi-Fi, Plans: prices count for every place, so they are the fleet admin's. */
@@ -23,6 +23,7 @@ const body = (req: Request) => (req.body ?? {}) as Record<string, unknown>;
 
 router.get('/', handle(() => listPlans()));
 router.post('/order', handle((req) => orderPlans(body(req).ids)));
+router.post('/starter', handle(() => createStarterPlans()));
 router.post('/', handle((req, res) => { res.status(201); return savePlan(body(req), null); }));
 router.put('/:id', handle((req) => savePlan(body(req), Number(req.params.id))));
 router.delete('/:id', handle(async (req) => await removePlan(Number(req.params.id)) && { ok: true }));

@@ -246,6 +246,7 @@ export type PlanForm = Omit<HotspotPlan, 'id'>;
 export const plansApi = {
   list: () => api.get<HotspotPlan[]>('/hotspot-plans'),
   create: (data: PlanForm) => api.post<HotspotPlan>('/hotspot-plans', data),
+  starter: () => api.post<HotspotPlan[]>('/hotspot-plans/starter'),
   update: (id: number, data: PlanForm) => api.put<HotspotPlan>(`/hotspot-plans/${id}`, data),
   order: (ids: number[]) => api.post<HotspotPlan[]>('/hotspot-plans/order', { ids }),
   remove: (id: number) => api.delete(`/hotspot-plans/${id}`),
@@ -1854,13 +1855,15 @@ export type PortalTemplate = 'pousada' | 'comercio' | 'evento' | 'minimalista';
 export interface PortalConfig {
   template: PortalTemplate; brand: string; title: string; subtitle: string; highlight: string; footer: string; color: string;
   voucher: boolean; free: boolean; free_minutes: number; free_every_hours: number; ask_address: boolean; address_purpose: string;
-  pix: boolean; gateway_id: number | null; pix_minutes: number; seller_address: string;
+  pix: boolean; gateway_id: number | null; pix_minutes: number; pix_whatsapp: boolean; seller_address: string;
   controller: string; document: string; contact: string; retention_months: number; privacy: string; terms: string;
 }
 export interface PortalState {
   config: PortalConfig; logo: string | null; enabled: boolean; router: { server: string; host: string; old_pages: boolean } | null;
   /** The accounts that can sell; null for who doesn't choose where the money goes. */
   gateways: { id: number; name: string; test: boolean }[] | null;
+  /** Whether the panel's WhatsApp is connected and on. */
+  whatsapp: boolean;
   url: string | null; host: string; counts: { registrations: number; requests: number } | null;
 }
 /** `certificate`: the last answer from Let's Encrypt, "ok" or "failed" and when. */

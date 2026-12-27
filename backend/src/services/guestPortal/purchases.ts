@@ -10,6 +10,7 @@ import { BOUGHT, createLogin, createShortLogin, loginUrl, onRouter, recordAccess
 import { PortalError } from './config';
 import type { GuestData } from './registrations';
 import { openPortal, type Portal } from './store';
+import { sendVouchers } from './voucherMessage';
 
 /**
  * Buying a plan by Pix: a charge, a few minutes online to open the bank's app,
@@ -24,6 +25,7 @@ export interface Purchase {
   test: boolean; plan: SoldPlan; amount_cents: number; status: 'pending' | 'paid' | 'expired' | 'failed';
   external_id: string | null; pix_code: string | null; link: string; mac: string | null; code: string | null;
   created_at: Date; expires_at: Date; paid_at: Date | null; delivered_at: Date | null;
+  whatsapp: 'waiting' | 'sent' | 'failed' | null;
 }
 
 /** Short connections to pay, per person and per phone, in a day. */
@@ -83,7 +85,11 @@ async function deliver(p: Purchase): Promise<void> {
   if (!open) return;
   const { device, server } = await routerOf(open);
   await createLogin(device, server, { name: p.code, password: '', seconds: p.plan.minutes * 60, comment: `${BOUGHT}${p.public_id}`, limits: p.plan });
-  await query(`UPDATE guest_purchases SET delivered_at = NOW() WHERE id = $1 AND delivered_at IS NULL`, [p.id]);
+  await query(
+    `UPDATE guest_purchases SET delivered_at = NOW(), whatsapp = CASE WHEN $2 THEN 'waiting' END, whatsapp_at = CASE WHEN $2 THEN NOW() END
+      WHERE id = $1 AND delivered_at IS NULL`, [p.id, open.config.pix_whatsapp]);
+  // Not waited for: the guest is already in.
+  void sendVouchers();
 }
 
 const read = (id: number): Promise<Purchase | null> => queryOne<Purchase>(`SELECT * FROM guest_purchases WHERE id = $1`, [id]);
@@ -149,6 +155,7 @@ let running = false;
 
 /** From the poller: charges nobody is looking at, and paid ones the router didn't take yet. */
 export async function checkPurchases(): Promise<void> {
+  void sendVouchers();
   if (running) return;
   running = true;
   try {

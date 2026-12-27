@@ -118,6 +118,7 @@ export default function HotspotPlans({ routers }: { routers: Device[] }) {
   const { data: plans, error } = useQuery({ queryKey: KEY, queryFn: () => plansApi.list().then((r) => r.data) });
   const refresh = () => { void qc.invalidateQueries({ queryKey: KEY }); };
   const order = useMutation({ meta: { inlineError: true }, mutationFn: (ids: number[]) => plansApi.order(ids), onSuccess: (r) => qc.setQueryData(KEY, r.data) });
+  const starter = useMutation({ meta: { inlineError: true }, mutationFn: () => plansApi.starter(), onSuccess: (r) => qc.setQueryData(KEY, r.data) });
   const remove = useMutation({ meta: { inlineError: true }, mutationFn: (id: number) => plansApi.remove(id), onSuccess: refresh });
   if (error && !plans) return <div className="card p-5"><Failure>{errorText(error, 'Não foi possível carregar os planos.')}</Failure></div>;
   if (!plans) return null;
@@ -131,9 +132,18 @@ export default function HotspotPlans({ routers }: { routers: Device[] }) {
         <p className="text-sm text-gray-600 dark:text-slate-300 max-w-2xl">Os planos aparecem ao visitante nesta ordem, nos roteadores com a venda por Pix ligada na página do visitante.</p>
         <button className="btn-primary flex items-center gap-1.5 self-start whitespace-nowrap" onClick={() => setEditing('new')}><Plus className="w-4 h-4" />Novo plano</button>
       </div>
-      {(order.error || remove.error) && <Failure>{errorText(order.error ?? remove.error, 'Não foi possível salvar a mudança.')}</Failure>}
+      {(order.error || remove.error || starter.error) && <Failure>{errorText(order.error ?? remove.error ?? starter.error, 'Não foi possível salvar a mudança.')}</Failure>}
       {plans.length === 0 ? (
-        <p className="card p-8 text-center text-sm text-gray-500 dark:text-slate-400">Nenhum plano ainda. Crie o primeiro com nome, valor e duração.</p>
+        <div className="card p-8 text-center text-sm text-gray-600 dark:text-slate-300 space-y-3">
+          <p>Nenhum plano ainda. Crie o seu, ou comece com esta tabela e mude o que quiser:</p>
+          <ul className="space-y-1">
+            <li>1 hora por R$ 3,00</li>
+            <li>1 dia por R$ 8,00</li>
+            <li>7 dias por R$ 29,90, para 2 aparelhos</li>
+            <li>Evento de 2 dias por R$ 15,00, que começa desligado</li>
+          </ul>
+          <button className="btn-secondary" disabled={starter.isPending} onClick={() => starter.mutate()}>{starter.isPending ? 'Criando…' : 'Criar estes 4 planos'}</button>
+        </div>
       ) : (
         <ul className="card divide-y divide-gray-100 dark:divide-slate-700/50">
           {plans.map((p, i) => (

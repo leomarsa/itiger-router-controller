@@ -61,7 +61,7 @@ function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state
       <input id={`${id}-${key}`} type="number" min={min} max={max} className="input w-full" value={form[key] || ''} onChange={(e) => set({ [key]: Number(e.target.value) })} />
     </div>
   );
-  const tick = (key: 'voucher' | 'free' | 'ask_address' | 'pix', label: string, disabled = false) => (
+  const tick = (key: 'voucher' | 'free' | 'ask_address' | 'pix' | 'pix_whatsapp', label: string, disabled = false) => (
     <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-slate-300">
       <input type="checkbox" className="rounded mt-0.5" disabled={disabled} checked={form[key]} onChange={(e) => set({ [key]: e.target.checked })} /><span>{label}</span>
     </label>
@@ -151,6 +151,8 @@ function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state
                   {text('seller_address', 'Endereço de quem vende (aparece para o comprador)', { maxLength: 250 })}
                   {number('pix_minutes', 'Minutos para pagar', 3, 30)}
                 </div>
+                {tick('pix_whatsapp', 'Enviar o código por WhatsApp quando o pagamento for confirmado')}
+                {form.pix_whatsapp && !state.whatsapp && <p className="pl-6 text-xs text-amber-700 dark:text-amber-400">O WhatsApp do painel não está ligado. Sem ele, o código aparece só na página da compra.</p>}
                 <p className="text-xs text-gray-500 dark:text-slate-400">O visitante recebe esses minutos de internet, até 3 vezes por dia, para abrir o app do banco. Os planos e preços ficam na aba Planos. O texto sobre a compra entra sozinho no aviso de privacidade e nos termos.</p>
               </div>
             )}

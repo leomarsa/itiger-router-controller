@@ -145,7 +145,7 @@ export const loginError = (raw: unknown): string =>
   (typeof raw !== 'string' || !raw.trim() ? '' : ERRORS.find(([re]) => re.test(raw))?.[1] ?? 'Não foi possível entrar. Tente de novo.');
 
 const money = (cents: number): string => `R$\u00a0${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}`;
-const offered = (p: Pick<Plan, 'minutes' | 'down_mbps' | 'max_devices'>): string =>
+export const offered = (p: Pick<Plan, 'minutes' | 'down_mbps' | 'max_devices'>): string =>
   [duration(p.minutes), p.down_mbps && `${p.down_mbps} Mbps`, p.max_devices > 1 && `${p.max_devices} aparelhos`].filter(Boolean).join(' · ');
 
 export interface GuestState {
@@ -199,7 +199,6 @@ export const saleState = (p: Pick<Purchase, 'status' | 'delivered_at' | 'pix_cod
 export function salePage(c: PortalConfig, o: PageOptions, p: Purchase, qr: string): string {
   const state = saleState(p);
   const back = `${o.base}?${new URLSearchParams({ mac: p.mac ?? '', link: p.link })}`;
-  const time = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
   const plan = `<div class="sum"><span><b>${esc(p.plan.name)}</b><span class="small soft">${esc(offered(p.plan))}, a partir da primeira conexão</span></span><b>${money(p.amount_cents)}</b></div>`;
   const seller = `<div class="push small soft"><p>Vendido por ${esc(c.controller)}, ${c.document.length === 11 ? 'CPF' : 'CNPJ'} ${esc(formatDocument(c.document))}. ${esc(c.seller_address)}. Atendimento: ${esc(c.contact)}.</p><p>Você pode desistir da compra em até 7 dias (Código de Defesa do Consumidor, art. 49). Peça pelo atendimento e informe o número ${esc(p.public_id.slice(0, 8))}.</p><p><a href="${o.base}/termos">Termos de uso</a> · <a href="${o.base}/privacidade">Privacidade</a></p></div>`;
   const bad = '<p class="bad box" id="erro" role="alert" hidden></p>';
@@ -211,10 +210,10 @@ export function salePage(c: PortalConfig, o: PageOptions, p: Purchase, qr: strin
 <details><summary>Pagar com outro celular, pelo QR Code</summary><div class="qr">${qr}</div></details>
 <p id="espera" role="status">Aguardando o pagamento. Esta página avisa sozinha.</p>`,
     releasing: `<h1>Pagamento confirmado</h1>${plan}<p id="espera" role="status">Estamos liberando o seu acesso. Leva alguns segundos.</p>`,
-    ready: `<h1>Pagamento confirmado</h1>${plan}<p>Este é o seu código. Guarde: ele serve para entrar de novo${p.plan.max_devices > 1 ? ` e em até ${p.plan.max_devices} aparelhos` : ''}.</p><p class="code">${esc(p.code)}</p>${bad}<button type="button" class="main" id="entrar">Entrar na internet</button>`,
+    ready: `<h1>Pagamento confirmado</h1>${plan}<p>Este é o seu código. Guarde: ele serve para entrar de novo${p.plan.max_devices > 1 ? ` e em até ${p.plan.max_devices} aparelhos` : ''}.</p><p class="code">${esc(p.code)}</p>${p.whatsapp === 'sent' ? '<p class="small soft">Também enviamos o código para o WhatsApp do seu cadastro.</p>' : ''}${bad}<button type="button" class="main" id="entrar">Entrar na internet</button>`,
     over: `<h1>Este Pix venceu</h1>${plan}<p>Nada foi cobrado. Se você pagou agora há pouco, espere um minuto e abra esta página de novo.</p><a class="button main" href="${esc(back)}">Escolher o plano de novo</a>`,
   }[state];
-  return frame(c, o, 'Sua compra', `<div class="page" id="compra" data-base="${esc(`${o.base}/compra/${p.public_id}`)}" data-estado="${state}"><header class="top">${brand(c, o)}${state === 'pending' ? `<span>Vale&nbsp;até&nbsp;${time.format(p.expires_at)}</span>` : ''}</header>
+  return frame(c, o, 'Sua compra', `<div class="page" id="compra" data-base="${esc(`${o.base}/compra/${p.public_id}`)}" data-estado="${state}"><header class="top">${brand(c, o)}${state === 'pending' ? `<span id="vence" data-em="${p.expires_at.toISOString()}"></span>` : ''}</header>
 ${p.test ? '<p class="test">Venda de teste, sem dinheiro de verdade</p>' : ''}<main class="in">${inside}${seller}</main></div>`, true);
 }
 
@@ -287,6 +286,7 @@ export const SCRIPT = `(function () {
         send(sale.dataset.base + path, {}).then(function (d) { location.href = d.go; }).catch(function (err) { show($('erro'), err.message); button.disabled = false; });
       });
     };
+    if ($('vence')) $('vence').textContent = 'Vale\u00a0até\u00a0' + new Date($('vence').dataset.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     act('navegar', '/navegar');
     act('entrar', '/entrar');
     if ($('copiar')) $('copiar').addEventListener('click', function () {

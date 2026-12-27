@@ -844,7 +844,6 @@
   "Nenhum roteador": "No router",
   "Os planos aparecem ao visitante nesta ordem, nos roteadores com a venda por Pix ligada na página do visitante.": "Guests see the plans in this order, on routers with Pix sales turned on in the guests' page.",
   "Não foi possível salvar a mudança.": "Could not save the change.",
-  "Nenhum plano ainda. Crie o primeiro com nome, valor e duração.": "No plans yet. Create the first one with a name, a price and a duration.",
   "Desligado": "Off",
   "Velocidade do roteador": "Router's speed",
   "1 aparelho": "1 device",
@@ -866,5 +865,14 @@
   "Minutos para pagar": "Minutes to pay",
   "O visitante recebe esses minutos de internet, até 3 vezes por dia, para abrir o app do banco. Os planos e preços ficam na aba Planos. O texto sobre a compra entra sozinho no aviso de privacidade e nos termos.": "The guest gets these minutes online, up to 3 times a day, to open the bank's app. Plans and prices are in the Plans tab. The wording about the purchase is added to the privacy notice and the terms by itself.",
   "A página no roteador é de uma versão anterior. Atualize-a para a venda por Pix funcionar bem.": "The page on the router is from an earlier version. Update it so that Pix sales work well.",
-  "Tempo para pagar": "Time to pay"
+  "Tempo para pagar": "Time to pay",
+  "O WhatsApp do painel não está ligado. Sem ele, o código aparece só na página da compra.": "The panel's WhatsApp isn't on. Without it, the code only shows on the purchase page.",
+  "Enviar o código por WhatsApp quando o pagamento for confirmado": "Send the code by WhatsApp when the payment is confirmed",
+  "Evento de 2 dias por R$ 15,00, que começa desligado": "2-day event for R$ 15.00, which starts off",
+  "1 hora por R$ 3,00": "1 hour for R$ 3.00",
+  "1 dia por R$ 8,00": "1 day for R$ 8.00",
+  "7 dias por R$ 29,90, para 2 aparelhos": "7 days for R$ 29.90, for 2 devices",
+  "Nenhum plano ainda. Crie o seu, ou comece com esta tabela e mude o que quiser:": "No plans yet. Create your own, or start with this table and change what you like:",
+  "Criar estes 4 planos": "Create these 4 plans",
+  "Criando…": "Creating…"
 }

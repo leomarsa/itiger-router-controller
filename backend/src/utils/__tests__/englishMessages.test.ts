@@ -8,7 +8,7 @@ const SRC = path.join(__dirname, '../..');
 const ELSEWHERE = new Set(['utils/englishMessages.ts', 'services/whatsapp/messages.ts',
   // What guests on the Wi-Fi read, always in Portuguese.
   'services/guestPortal/texts.ts', 'services/guestPortal/page.ts', 'services/guestPortal/app.ts', 'services/guestPortal/access.ts',
-  'services/guestPortal/purchases.ts']);
+  'services/guestPortal/purchases.ts', 'services/guestPortal/voucherMessage.ts']);
 const OWN = [/coordenador\)$/, /^Suporte técnico$/, /suporte\)$/, /^Descrição do que aconteceu\.$/,
   /^<(h1|form)/, /^Até logo$/, /^itiger: página do visitante$/, /^Faça um cadastro rápido para usar a internet\.$/, /^Escolha o que você quer pedir\.$/];
 

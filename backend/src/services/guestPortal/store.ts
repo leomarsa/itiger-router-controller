@@ -17,8 +17,10 @@ export async function portalSettings(): Promise<PortalSettings> {
   return { host: row?.value.host ?? '', auto_certificate: row?.value.auto_certificate === true };
 }
 
-// Fields added after a portal was saved take their default.
-const complete = (p: Portal | null): Portal | null => p && { ...p, config: { ...DEFAULT_CONFIG, ...p.config } };
+// Fields added after a portal was saved take their default. The WhatsApp message stays off
+// there: guests of that page accepted texts that don't mention it.
+const FIELDS_OF_SAVED: PortalConfig = { ...DEFAULT_CONFIG, pix_whatsapp: false };
+const complete = (p: Portal | null): Portal | null => p && { ...p, config: { ...FIELDS_OF_SAVED, ...p.config } };
 
 export const portalOf = async (deviceId: number): Promise<Portal | null> =>
   complete(await queryOne<Portal>(`SELECT * FROM guest_portals WHERE device_id = $1`, [deviceId]));
@@ -33,7 +35,7 @@ export const textOf = (id: number | null): Promise<{ id: number; terms: string; 
 export function filledTexts(c: PortalConfig): { terms: string; privacy: string } {
   const values = {
     controller: c.controller, document: formatDocument(c.document), contact: c.contact, months: c.retention_months,
-    askAddress: c.ask_address, addressPurpose: c.address_purpose, sellerAddress: c.seller_address,
+    askAddress: c.ask_address, addressPurpose: c.address_purpose, sellerAddress: c.seller_address, whatsapp: c.pix_whatsapp,
   };
   return {
     terms: fillText(c.pix ? withSale('terms', c.terms) : c.terms, values), privacy: fillText(c.pix ? withSale('privacy', c.privacy) : c.privacy, values),

@@ -46,6 +46,20 @@ function parse(body: Record<string, unknown>): Omit<Plan, 'id'> {
   };
 }
 
+/** A first table to start from, in the order guests see it; only the event one starts off. */
+const STARTER = ([
+  ['Uma hora', 300, 60, 10, 5, 1, true], ['Um dia', 800, 1440, 20, 10, 1, true],
+  ['Uma semana', 2990, 10_080, 20, 10, 2, true], ['Evento, dois dias', 1500, 2880, null, null, 1, false],
+] as const).map(([name, price_cents, minutes, down_mbps, up_mbps, max_devices, active]) =>
+  ({ name, price_cents, minutes, down_mbps, up_mbps, max_devices, active, all_routers: true }));
+
+/** Only on an empty list: never beside, or over, somebody's own prices. */
+export async function createStarterPlans(): Promise<Plan[]> {
+  if (await queryOne(`SELECT 1 FROM hotspot_plans`)) throw new PlanError('Já existem planos cadastrados.');
+  for (const plan of STARTER) await savePlan(plan, null);
+  return listPlans();
+}
+
 /** Null when there is no such plan to change. */
 export async function savePlan(body: Record<string, unknown>, id: number | null): Promise<Plan | null> {
   const p = parse(body);

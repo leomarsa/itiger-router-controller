@@ -249,6 +249,7 @@ const MESSAGES: ReadonlyArray<readonly [string, string]> = [
   ['Um dos roteadores não está mais liberado para o Wi-Fi de visitantes. Escolha de novo.', 'One of the routers is no longer cleared for Guest Wi-Fi. Choose again.'],
   ['Atualize a página e tente de novo.', 'Refresh the page and try again.'],
   // Selling by Pix
+  ['Já existem planos cadastrados.', 'There are already plans here.'],
   ['Só o administrador geral liga a venda por Pix e escolhe a conta que recebe.', 'Only the fleet administrator turns on Pix sales and chooses the receiving account.'],
   ['A conta escolhida não existe mais ou ainda não vende por Pix. Escolha outra.', "The chosen account no longer exists or can't sell by Pix yet. Choose another."],
   ['Endereço de quem vende', "Seller's address"],
