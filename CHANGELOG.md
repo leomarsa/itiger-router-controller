@@ -6,6 +6,13 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.23.0 - 2026-12-27
+
+### Novidades
+- **Configurar a RB inteira**: cadastre um MikroTik sem configuração, e o painel deixa o hotspot pronto: bridge-Hotspot com a ether4 e a ether5, rede dos visitantes, DHCP, NAT, isolamento e limite de velocidade. Há um padrão para a RB760iGS e outro para a RB4011, e a tela mostra cada passo antes de aplicar.
+- **A RB pode mudar de lugar**: a entrada de internet não é alterada, e nada depende da porta, do IP ou da rede onde a RB está. Se algo falha no meio da configuração, ela volta sozinha ao que era.
+- **Página do visitante na rede do servidor**: quando a RB está na mesma rede do servidor, o painel cria as regras para a página abrir por dentro, sem hairpin NAT. Use **Atualizar no roteador** nas RBs que já têm a página.
+
 ## 2.22.0 - 2026-12-27
 
 ### Novidades

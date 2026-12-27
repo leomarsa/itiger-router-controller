@@ -49,6 +49,9 @@ class FakeRouter {
     else return rows.map((r) => ({ ...r }));
     return [];
   }
+  async executeMany(reads: { command: string }[]): Promise<{ rows: Ros[] }[]> {
+    return Promise.all(reads.map(async (r) => ({ rows: await this.execute(r.command) })));
+  }
 }
 
 suite('guest Wi-Fi', () => {
@@ -206,6 +209,47 @@ suite('guest Wi-Fi', () => {
       await expect(c.setupGuestNetwork({ ...opts, interfaceName: 'ether2' })).rejects.toThrow('is a port of the bridge');
       expect(router.rows(HS)).toEqual([]);
       expect(router.rows('/ip/pool')).toEqual([]);
+    });
+
+    describe('a router with no configuration', () => {
+      const wan = { '.id': '*w', address: '192.168.10.30/24', interface: 'ether1' };
+      const options = { kit: 'rb4011' as const, ports: ['ether4', 'ether5'], gateway: '10.50.0.1/22', rate: '10M/10M' };
+      let applyKit: typeof import('../../services/routerKit/apply').applyKit;
+      beforeEach(() => {
+        applyKit = require('../../services/routerKit/apply').applyKit;
+        router.rows('/system/resource').push({ version: '7.20.6 (stable)', 'board-name': 'RB4011iGS+' });
+        router.rows('/interface').push(...[1, 2, 3, 4, 5].map((n) => ({ '.id': `*e${n}`, name: `ether${n}`, type: 'ether' })), { '.id': '*b', name: 'bridge-Hotspot', type: 'bridge' });
+        router.rows('/ip/address').push({ ...wan });
+        router.rows('/ip/route').push({ 'dst-address': '0.0.0.0/0', gateway: '192.168.10.1', active: 'true' });
+        router.rows('/ip/dns').push({ 'allow-remote-requests': 'false', 'dynamic-servers': '192.168.10.1' });
+        // RouterOS has one row there, set without an id.
+        const execute = router.execute.bind(router);
+        router.execute = async (cmd, params) => (cmd === '/ip/dns/set' ? (Object.assign(router.rows('/ip/dns')[0]!, params), []) : execute(cmd, params));
+      });
+
+      it('makes all of it and leaves the way to the internet alone', async () => {
+        router.rows('/interface/bridge/port').push({ '.id': '*p', interface: 'ether5', bridge: 'bridge' });
+        filter().push({ '.id': '*f', chain: 'forward', action: 'fasttrack-connection' });
+        await applyKit(await collector(), '192.168.10.30', options);
+        expect(router.rows('/interface/bridge/port').map((p) => [p['bridge'], p['interface']])).toEqual([['bridge-Hotspot', 'ether4'], ['bridge-Hotspot', 'ether5']]);
+        expect(router.rows('/ip/address')).toEqual([wan, expect.objectContaining({ address: '10.50.0.1/22', interface: 'bridge-Hotspot' })]);
+        expect(router.rows('/ip/pool')[0]).toMatchObject({ ranges: '10.50.0.10-10.50.3.254' });
+        expect(router.rows(HS)[0]).toMatchObject({ name: 'visitantes', interface: 'bridge-Hotspot' });
+        expect(router.rows('/ip/firewall/nat')).toEqual([expect.objectContaining({ action: 'masquerade', 'src-address': '10.50.0.0/22' })]);
+        expect(router.rows('/ip/dns')[0]).toEqual({ 'allow-remote-requests': 'yes', 'dynamic-servers': '192.168.10.1' });
+        // Nothing written names the port, address or network the router is on now.
+        expect(JSON.stringify([filter(), router.rows('/ip/firewall/nat')])).not.toMatch(/ether1|192\.168\.10\./);
+        expect(filter().filter((r) => r['chain'] === 'forward').map((r) => r['action'])).toEqual(['drop', 'accept', 'accept', 'fasttrack-connection']);
+        await expect(applyKit(await collector(), '192.168.10.30', options)).rejects.toThrow('A RB mudou');
+      });
+
+      it('writes nothing over a network in use, and asks to be undone when a step fails', async () => {
+        await expect(applyKit(await collector(), '192.168.10.30', { ...options, gateway: '192.168.10.1/24' })).rejects.toThrow('A RB mudou');
+        expect(router.rows('/interface/bridge')).toEqual([]);
+        const execute = router.execute;
+        router.execute = async (cmd, params) => { if (cmd === '/ip/hotspot/add') throw new Error('no'); return execute(cmd, params); };
+        await expect(applyKit(await collector(), '192.168.10.30', options)).rejects.toMatchObject({ partialApply: true });
+      });
     });
   });
 });

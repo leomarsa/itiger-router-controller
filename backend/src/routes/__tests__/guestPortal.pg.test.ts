@@ -40,10 +40,12 @@ jest.setTimeout(120_000);
 class FakeRouter {
   tables: Record<string, Ros[]> = {};
   keepFiles = true;
+  pageAnswers = true;
   private n = 0;
   rows(menu: string): Ros[] { return (this.tables[menu] ??= []); }
   async execute(cmd: string, params: Ros = {}): Promise<Ros[]> {
     const [, menu, verb] = /^(.*)\/([^/]+)$/.exec(cmd)!;
+    if (cmd === '/tool/fetch' && !this.pageAnswers) throw new Error('Connection refused');
     const rows = this.rows(menu!);
     const i = rows.findIndex((r) => r['.id'] === params['.id']);
     if (verb === 'add') { if (menu !== '/file' || this.keepFiles) rows.push({ '.id': `*${++this.n}`, ...params }); }
@@ -154,6 +156,29 @@ suite('guest portal', () => {
     await api('delete', '/router');
     expect(profile).toMatchObject({ 'html-directory': 'flash/hotspot', 'login-by': 'http-chap' });
     expect(router.rows(`${HS}/walled-garden/ip`)).toEqual([]);
+  });
+
+  it('sends guests straight to this server when it is on the same network, and only then', async () => {
+    const nat = () => router.rows('/ip/firewall/nat');
+    const session = { name: 'x', via: 'api', address: '192.168.10.5' };
+    router.rows('/user/active').push(session);
+    await open();
+    expect(nat()).toEqual([]); // Not a neighbour.
+    router.rows('/ip/address').push({ address: '192.168.10.30/24', interface: 'ether1' });
+    router.pageAnswers = false;
+    await open();
+    expect(nat()).toEqual([]);
+    router.pageAnswers = true;
+    await open();
+    await open();
+    expect(nat()).toMatchObject([{ chain: 'pre-hotspot', action: 'dst-nat', 'dst-port': '443', 'to-addresses': '192.168.10.5', 'to-ports': '18443' }]);
+    expect(router.rows('/ip/firewall/address-list')).toMatchObject([{ address: 'wifi.exemplo.com.br' }]);
+    expect(router.rows('/ip/firewall/filter')).toMatchObject([{ chain: 'forward', action: 'accept', 'dst-address': '192.168.10.5', 'dst-port': '18443' }]);
+    expect(router.rows(`${HS}/walled-garden/ip`)).toHaveLength(2);
+    // Somewhere else, that address is nobody: the router turns the way off by itself.
+    expect(router.rows('/tool/netwatch')).toMatchObject([{ host: '192.168.10.5', port: '18443', 'down-script': expect.stringContaining('/ip/firewall/nat/disable [find chain=pre-hotspot ') }]);
+    await api('delete', '/router');
+    for (const menu of ['/ip/firewall/nat', '/ip/firewall/filter', '/ip/firewall/address-list', '/tool/netwatch', `${HS}/walled-garden/ip`]) expect(router.rows(menu)).toEqual([]);
   });
 
   it("leaves the router's own page when the files don't stay", async () => {

@@ -1747,7 +1747,28 @@ export interface GuestSetup {
   isolate?: boolean; skipIfConfigured?: boolean;
 }
 
+export type KitId = 'hex' | 'rb4011' | 'other';
+export interface KitOptions { kit: KitId; ports: string[]; gateway: string; rate: string }
+export interface KitProblem { code: string; version?: string; name?: string; port?: string; network?: string }
+export type KitStep =
+  | { code: 'internet'; port: string; online: boolean }
+  | { code: 'dns' | 'masquerade' | 'isolation' | 'fasttrack' }
+  | { code: 'bridge'; ports: string[]; moved: { port: string; from: string }[] }
+  | { code: 'hotspot'; gateway: string; pool: string; guests: number; rate: string };
+export interface KitPlan {
+  options: KitOptions; model: string; version: string; internet: string | null;
+  ports: { name: string; running: boolean; bridge: string | null }[]; problems: KitProblem[]; steps: KitStep[];
+}
+export interface KitResult {
+  steps?: KitStep[]; page?: 'installed' | 'off' | 'failed'; message?: string;
+  guard?: { confirmed: boolean; auto_reverting: boolean };
+}
+
 export const guestWifiApi = {
+  planKit: (deviceId: number, options: Partial<KitOptions>) =>
+    api.post<KitPlan>('/guest-wifi/kit/plan', { deviceId, options }, { timeout: 60_000 }),
+  applyKit: (deviceId: number, options: KitOptions) =>
+    api.post<KitResult>('/guest-wifi/kit', { deviceId, options }, { timeout: 300_000 }),
   overview: (deviceId: number) =>
     api.get<GuestWifiOverview>('/guest-wifi/overview', { params: { deviceId }, timeout: 60_000 }),
   setup: (deviceId: number, data: GuestSetup) =>

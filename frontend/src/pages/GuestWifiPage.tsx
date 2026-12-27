@@ -8,6 +8,7 @@ import {
 import clsx from 'clsx';
 import { guestWifiApi, devicesApi, type GuestSetup, type HotspotUser, type VoucherMode } from '../services/api';
 import { useCanWrite, useIsAdminIn } from '../hooks/useCanWrite';
+import HotspotSetup from '../components/hotspotKit/HotspotSetup';
 import PortalEditor from '../components/guestPortal/PortalEditor';
 import PortalRegistrations from '../components/guestPortal/PortalRegistrations';
 import type { Device } from '../types';
@@ -560,8 +561,8 @@ export default function GuestWifiPage() {
         </div>
       ) : !hasServer ? (
         canWrite
-          ? <SetupWizard key={devId} deviceId={devId} others={online.filter(d => d.id !== devId)} interfaces={overview?.interfaces ?? []}
-              isAP={(() => { const d = online.find(x => x.id === devId); return !!d && hasRadios(d); })()} onDone={invalidateAll} />
+          ? <HotspotSetup key={devId} deviceId={devId} wired={!hasRadios(device!)} onDone={invalidateAll} onPage={() => { invalidateAll(); setTab('page'); }}><SetupWizard deviceId={devId} others={online.filter(d => d.id !== devId)} interfaces={overview?.interfaces ?? []}
+              isAP={(() => { const d = online.find(x => x.id === devId); return !!d && hasRadios(d); })()} onDone={invalidateAll} /></HotspotSetup>
           : <div className="card p-10 text-center text-sm text-gray-400 dark:text-slate-500">No guest network configured on this device.</div>
       ) : (
         <>

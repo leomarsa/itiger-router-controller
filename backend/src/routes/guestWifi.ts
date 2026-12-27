@@ -2,12 +2,16 @@ import { Router, Request, Response } from 'express';
 import { deviceSiteAccess, deviceIdQuery } from '../utils/siteAccess';
 import { deviceWriteLock, deviceIdFromQuery } from '../services/changeGuard/deviceLock';
 import { withGuardedChange } from '../services/changeGuard/guardedRoute';
-import { queryOne } from '../config/database';
+import { query, queryOne } from '../config/database';
 import { requireAuth, requireWrite } from '../middleware/auth';
 import { canSeeDeviceSecrets, maskSecretsForReadOnly, SECRET_MASK } from '../utils/redactSecrets';
 import { generateCode, isVoucher, maskVouchersForReadOnly } from '../utils/voucherCodes';
 import { isIsolated } from '../utils/guestIsolation';
 import { forgetVoucher, saveVouchers, vouchersOf, type VoucherMode } from '../services/guestVouchers';
+import { applyKit } from '../services/routerKit/apply';
+import { HOTSPOT, planKit, type KitOptions } from '../services/routerKit/plan';
+import { installPages } from '../services/guestPortal/routerPages';
+import { portalOf, portalSettings } from '../services/guestPortal/store';
 import { DeviceCollector, DeviceRow } from '../services/mikrotik/DeviceCollector';
 
 const router = Router();
@@ -125,6 +129,60 @@ router.post('/setup', requireWrite, async (req, res) => {
       });
     });
 });
+
+// ─── A router with no configuration ──────────────────────────────────────────
+
+function kitOptions(body: unknown): Partial<KitOptions> {
+  const { kit, ports, gateway, rate } = (body ?? {}) as Record<string, unknown>;
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 64) : undefined);
+  return {
+    kit: kit === 'hex' || kit === 'rb4011' || kit === 'other' ? kit : undefined,
+    ports: Array.isArray(ports) ? [...new Set(ports.filter((p): p is string => typeof p === 'string'))].slice(0, 64) : undefined,
+    gateway: text(gateway), rate: text(rate),
+  };
+}
+
+// POST /api/guest-wifi/kit/plan — what would be done, without touching the router
+router.post('/kit/plan', requireWrite, async (req, res) => {
+  const device = await getDevice(requestDeviceId(req));
+  if (!device) { res.status(404).json({ error: 'Device not found' }); return; }
+  const result = await withDevice(req, res, async (c) => planKit(await c.getKitInventory(device.ip_address), kitOptions((req.body as { options?: unknown }).options)));
+  if (result !== undefined) res.json(result);
+});
+
+// POST /api/guest-wifi/kit — do it
+router.post('/kit', requireWrite, async (req, res) => {
+  const id = requestDeviceId(req);
+  const device = await getDevice(id);
+  if (!device) { res.status(404).json({ error: 'Device not found' }); return; }
+  const options = kitOptions((req.body as { options?: unknown }).options);
+  if (!options.kit || !options.ports || !options.gateway || options.rate === undefined) {
+    res.status(400).json({ error: 'Confira a configuração antes de aplicar.' });
+    return;
+  }
+  // Many steps on a router that may be far away: only on one that can restore itself.
+  await withGuardedChange(id, req, res,
+    { kind: 'hotspot.kit', summary: 'Configuração automática da RB', timeoutSec: 300, requireProtection: true },
+    async (c) => {
+      const plan = await applyKit(c, device.ip_address, options as KitOptions);
+      const page = await guestPageFor(c, id);
+      return { steps: plan.steps, page };
+    });
+});
+
+/** The guests' page too, when it is ready; a problem with it doesn't undo a working hotspot. */
+async function guestPageFor(c: DeviceCollector, id: number): Promise<'installed' | 'off' | 'failed'> {
+  const [portal, { host }] = await Promise.all([portalOf(id), portalSettings()]);
+  if (!portal?.enabled || !host) return 'off';
+  try {
+    const installed = await installPages(c, portal, host, HOTSPOT);
+    await query(`UPDATE guest_portals SET router = $2, updated_at = NOW() WHERE id = $1`, [portal.id, JSON.stringify(installed)]);
+    return 'installed';
+  } catch (err) {
+    console.warn('[kit] guest page not installed:', (err as Error).message);
+    return 'failed';
+  }
+}
 
 // ─── Vouchers (hotspot users) ─────────────────────────────────────────────────
 

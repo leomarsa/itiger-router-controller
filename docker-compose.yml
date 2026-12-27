@@ -118,6 +118,8 @@ services:
       # setting on first start, after that it is changed in the web UI.
       TUNNEL_PUBLIC_HOST: ${TUNNEL_PUBLIC_HOST:-}
       TUNNEL_PORT: ${TUNNEL_PORT:-51820}
+      # Where guests' routers on this same network find the page (docs/guest-portal.md).
+      GUEST_HTTPS_PORT: ${GUEST_HTTPS_PORT:-18443}
     ports:
       # The tunnel container has no network of its own, so its ports are here:
       # WireGuard, and the ports of temporary remote access.

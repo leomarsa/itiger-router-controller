@@ -18,8 +18,11 @@ painel. Enquanto nenhuma página está aberta, ela só responde 404.
 5. **Abrir**: marque a página como aberta, confirme que os textos foram revisados e salve.
 6. **Roteador**: use o botão **Usar no roteador**. O painel guarda a configuração anterior e a devolve em **Tirar do roteador**.
 
-O hotspot precisa de RouterOS 7.9 ou mais novo. O roteador só muda quando alguém usa esses botões. Se os visitantes estão
-na mesma rede do servidor, o domínio precisa abrir também por dentro (DNS local ou hairpin NAT).
+O hotspot precisa de RouterOS 7.9 ou mais novo. O roteador só muda quando alguém usa esses botões.
+
+Se o roteador está na mesma rede do servidor, o painel cria nele as regras que levam o visitante direto ao servidor, sem
+depender do IP público. O próprio roteador vigia esse caminho: levado para outro local, ele desliga as regras em poucos
+minutos e passa a usar o endereço público. Ao mudar o servidor de IP, use **Atualizar no roteador**.
 
 As portas mudam com `GUEST_HTTP_PORT` e `GUEST_HTTPS_PORT`, e `GUEST_BIND_ADDRESS` escolhe em que endereço do servidor elas ficam.
 

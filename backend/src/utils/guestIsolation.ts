@@ -12,6 +12,9 @@ import { isHotspotPlaceholder } from './zoneFirewall';
 
 type Ros = Record<string, string>;
 
+/** The rule that lets guests open this server's page (guestPortal/routerPages); it stays above the drops. */
+export const GUEST_PAGE_COMMENT = 'itiger: página do visitante';
+export const GUEST_PAGE_LIST = 'itiger-guest-page';
 export const GUEST_BLOCKED_LIST = 'itiger-guest-blocked';
 /** Private, carrier-shared, link-local and tunnel (198.18/15) addresses. */
 export const GUEST_BLOCKED_NETWORKS = [
@@ -62,7 +65,7 @@ export function planIsolation(server: string, iface: string, rules: Ros[], lists
   const wanted = isolationRules(server, iface);
   const mine = ours(rules, server);
   const kept = wanted.map((w) => mine.find((r) => working(r) && same(r, w)));
-  const anchor = rules.find((r) => !yes(r.dynamic) && r['.id'] && !isHotspotPlaceholder(r) && !mine.includes(r));
+  const anchor = rules.find((r) => !yes(r.dynamic) && r['.id'] && !isHotspotPlaceholder(r) && !mine.includes(r) && r.comment !== GUEST_PAGE_COMMENT);
   return {
     networks: missingNetworks(lists),
     add: wanted.filter((_, i) => !kept[i]),

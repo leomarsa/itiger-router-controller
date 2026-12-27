@@ -1,4 +1,4 @@
-import { ZONE_HOST_COMMENT } from '../../utils/zoneFirewall';
+import { isHotspotPlaceholder, ZONE_HOST_COMMENT } from '../../utils/zoneFirewall';
 import { compareRosVersions } from '../../utils/rosVersion';
 import type { BgpConnectionInput } from '../../utils/bgpConnection';
 import { routingPeersFrom } from '../../utils/routingPeers';
@@ -15,6 +15,8 @@ import {
 } from '../../utils/deviceGraphs';
 import { PartialApplyError, stepFailure } from '../changeGuard/partialApply';
 import { createHash } from 'crypto';
+import { isIPv4 } from 'net';
+import { isNeighbour, type Inventory } from '../routerKit/plan';
 import { ApiNotEnabledError } from '../../utils/sshOnly';
 import { lease, dropSessions, type Lease, type SessionLane } from './sessionPool';
 import { RouterOSClient, RouterOSTrapError, isNoSuchCommand, type ReadSpec } from './RouterOSClient';
@@ -31,7 +33,7 @@ import { AntennaAlignmentReader } from './antennaAlignment';
 import { verifyDeviceSerial, IdentityMismatchError } from '../identityPins';
 import { fit, normalizeMac } from '../../utils/fit';
 import { rosDurationSeconds } from '../../utils/rosDuration';
-import { GUEST_BLOCKED_LIST, isolationRuleIds, planIsolation } from '../../utils/guestIsolation';
+import { GUEST_BLOCKED_LIST, GUEST_PAGE_LIST, isolationRuleIds, planIsolation } from '../../utils/guestIsolation';
 import { guestSsidTag, legacyAuthTypes, legacyProfileName, legacyProfileParams } from './legacySecurity';
 import { decrypt } from '../../utils/crypto';
 import { lookupVendor, ouiLoaded } from '../../utils/oui';
@@ -5051,7 +5053,7 @@ export class DeviceCollector {
   /** Reach a host before logging in, HTTPS included: the plain walled garden only sees HTTP names. */
   async allowBeforeLogin(host: string, comment: string): Promise<void> {
     const rows = await this.client.execute('/ip/hotspot/walled-garden/ip/print', {});
-    const mine = rows.filter((r) => r['comment'] === comment);
+    const mine = rows.filter((r) => r['comment'] === comment && r['dst-host']);
     if (mine.length === 1 && mine[0]['dst-host'] === host) return;
     for (const r of mine) await this.client.execute('/ip/hotspot/walled-garden/ip/remove', { '.id': r['.id'] });
     await this.client.execute('/ip/hotspot/walled-garden/ip/add', { action: 'accept', 'dst-host': host, comment });
@@ -5060,6 +5062,92 @@ export class DeviceCollector {
   async forgetBeforeLogin(comment: string): Promise<void> {
     for (const r of await this.client.execute('/ip/hotspot/walled-garden/ip/print', {})) {
       if (r['comment'] === comment) await this.client.execute('/ip/hotspot/walled-garden/ip/remove', { '.id': r['.id'] });
+    }
+  }
+
+  /**
+   * On the server's own network, the page's public address leads out to the
+   * internet router and usually not back. When the server is a neighbour of
+   * this router and its page answers here, guests are sent straight to it.
+   * Returns whether they are. Made again from scratch, so it follows the server.
+   */
+  async reachGuestPageLocally(host: string, publicPort: string, pagePort: number, comment: string): Promise<boolean> {
+    await this.forgetGuestPageLocally(comment);
+    const [sessions, addresses] = await Promise.all([
+      this.client.execute('/user/active/print').catch(() => [] as Record<string, string>[]), this.client.execute('/ip/address/print')]);
+    const server = sessions.find((u) => u['name'] === this.device.api_username && /^api/.test(u['via'] ?? ''))?.['address'] ?? '';
+    if (!isNeighbour(server, addresses)) return false;
+    try {
+      await this.client.execute('/tool/fetch', { url: `https://${server}:${pagePort}/estatico/visitante.js`, output: 'none' });
+    } catch {
+      return false; // That address isn't the server itself, or the port is closed.
+    }
+    // By name, so a new public address is followed without touching the router.
+    await this.addAddressListEntry({ list: GUEST_PAGE_LIST, address: host, comment });
+    await this.addNatRule({
+      chain: 'pre-hotspot', action: 'dst-nat', protocol: 'tcp', 'dst-address-list': GUEST_PAGE_LIST, 'dst-port': publicPort,
+      'to-addresses': server, 'to-ports': String(pagePort), comment,
+    });
+    const to = { protocol: 'tcp', 'dst-address': server, 'dst-port': String(pagePort) };
+    await this.client.execute('/ip/hotspot/walled-garden/ip/add', { action: 'accept', ...to, comment });
+    const first = (await this.getFirewallRules()).find((r) => r['dynamic'] !== 'true' && !isHotspotPlaceholder(r));
+    await this.addFirewallRule({ chain: 'forward', action: 'accept', ...to, comment, ...(first ? { 'place-before': first['.id'] } : {}) });
+    // The router may be moved to another network, where that address is nobody:
+    // it watches the page itself, and falls back to the public way when it is gone.
+    // By chain too: RouterOS copies the comment to rules of its own, and refuses to change those.
+    const each = (verb: string) => [['nat', 'pre-hotspot'], ['filter', 'forward']]
+      .map(([table, chain]) => `/ip/firewall/${table}/${verb} [find chain=${chain} comment="${comment}"]`).join('; ');
+    await this.client.execute('/tool/netwatch/add', {
+      host: server, type: 'tcp-conn', port: String(pagePort), interval: '30s', 'up-script': each('enable'), 'down-script': each('disable'), comment,
+    });
+    return true;
+  }
+
+  async forgetGuestPageLocally(comment: string): Promise<void> {
+    for (const menu of ['/tool/netwatch', '/ip/hotspot/walled-garden/ip', '/ip/firewall/nat', '/ip/firewall/filter', '/ip/firewall/address-list']) {
+      for (const r of await this.client.execute(`${menu}/print`)) {
+        // In the walled garden, the one with a name is the page itself (allowBeforeLogin).
+        if (r['comment'] === comment && r['dynamic'] !== 'true' && !r['dst-host']) await this.client.execute(`${menu}/remove`, { '.id': r['.id'] });
+      }
+    }
+  }
+
+  /** What the automatic configuration plans against (services/routerKit), in one round trip. */
+  async getKitInventory(managed: string): Promise<Inventory> {
+    const menus = ['/system/resource', '/interface', '/interface/bridge', '/interface/bridge/port', '/ip/address', '/ip/route',
+      '/ip/dhcp-client', '/ip/dhcp-server', '/ip/hotspot', '/ip/firewall/filter', '/ip/dns', '/user/active', '/system/device-mode'];
+    const res = await this.client.executeMany(menus.map((m) => ({ command: `${m}/print` })));
+    // Anything unread would be taken for "nothing there", and configured over.
+    const failed = res.findIndex((r, i) => r.error && !['/user/active', '/system/device-mode'].includes(menus.at(i)!));
+    if (failed >= 0) throw res[failed].error!;
+    const [resource, interfaces, bridges, bridgePorts, addresses, routes, dhcpClients, dhcpServers, hotspots, filter, dns, sessions, mode] = res.map((r) => r.rows ?? []);
+    const mine = sessions.find((u) => u['name'] === this.device.api_username && /^api/.test(u['via'] ?? '') && isIPv4(u['address'] ?? ''));
+    return {
+      board: resource[0]?.['board-name'] ?? '', version: resource[0]?.['version'] ?? '',
+      interfaces, bridges, bridgePorts, addresses, routes, dhcpClients, dhcpServers, hotspots, filter, dns: dns[0] ?? {}, deviceMode: mode[0] ?? {},
+      server: mine?.['address'] ?? null, managed,
+    };
+  }
+
+  /** Answer DNS for the networks behind the router; `servers` only when it has none. */
+  async answerDns(servers: string | null): Promise<void> {
+    await this.client.execute('/ip/dns/set', { 'allow-remote-requests': 'yes', ...(servers ? { servers } : {}) });
+  }
+
+  /** A bridge with these ports, and only these, in it. One already there is used. */
+  async bridgeForGuests(name: string, ports: string[], comment: string): Promise<void> {
+    if (!(await this.getBridges()).some((b) => b['name'] === name)) {
+      await this.client.execute('/interface/bridge/add', { name, comment });
+    }
+    const there = await this.getBridgePorts();
+    for (const p of there) {
+      if (p['bridge'] === name && !ports.includes(p['interface'])) await this.client.execute('/interface/bridge/port/remove', { '.id': p['.id'] });
+    }
+    for (const port of ports) {
+      const old = there.find((p) => p['interface'] === port);
+      if (old?.['bridge'] === name) continue;
+      if (old) await this.client.execute('/interface/bridge/port/remove', { '.id': old['.id'] });
+      await this.client.execute('/interface/bridge/port/add', { bridge: name, interface: port, comment });
     }
   }
 

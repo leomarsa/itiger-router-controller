@@ -6,6 +6,13 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.23.0 - 2026-12-27
+
+### What's new
+- **Configure the whole router**: register a MikroTik with no configuration and the panel gets its hotspot ready: bridge-Hotspot with ether4 and ether5, guest network, DHCP, NAT, isolation and speed limit. There is a standard for the RB760iGS and one for the RB4011, and the page shows every step before applying.
+- **The router can move**: the way it gets its internet isn't changed, and nothing depends on the port, address or network it is on. If something fails half-way, it goes back to how it was by itself.
+- **Guests' page on the server's network**: when the router is on the server's own network, the panel creates the rules that open the page from inside, without hairpin NAT. Use **Update on the router** on routers that already have the page.
+
 ## 2.22.0 - 2026-12-27
 
 ### What's new

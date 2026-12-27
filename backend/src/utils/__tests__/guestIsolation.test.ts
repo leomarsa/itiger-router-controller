@@ -1,4 +1,4 @@
-import { GUEST_BLOCKED_LIST, GUEST_BLOCKED_NETWORKS, isIsolated, isolationRuleIds, isolationRules, planIsolation } from '../guestIsolation';
+import { GUEST_BLOCKED_LIST, GUEST_BLOCKED_NETWORKS, GUEST_PAGE_COMMENT, isIsolated, isolationRuleIds, isolationRules, planIsolation } from '../guestIsolation';
 
 type Ros = Record<string, string>;
 const lists = GUEST_BLOCKED_NETWORKS.map((address) => ({ list: GUEST_BLOCKED_LIST, address }));
@@ -28,6 +28,8 @@ describe('guest isolation', () => {
     expect(plan).toMatchObject({ networks: GUEST_BLOCKED_NETWORKS, remove: [], placeBefore: '*2' });
     expect(plan.add).toHaveLength(3);
     expect(planIsolation('guest', 'br-guest', [], []).placeBefore).toBeNull();
+    // The way to the guests' own page stays above the drops.
+    expect(planIsolation('guest', 'br-guest', [{ '.id': '*P', comment: GUEST_PAGE_COMMENT }, FAST], []).placeBefore).toBe('*2');
   });
   it('changes nothing the second time', () => {
     const rules = [PLACEHOLDER, ...made('guest', 'br-guest'), FAST];

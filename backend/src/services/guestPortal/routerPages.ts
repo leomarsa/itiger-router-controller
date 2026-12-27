@@ -1,4 +1,5 @@
 import type { DeviceCollector } from '../mikrotik/DeviceCollector';
+import { GUEST_PAGE_COMMENT } from '../../utils/guestIsolation';
 import { PortalError } from './config';
 import type { Portal, PortalRouter } from './store';
 
@@ -33,7 +34,8 @@ export function routerPages(host: string, publicId: string): Map<string, string>
   ]);
 }
 
-const PORTAL_COMMENT = 'itiger: página do visitante';
+const PORTAL_COMMENT = GUEST_PAGE_COMMENT;
+const HTTPS_PORT = parseInt(process.env.GUEST_HTTPS_PORT || '18443', 10);
 
 /** Put the pages on the router and show them. Nothing changes for guests until every file is there. */
 export async function installPages(c: DeviceCollector, portal: Portal, host: string, serverName: string): Promise<PortalRouter> {
@@ -47,8 +49,9 @@ export async function installPages(c: DeviceCollector, portal: Portal, host: str
   const directory = before.startsWith('flash/') ? `flash/${PORTAL_DIRECTORY}` : PORTAL_DIRECTORY;
   await c.writeHotspotPages(directory, routerPages(host, portal.public_id));
 
-  const name = host.split(':')[0];
+  const [name, port = '443'] = host.split(':');
   await c.allowBeforeLogin(name, PORTAL_COMMENT);
+  await c.reachGuestPageLocally(name, port, HTTPS_PORT, PORTAL_COMMENT);
   const loginBy = (profile['login-by'] || '').split(',').filter(Boolean);
   // The page sends the code as typed; without PAP the router expects it scrambled.
   const methods = loginBy.includes('http-pap') ? loginBy : [...loginBy, 'http-pap'];
@@ -70,4 +73,5 @@ export async function removePages(c: DeviceCollector, r: PortalRouter): Promise<
     });
   }
   await c.forgetBeforeLogin(PORTAL_COMMENT);
+  await c.forgetGuestPageLocally(PORTAL_COMMENT);
 }

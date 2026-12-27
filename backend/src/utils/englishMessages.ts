@@ -208,6 +208,9 @@ const MESSAGES: ReadonlyArray<readonly [string, string]> = [
   ['Escreva seu nome e sobrenome.', 'Write a first and last name.'],
   ['Hotspot não encontrado neste roteador.', 'Hotspot not found on this router.'],
   ['Perfil do hotspot não encontrado neste roteador.', 'Hotspot profile not found on this router.'],
+  ['A RB mudou desde a conferência, ou alguma opção não serve. Confira de novo.', "The router changed since it was checked, or one of the options won't do. Check again."],
+  ['Confira a configuração antes de aplicar.', 'Check the configuration before applying it.'],
+  ['Configuração automática da RB', 'Automatic router configuration'],
 ];
 
 /** One of our messages in English; any other text as it is. */
