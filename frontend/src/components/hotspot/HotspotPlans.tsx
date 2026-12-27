@@ -19,8 +19,11 @@ function duration(minutes: number): string {
 }
 
 /** How the minutes count, for who sells. */
-const counting = (p: HotspotPlan): string => (p.use_within_minutes
-  ? `Conta por uso, em até ${duration(p.use_within_minutes)} depois da ativação` : 'Conta desde a ativação');
+const counting = (p: HotspotPlan): string => {
+  if (!p.use_within_minutes) return 'Conta desde a ativação';
+  const limit = p.use_within_minutes === UNITS.days ? '24 horas' : duration(p.use_within_minutes);
+  return `Conta por uso, em até ${limit} depois da ativação`;
+};
 
 function Form({ plan, routers, onClose, onSaved }: { plan: HotspotPlan | null; routers: Device[]; onClose: () => void; onSaved: () => void }) {
   const id = useId();
@@ -108,6 +111,10 @@ function Form({ plan, routers, onClose, onSaved }: { plan: HotspotPlan | null; r
                   {(Object.keys(UNITS) as Unit[]).map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
                 </select>
               </div>
+              <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">É até quando ele pode gastar o tempo do plano, não a duração. Exemplo: plano de 2 horas com prazo de 24 horas. O visitante usa 1 hora agora, sai, e usa a outra hora até o dia seguinte.</p>
+              {Number(within) * UNITS[withinUnit] === Number(amount) * UNITS[unit] && (
+                <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">O prazo é igual à duração, então o visitante não consegue pausar: é o mesmo que contar desde a ativação. Aumente o prazo para ele usar o resto depois.</p>
+              )}
             </div>
           )}
           <label className="flex items-start gap-2"><input type="radio" className="mt-1" name={`${id}-mode`} checked={mode === 'clock'} onChange={() => setPicked('clock')} />
@@ -154,8 +161,8 @@ export default function HotspotPlans({ routers }: { routers: Device[] }) {
   if (error && !plans) return <div className="card p-5"><Failure>{errorText(error, 'Não foi possível carregar os planos.')}</Failure></div>;
   if (!plans) return null;
   const icon = 'p-2 rounded-lg text-gray-400 enabled:hover:bg-gray-100 dark:enabled:hover:bg-slate-700 disabled:opacity-30';
-  const where = (p: HotspotPlan) => (p.all_routers ? 'Todos os roteadores'
-    : p.device_ids.map((d) => routers.find((r) => r.id === d)?.name).filter(Boolean).join(', ') || 'Nenhum roteador');
+  // Said only of a plan that isn't sold everywhere.
+  const where = (p: HotspotPlan) => (p.device_ids.map((d) => routers.find((r) => r.id === d)?.name).filter(Boolean).join(', ') || 'Nenhum roteador');
 
   return (
     <div className="space-y-4">
@@ -194,7 +201,7 @@ export default function HotspotPlans({ routers }: { routers: Device[] }) {
                   {[duration(p.minutes), p.down_mbps ? `${p.down_mbps}/${p.up_mbps} Mbps` : 'Velocidade do roteador', p.max_devices === 1 ? '1 aparelho' : `${p.max_devices} aparelhos`].join(' · ')}
                 </p>
                 <p className="text-sm text-gray-600 dark:text-slate-300">{counting(p)}</p>
-                <p className="text-xs text-gray-500 dark:text-slate-400 break-words">{where(p)}</p>
+                {!p.all_routers && <p className="text-xs text-gray-500 dark:text-slate-400 break-words">{where(p)}</p>}
               </div>
               <strong className={clsx('text-lg font-bold tabular-nums text-gray-900 dark:text-white', !p.active && 'opacity-60')}>{money(p.price_cents)}</strong>
               <div className="flex items-center ml-auto sm:ml-0">

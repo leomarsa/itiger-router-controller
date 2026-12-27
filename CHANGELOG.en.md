@@ -6,6 +6,13 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.30.1 - 2026-12-27
+
+### Improvements
+- **Plans on the guest page**: each plan shows in three lines: the name; the duration, speed and devices; and how the time counts.
+- **Plans**: the list names the routers only when a plan isn't sold on all of them.
+- **Plans**: an explanation, with an example, of the deadline to use a plan, and a warning when the deadline to use a plan equals its duration, because the guest then can't pause the time.
+
 ## 2.30.0 - 2026-12-27
 
 ### What's new

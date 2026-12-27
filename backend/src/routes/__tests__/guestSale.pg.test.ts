@@ -243,19 +243,19 @@ suite('selling by Pix', () => {
   const { sendVouchers } = { sendVouchers: (ms = 0) => require('../../services/guestPortal/voucherMessage').sendVouchers(ms) as Promise<void> };
   const messageState = async () => (await db.queryOne<{ whatsapp: string; whatsapp_tries: number }>(`SELECT whatsapp, whatsapp_tries FROM guest_purchases`))!;
 
-  it('shows the support WhatsApp to the guest, and says the time of a plan once', async () => {
+  it('shows the support WhatsApp to the guest, and the plan in three lines', async () => {
     await connectWhatsApp();
     expect((await api('put', '/', { config: await config({ support_whatsapp: '9999-1234' }), enabled: true, reviewed: true })).body.error).toMatch(/WhatsApp de atendimento inválido/);
     await db.query(`UPDATE hotspot_plans SET name = '1 dia'`);
     const sale = await paid({ support_whatsapp: '+55 (65) 3333-1234' });
     await sendVouchers();
-    expect(sent[0]!.text).toMatch(/\n1 dia · 20 Mbps · 2 aparelhos\.\nO tempo corre sem parar desde o primeiro acesso, mesmo desconectado\.[\s\S]*Atendimento pelo WhatsApp: \(65\) 3333-1234\nhttps:\/\/wa\.me\/556533331234$/);
+    expect(sent[0]!.text).toMatch(/\n1 dia\n1 dia · 20\/10 Mbps · 2 aparelhos\nO tempo corre sem parar desde o primeiro acesso, mesmo desconectado\.[\s\S]*Atendimento pelo WhatsApp: \(65\) 3333-1234\nhttps:\/\/wa\.me\/556533331234$/);
     expect(sent[0]!.text).not.toContain('privacidade@exemplo.com');
     // A seller online must show an electronic address too.
     expect((await request(guests).get(sale)).text).toMatch(/wa\.me\/556533331234">\(65\) 3333-1234<\/a> ou privacidade@exemplo\.com/);
     const home = (await request(guests).get(sale.split('/compra')[0]!)).text;
     expect(home).toContain('Precisa de ajuda?');
-    expect(home).toContain('<b>1 dia</b><span class="small soft">20 Mbps · 2 aparelhos</span><span class="small soft">O tempo corre sem parar desde o primeiro acesso, mesmo desconectado.</span>');
+    expect(home).toContain('<b>1&nbsp;dia</b><span class="small soft">1&nbsp;dia · 20/10&nbsp;Mbps · 2&nbsp;aparelhos</span><span class="small soft">Conta desde a ativação</span>');
   });
 
   it('sells time that counts only online, where the terms explain it', async () => {
@@ -263,7 +263,7 @@ suite('selling by Pix', () => {
     await db.query(`UPDATE hotspot_plans SET name = 'Uma hora', minutes = 60, use_within_minutes = 1440`);
     const page = await open();
     const rule = 'O tempo só passa enquanto você está conectado. Se desconectar, ele para. Use tudo em até 24 horas depois do primeiro acesso. O tempo de todos os aparelhos é somado.';
-    expect((await request(guests).get(page)).text).toContain(rule);
+    expect((await request(guests).get(page)).text).toContain('Conta por uso, em até 24 horas depois da ativação');
     expect((await request(guests).get(`${page}/termos`)).text).toMatch(/COMO O SEU TEMPO É CONTADO[\s\S]*Por uso[\s\S]*Desde a ativação/);
 
     // Terms accepted before the rule existed: the plan waits for the new ones.
@@ -321,7 +321,7 @@ suite('selling by Pix', () => {
     await sendVouchers();
     const code = router.rows(`${HS}/user`).at(-1)!['name']!;
     expect(sent).toEqual([{ number: '5565999991234', text: expect.stringContaining(`*${code}*`) }]);
-    expect(sent[0]!.text).toMatch(/Venda de teste[\s\S]*Um dia: 1 dia · 20 Mbps · 2 aparelhos[\s\S]*Atendimento/);
+    expect(sent[0]!.text).toMatch(/Venda de teste[\s\S]*\nUm dia\n1 dia · 20\/10 Mbps · 2 aparelhos[\s\S]*Atendimento/);
     expect((await request(guests).get(sale)).text).toContain('Também enviamos o código');
     expect((await db.query(`SELECT 1 FROM whatsapp_messages`)).length).toBe(0);
     expect((await request(guests).get(`${sale.split('/compra')[0]}/privacidade`)).text).toContain('por WhatsApp ao celular');

@@ -6,6 +6,13 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.30.1 - 2026-12-27
+
+### Melhorias
+- **Planos na página do visitante**: cada plano aparece em três linhas: o nome; a duração, a velocidade e os aparelhos; e como o tempo conta.
+- **Planos**: a lista só cita os roteadores quando o plano não vale para todos.
+- **Planos**: explicação, com exemplo, do **Prazo para usar**, e aviso quando o prazo para usar é igual à duração, porque assim o visitante não consegue pausar o tempo.
+
 ## 2.30.0 - 2026-12-27
 
 ### Novidades

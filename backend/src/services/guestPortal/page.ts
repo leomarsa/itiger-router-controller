@@ -145,22 +145,26 @@ export const loginError = (raw: unknown): string =>
   (typeof raw !== 'string' || !raw.trim() ? '' : ERRORS.find(([re]) => re.test(raw))?.[1] ?? 'Não foi possível entrar. Tente de novo.');
 
 const money = (cents: number): string => `R$\u00a0${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}`;
-export const offered = (p: Pick<Plan, 'minutes' | 'down_mbps' | 'max_devices'>): string =>
-  [duration(p.minutes), p.down_mbps && `${p.down_mbps} Mbps`, p.max_devices > 1 && `${p.max_devices} aparelhos`].filter(Boolean).join(' · ');
-/** What goes beside the plan's name: a plan called "1 hora" doesn't say it twice. */
-export const besideName = (p: Parameters<typeof offered>[0] & { name: string }): string =>
-  (p.name.trim().toLowerCase() === duration(p.minutes).toLowerCase() ? offered(p).split(' · ').slice(1).join(' · ') : offered(p));
+type Shown = Pick<Plan, 'name' | 'minutes' | 'down_mbps' | 'up_mbps' | 'max_devices'> & { use_within_minutes?: number | null };
+export const offered = (p: Shown): string =>
+  [duration(p.minutes), p.down_mbps && `${p.down_mbps}/${p.up_mbps} Mbps`, p.max_devices === 1 ? '1 aparelho' : `${p.max_devices} aparelhos`].filter(Boolean).join(' · ');
+/** Keeps "2 horas" and "1 aparelho" on one line on a narrow phone. */
+const together = (text: string): string => esc(text).replace(/(\d) (?=[a-zA-Z])/g, '$1&nbsp;');
+const deadline = (minutes: number): string => (minutes === 1440 ? '24 horas' : duration(minutes));
+/** How the minutes count, in one line, beside the price. */
+const countsShort = (p: Shown): string =>
+  (p.use_within_minutes ? `Conta por uso, em até ${deadline(p.use_within_minutes)} depois da ativação` : 'Conta desde a ativação');
 
-/** How the plan's minutes count, in full: said before paying, on the purchase and with the code. */
+/** How the plan's minutes count, in full: said on the purchase, before paying, and with the code. */
 export const howItCounts = (p: { max_devices: number; use_within_minutes?: number | null }): string => (p.use_within_minutes
-  ? `O tempo só passa enquanto você está conectado. Se desconectar, ele para. Use tudo em até ${p.use_within_minutes === 1440 ? '24 horas' : duration(p.use_within_minutes)} depois do primeiro acesso.${p.max_devices > 1 ? ' O tempo de todos os aparelhos é somado.' : ''}`
+  ? `O tempo só passa enquanto você está conectado. Se desconectar, ele para. Use tudo em até ${deadline(p.use_within_minutes)} depois do primeiro acesso.${p.max_devices > 1 ? ' O tempo de todos os aparelhos é somado.' : ''}`
   : 'O tempo corre sem parar desde o primeiro acesso, mesmo desconectado.');
 
 export interface GuestState {
   registered: boolean; error: string; step?: 1 | 2;
   /** This registration has the e-mail a purchase needs. */
   email?: boolean;
-  plans?: Pick<Plan, 'id' | 'name' | 'price_cents' | 'minutes' | 'down_mbps' | 'max_devices'>[];
+  plans?: Pick<Plan, 'id' | 'name' | 'price_cents' | 'minutes' | 'down_mbps' | 'up_mbps' | 'use_within_minutes' | 'max_devices'>[];
   /** What this person bought, or is paying. */
   sale?: Pick<Purchase, 'public_id' | 'status' | 'plan'> | null;
 }
@@ -180,7 +184,7 @@ export function guestPage(c: PortalConfig, o: PageOptions, s: GuestState): strin
 <main class="in"><h1>${esc(c.title)}</h1>${c.subtitle ? `<p class="soft">${esc(c.subtitle)}</p>` : ''}
 <p class="bad box" id="erro1" role="alert"${s.error ? '' : ' hidden'}>${esc(s.error)}</p>
 ${s.sale ? `<a class="button main" href="${o.base}/compra/${esc(s.sale.public_id)}">${s.sale.status === 'paid' ? 'Continuar com o plano' : 'Terminar de pagar o plano'} ${esc(s.sale.plan.name)}</a>` : ''}
-${plans.length > 0 ? `<p class="soft">Escolha um plano e pague com Pix.</p>${plans.map((p) => `<button type="button" class="plan" data-plan="${p.id}" data-resumo="${esc(`${p.name}, ${money(p.price_cents)}`)}"><span><b>${esc(p.name)}</b><span class="small soft">${esc(besideName(p))}</span><span class="small soft">${esc(howItCounts(p))}</span></span><b>${money(p.price_cents)}</b></button>`).join('')}` : ''}
+${plans.length > 0 ? `<p class="soft">Escolha um plano e pague com Pix.</p>${plans.map((p) => `<button type="button" class="plan" data-plan="${p.id}" data-resumo="${esc(`${p.name}, ${money(p.price_cents)}`)}"><span><b>${together(p.name)}</b><span class="small soft">${together(offered(p))}</span><span class="small soft">${esc(countsShort(p))}</span></span><b>${money(p.price_cents)}</b></button>`).join('')}` : ''}
 ${typed ? `${code}<button type="button" class="${plans.length > 0 ? '' : 'main'}" id="com-codigo">Entrar com o código</button>` : ''}
 ${c.free ? `<button type="button" class="${only ? 'main' : ''}" id="gratis">Usar ${duration(c.free_minutes)} grátis</button>` : ''}
 ${s.registered ? '<button type="button" class="plain" id="outra-pessoa">Outra pessoa vai usar este aparelho</button>' : ''}
@@ -208,7 +212,7 @@ export const saleState = (p: Pick<Purchase, 'status' | 'delivered_at' | 'pix_cod
 export function salePage(c: PortalConfig, o: PageOptions, p: Purchase, qr: string, online: Date | null = null, entered = false): string {
   const state = saleState(p);
   const back = `${o.base}?${new URLSearchParams({ mac: p.mac ?? '', link: p.link })}`;
-  const plan = `<div class="sum"><span><b>${esc(p.plan.name)}</b><span class="small soft">${esc(besideName(p.plan))}</span><span class="small soft">${esc(howItCounts(p.plan))}</span></span><b>${money(p.amount_cents)}</b></div>`;
+  const plan = `<div class="sum"><span><b>${esc(p.plan.name)}</b><span class="small soft">${esc(offered(p.plan))}</span><span class="small soft">${esc(howItCounts(p.plan))}</span></span><b>${money(p.amount_cents)}</b></div>`;
   const help = supportWhatsapp(c);
   const seller = `<div class="push small soft"><p>Vendido por ${esc(c.controller)}, ${c.document.length === 11 ? 'CPF' : 'CNPJ'} ${esc(formatDocument(c.document))}. ${esc(c.seller_address)}. Atendimento: ${help ? `WhatsApp <a href="${help.url}">${help.number}</a> ou ` : ''}${esc(c.contact)}.</p><p>Você pode desistir da compra em até 7 dias (Código de Defesa do Consumidor, art. 49). Peça pelo atendimento e informe o número ${esc(p.public_id.slice(0, 8))}.</p><p><a href="${o.base}/termos">Termos de uso</a> · <a href="${o.base}/privacidade">Privacidade</a></p></div>`;
   const bad = '<p class="bad box" id="erro" role="alert" hidden></p>';
