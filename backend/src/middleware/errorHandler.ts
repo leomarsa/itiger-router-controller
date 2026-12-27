@@ -11,8 +11,10 @@ export function errorHandler(
   if (res.headersSent) return;
 
   const status = (err as { status?: number }).status || 500;
+  // Postgres's own words name tables and columns, or repeat what was typed.
+  const fromDatabase = 'severity' in err && 'routine' in err;
   res.status(status).json({
-    error: err.message || 'Internal server error',
+    error: (!fromDatabase && err.message) || 'Internal server error',
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
   });
 }

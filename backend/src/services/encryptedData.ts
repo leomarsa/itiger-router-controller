@@ -82,6 +82,16 @@ async function webhookSecrets(): Promise<Array<{ id: number; secret: string }>> 
   return query<{ id: number; secret: string }>(`SELECT id, secret FROM webhooks WHERE secret IS NOT NULL AND secret <> ''`);
 }
 
+const TOTP_COLUMNS = ['totp_secret', 'totp_pending_secret'] as const;
+
+/** Two-factor secrets, sealed or (before 2.17.0) not. */
+async function totpSecrets(): Promise<Array<{ id: number; column: (typeof TOTP_COLUMNS)[number]; secret: string }>> {
+  const rows = await Promise.all(TOTP_COLUMNS.map(async (column) =>
+    (await query<{ id: number; secret: string }>(`SELECT id, ${column} AS secret FROM users WHERE ${column} IS NOT NULL AND ${column} <> ''`))
+      .map((r) => ({ ...r, column }))));
+  return rows.flat();
+}
+
 /**
  * Seal alert channel and webhook secrets stored in plaintext before 0.24.50
  * (outside review S7). Run at startup once the key is confirmed; values
@@ -99,7 +109,13 @@ export async function sealPlaintextSecrets(): Promise<number> {
     await query(`UPDATE webhooks SET secret = $1 WHERE id = $2`, [seal(w.secret), w.id]);
     sealed++;
   }
-  if (sealed > 0) console.log(`[secrets] encrypted ${sealed} alert channel / webhook secret(s) that were stored in plaintext`);
+  for (const t of await totpSecrets()) {
+    if (isSealed(t.secret)) continue;
+    // Only if it is still the one read: someone may be setting up a new one.
+    await query(`UPDATE users SET ${t.column} = $1 WHERE id = $2 AND ${t.column} = $3`, [seal(t.secret), t.id, t.secret]);
+    sealed++;
+  }
+  if (sealed > 0) console.log(`[secrets] encrypted ${sealed} alert channel, webhook or two-factor secret(s) that were stored in plaintext`);
   return sealed;
 }
 
@@ -132,6 +148,8 @@ export async function encryptionStatus(includeFiles = true): Promise<LocationSta
   out.push(tally('Alert channel secrets', channelStates));
   const hookStates = (await webhookSecrets()).map((w) => sealedCiphertext(w.secret)).filter((c): c is string => !!c).map(ciphertextKeyState);
   out.push(tally('Webhook signing secrets', hookStates));
+  const totpStates = (await totpSecrets()).map((t) => sealedCiphertext(t.secret)).filter((c): c is string => !!c).map(ciphertextKeyState);
+  out.push(tally('Two-factor secrets', totpStates));
   if (includeFiles) {
     const states: Array<'current' | 'old' | 'none'> = [];
     for (const b of await encryptedBackups()) {
@@ -199,6 +217,16 @@ export async function reencryptAll(): Promise<ReencryptResult> {
     if (state === 'none') { unreadable++; continue; }
     if (state === 'current') continue;
     await query(`UPDATE webhooks SET secret = $1 WHERE id = $2`, [SEALED_PREFIX + encrypt(decrypt(c)), w.id]);
+    rewritten++;
+  }
+
+  for (const t of await totpSecrets()) {
+    const c = sealedCiphertext(t.secret);
+    if (!c) continue;
+    const state = ciphertextKeyState(c);
+    if (state === 'none') { unreadable++; continue; }
+    if (state === 'current') continue;
+    await query(`UPDATE users SET ${t.column} = $1 WHERE id = $2 AND ${t.column} = $3`, [SEALED_PREFIX + encrypt(decrypt(c)), t.id, t.secret]);
     rewritten++;
   }
 

@@ -16,6 +16,7 @@
  * the stored text always differs), and so are alert channels' sealed secrets.
  * The result names tables, rows and fields, never values.
  */
+import { isSealed, unseal } from '../../utils/sealed';
 import { pool } from '../../config/database';
 import { decrypt } from '../../utils/crypto';
 import { setExtraDecryptionKeys } from '../../utils/secrets';
@@ -187,7 +188,9 @@ export async function compareWithFile(path: string, passphrase: string): Promise
         if (t === 'alert_channels' && c === 'config' && r['config'] && typeof r['config'] === 'object') {
           try { return openConfig(String(r['type'] ?? ''), r['config'] as Record<string, unknown>); } catch { return r['config']; }
         }
-        return r[c];
+        const v = r[c];
+        if (isSealed(v)) { try { return unseal(v); } catch { return v; } }
+        return v;
       };
 
       const diff: TableDiff = { table: t, label: TABLE_LABEL[t] ?? t, added: 0, removed: 0, changed: 0, samples: { added: [], removed: [], changed: [] } };
