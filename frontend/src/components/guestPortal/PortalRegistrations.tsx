@@ -5,6 +5,8 @@ import { Download, Search, Trash2 } from 'lucide-react';
 import { guestPortalApi, type GuestAddress, type GuestData, type GuestDataRequest, type GuestRecord } from '../../services/api';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
 import { addressLine, daysLeft, formatCpf, formatMobile, recordText } from '../../utils/guestPortal';
+import { money } from '../../utils/plans';
+import { PaymentBadge } from '../hotspot/PaymentBadge';
 import { Dialog, errorText, Failure, Section } from './parts';
 
 const KINDS: Record<string, string> = { voucher: 'Voucher', free: 'Grátis', pix: 'Pix', pay: 'Tempo para pagar' };
@@ -127,6 +129,20 @@ export function RecordDialog({ deviceId, id, onClose }: { deviceId: number; id: 
               <div key={k}><dt className="text-xs text-gray-500 dark:text-slate-400">{k}</dt><dd className="text-gray-900 dark:text-white break-words">{v}</dd></div>
             ))}
           </dl>
+          {data.purchases.length > 0 && (
+            <div>
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1">Compras</h3>
+              <ul className="rounded-lg border border-gray-200 dark:border-slate-700 divide-y divide-gray-100 dark:divide-slate-700/50 max-h-64 overflow-y-auto text-sm text-gray-700 dark:text-slate-300">
+                {data.purchases.map((p) => (
+                  <li key={p.id} className="px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="font-medium text-gray-900 dark:text-white">{p.plan}</span><PaymentBadge payment={p} />
+                    <span className="ml-auto tabular-nums font-medium">{money(p.amount_cents)}</span>
+                    <span className="basis-full text-xs text-gray-500 dark:text-slate-400">{[formatDateTime(p.paid_at ?? p.created_at), p.code].filter(Boolean).join(' · ')}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div>
             <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1">Conexões</h3>
             <p className="text-xs text-gray-500 dark:text-slate-400 mb-2">Só data, aparelho e endereço na rede. Os sites visitados não são registrados.</p>

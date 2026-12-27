@@ -242,6 +242,22 @@ export interface HotspotPlan {
   active: boolean; all_routers: boolean; device_ids: number[];
 }
 export type PlanForm = Omit<HotspotPlan, 'id'>;
+export type PaymentState = 'pending' | 'paid' | 'refunded' | 'expired' | 'failed';
+export interface HotspotPayment {
+  id: number; number: string; state: PaymentState; test: boolean; provider: GatewayProvider; gateway: string | null; external_id: string | null;
+  place: string; device_id: number | null; registration_id: number | null;
+  plan: string; amount_cents: number; refunded_cents: number; code: string | null; whatsapp: 'waiting' | 'sent' | 'failed' | null;
+  created_at: string; paid_at: string | null; delivered_at: string | null;
+}
+export interface PaymentFilter { from?: string | null; state?: PaymentState | ''; device_id?: number | null; text?: string; test?: boolean }
+/** `others`: what the filter left out for being a test sale, or a real one. */
+export interface PaymentTotals { paid: number; paid_cents: number; refunded_cents: number; pending: number; others: number }
+/** Guest Wi-Fi → Payments. */
+export const paymentsApi = {
+  search: (filter: PaymentFilter & { before?: number; all?: boolean }) =>
+    api.post<{ rows: HotspotPayment[]; more: boolean; totals: PaymentTotals }>('/hotspot-payments/search', filter),
+  check: (id: number) => api.post<HotspotPayment>(`/hotspot-payments/${id}/check`),
+};
 /** Guest Wi-Fi → Plans. */
 export const plansApi = {
   list: () => api.get<HotspotPlan[]>('/hotspot-plans'),
@@ -1878,6 +1894,7 @@ export interface GuestRecord {
   text: { id: number; created_at: string } | null;
   accesses: { kind: string; username: string; mac: string | null; created_at: string }[];
   connections: { mac: string | null; ip: string | null; started_at: string; last_seen_at: string; ended_at: string | null }[];
+  purchases: HotspotPayment[];
 }
 export interface GuestDataRequest {
   id: number; protocol: string; kind: 'acesso' | 'correcao' | 'exclusao' | 'outro'; due_at: string; created_at: string;

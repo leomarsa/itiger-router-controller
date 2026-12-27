@@ -39,13 +39,31 @@ export async function createCharge(account: GatewayAccount, c: Charge): Promise<
   return { id, code };
 }
 
-export async function chargeState(account: GatewayAccount, id: string, c: Pick<Charge, 'reference' | 'cents'>): Promise<ChargeState> {
+type Sale = Pick<Charge, 'reference' | 'cents'>;
+
+/** The order, once it is sure to be this sale's: another one's answer, or another amount, never counts. */
+async function orderOf(account: GatewayAccount, id: string, c: Sale): Promise<unknown> {
   sells(account);
   const { status, body } = await call(account, `/v1/orders/${encodeURIComponent(id)}`);
-  // Another sale's answer, or another amount, never releases this one.
   if (status !== 200 || field(body, 'external_reference') !== c.reference || Number(field(body, 'total_amount')) !== c.cents / 100) throw unexpected('mercadopago', status);
+  return body;
+}
+
+export async function chargeState(account: GatewayAccount, id: string, c: Sale): Promise<ChargeState> {
+  const body = await orderOf(account, id, c);
   const now = field(body, 'status');
   if (now === 'processed' && field(body, 'status_detail') === 'accredited') return 'paid';
   // Anything unknown is asked about again, not given up on: it may be somebody's money.
   return ['canceled', 'cancelled', 'expired', 'failed', 'refunded', 'charged_back'].includes(now) ? 'over' : 'pending';
+}
+
+/** How much of a paid sale was given back. Mercado Pago keeps a partial refund under "processed". */
+export async function refundedCents(account: GatewayAccount, id: string, c: Sale): Promise<number> {
+  const body = await orderOf(account, id, c);
+  if (field(body, 'status') === 'refunded' || field(body, 'status_detail') === 'refunded') return c.cents;
+  if (field(body, 'status_detail') !== 'partially_refunded') return 0;
+  const refunds = inside(body, 'transactions', 'refunds');
+  const cents = (Array.isArray(refunds) ? refunds : []).filter((r) => field(r, 'status') !== 'failed')
+    .reduce((sum: number, r) => sum + (Math.round(Number(field(r, 'amount')) * 100) || 0), 0);
+  return Math.min(Math.max(cents, 0), c.cents);
 }

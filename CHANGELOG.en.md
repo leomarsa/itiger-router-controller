@@ -6,6 +6,16 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.29.0 - 2026-12-27
+
+### What's new
+- **Guest Wi-Fi payments**: a tab with every Pix sale, how much came in and how much was given back. Filter by period, status and router, search by the purchase number, and download a spreadsheet.
+- **Purchases in the registration**: opening a guest also shows the plans they bought.
+- **Refunds**: what you give back on Mercado Pago's site shows up here on its own within hours, or right away with **Check with the gateway**.
+
+### Improvements
+- A Mercado Pago test user's key saved as Production is now marked as Test, with a notice.
+
 ## 2.28.0 - 2026-12-27
 
 ### What's new

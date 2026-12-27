@@ -1,3 +1,4 @@
+import { money } from './plans';
 import type { GuestAddress, GuestRecord, PortalTemplate } from '../services/api';
 
 export const TEMPLATES: { id: PortalTemplate; name: string; hint: string; colors: [string, string, string] }[] = [
@@ -29,6 +30,7 @@ export function recordText(r: GuestRecord, when: (iso: string) => string): strin
     ...(r.data.address ? [`Endereço: ${addressLine(r.data.address)}`] : []),
     `Aceite dos termos: ${when(r.accepted_at)}${r.accepted_ip ? `, IP ${r.accepted_ip}` : ''}`,
     '', 'ACESSOS', ...r.accesses.map((a) => `${when(a.created_at)} | ${a.username} | ${a.mac ?? ''}`),
+    ...(r.purchases.length ? ['', 'COMPRAS', ...r.purchases.map((p) => `${when(p.paid_at ?? p.created_at)} | ${p.plan} | ${money(p.amount_cents)} | ${p.paid_at ? `pago` : `não pago`} | ${p.number}`)] : []),
     '', `CONEXÕES (início | fim | IP | aparelho)`,
     ...r.connections.map((c) => `${when(c.started_at)} | ${when(c.ended_at ?? c.last_seen_at)} | ${c.ip ?? ''} | ${c.mac ?? ''}`), '',
   ].join('\r\n');

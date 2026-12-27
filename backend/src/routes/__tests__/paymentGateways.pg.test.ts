@@ -77,6 +77,15 @@ suite('payment gateways', () => {
     expect(all).not.toMatch(/APP_USR|hook-secret/);
   });
 
+  it('marks a test user as a test, whatever was chosen', async () => {
+    answer = () => ({ status: 200, body: { id: 9, nickname: 'TESTUSER123' } });
+    const r = await save({ ...MP, test: false });
+    expect(r.body).toMatchObject({ test: true, account: 'TESTUSER123 · 9' });
+    expect(r.body.check_error).toMatch(/usuário de teste/);
+    answer = () => ({ status: 200, body: { id: 123, nickname: 'POUSADA' } });
+    expect((await save({ ...MP, test: false, name: 'Real' })).body).toMatchObject({ test: false, check_error: null });
+  });
+
   it('renames without the key, and asks for it again when it would go somewhere else', async () => {
     const { id } = (await save(MP)).body;
     calls.mockClear();

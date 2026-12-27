@@ -65,6 +65,18 @@ O dinheiro cai direto na sua conta do Mercado Pago. A devolução é feita por l
 pela internet, e a página da compra mostra isso ao visitante, com o seu contato e o número do pedido. Mudar o preço de um
 plano não altera as compras já feitas.
 
+## Acompanhar as vendas
+
+A aba **Pagamentos**, só para o administrador geral, mostra cada cobrança com data, plano, roteador, valor e situação, e os
+totais do período. A busca aceita o número que aparece na página da compra, o código no gateway e o código de acesso.
+**Baixar planilha** gera um arquivo com o que está filtrado. As vendas de teste ficam separadas das de verdade.
+
+O valor recebido não desconta a taxa do gateway. A devolução é feita no site do gateway: o painel a reconhece sozinho por
+8 dias depois do pagamento, a cada 6 horas, ou na hora com **Conferir no gateway**. A devolução não corta o acesso.
+
+A lista não mostra quem comprou. Para isso, abra a venda e use **Ver o cadastro**: a consulta fica na auditoria. Quando o
+cadastro é apagado, a venda continua, sem o nome.
+
 ## Privacidade
 
 - O cadastro fica criptografado no banco, e o CPF é encontrado por um código que não permite descobrir o número.

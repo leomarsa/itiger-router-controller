@@ -2491,6 +2491,13 @@ CREATE TABLE IF NOT EXISTS guest_purchases (
 ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(10);
 ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS whatsapp_tries SMALLINT NOT NULL DEFAULT 0;
 ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS whatsapp_at TIMESTAMPTZ;
+-- Accounts saved as production with a test user's key, before that was noticed when saving, and their sales.
+WITH wrong AS (UPDATE payment_gateways SET test = TRUE WHERE provider = 'mercadopago' AND NOT test AND account ILIKE 'TESTUSER%' RETURNING id)
+UPDATE guest_purchases p SET test = TRUE FROM wrong WHERE p.gateway_id = wrong.id;
+-- What was given back, on the gateway's own site.
+ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS refunded_cents INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS refund_checked_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_guest_purchases_created ON guest_purchases (created_at);
 CREATE INDEX IF NOT EXISTS idx_guest_purchases_whatsapp ON guest_purchases (whatsapp_at) WHERE whatsapp = 'waiting';
 CREATE INDEX IF NOT EXISTS idx_guest_purchases_registration ON guest_purchases (registration_id);
 CREATE INDEX IF NOT EXISTS idx_guest_purchases_open ON guest_purchases (status, created_at) WHERE status = 'pending' OR (status = 'paid' AND delivered_at IS NULL);

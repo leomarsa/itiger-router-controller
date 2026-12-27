@@ -6,6 +6,16 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.29.0 - 2026-12-27
+
+### Novidades
+- **Pagamentos do Wi-Fi de visitantes**: uma aba com cada venda por Pix, quanto foi recebido e quanto foi devolvido. Filtre por período, situação e roteador, busque pelo número da compra e baixe a planilha.
+- **Compras no cadastro**: ao abrir um visitante, aparecem também os planos que ele comprou.
+- **Devoluções**: o que você devolve no site do Mercado Pago aparece aqui sozinho em algumas horas, ou na hora com **Conferir no gateway**.
+
+### Melhorias
+- Uma chave de usuário de teste do Mercado Pago salva como Produção agora fica marcada como Teste, com um aviso.
+
 ## 2.28.0 - 2026-12-27
 
 ### Novidades

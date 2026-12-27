@@ -357,6 +357,43 @@ suite('selling by Pix', () => {
     await expect(removeGateway(gateway)).rejects.toThrow(/recebe o Pix de r/);
   });
 
+  it('lists the sales with totals, and sees what was given back', async () => {
+    app.use('/pay', require('../hotspotPayments').default);
+    const search = async (body: object = {}) => (await request(app).post('/pay/search').send({ test: true, ...body })).body;
+    const sale = await paid();
+    const { registration_id } = (await db.queryOne<{ registration_id: number }>(`SELECT registration_id FROM guest_purchases`))!;
+    const number = sale.split('/').at(-1)!.slice(0, 8);
+    const first = await search();
+    expect(first.rows).toEqual([expect.objectContaining({ number, state: 'paid', plan: 'Um dia', place: 'r', amount_cents: 890, external_id: 'ORD1', gateway: 'Conta' })]);
+    expect(first.totals).toEqual({ paid: 1, paid_cents: 890, refunded_cents: 0, pending: 0, others: 0 });
+    expect(JSON.stringify(first)).not.toMatch(/marina|529982/i);
+    expect(await search({ test: false })).toMatchObject({ rows: [], totals: { paid: 0, others: 1 } });
+    for (const [filter, found] of [[{ text: number }, 1], [{ text: 'ord1' }, 1], [{ text: first.rows[0].code }, 1], [{ text: '%' }, 0], [{ state: 'pending' }, 0],
+      [{ device_id: deviceId + 1 }, 0], [{ to: new Date(Date.now() - 6e4).toISOString() }, 0], [{ from: new Date(Date.now() - 6e4).toISOString() }, 1]] as const) {
+      expect([filter, (await search(filter)).rows.length]).toEqual([filter, found]);
+    }
+    expect((await request(app).post('/pay/search').send({ state: 'x' })).status).toBe(400);
+
+    const order = orders.get('ORD1')!;
+    const check = async () => (await request(app).post(`/pay/${first.rows[0].id}/check`)).body;
+    Object.assign(order, { status_detail: 'partially_refunded' });
+    (order.transactions as Record<string, unknown>).refunds = [{ amount: '4.00', status: 'processed' }];
+    expect(await check()).toMatchObject({ state: 'paid', refunded_cents: 400 });
+    Object.assign(order, { status: 'refunded', status_detail: 'refunded' });
+    const { checkRefunds } = require('../../services/hotspotPayments');
+    await checkRefunds();
+    expect((await search()).totals.refunded_cents).toBe(400);
+    await db.query(`UPDATE guest_purchases SET paid_at = NOW() - INTERVAL '2 days'`);
+    await checkRefunds();
+    expect((await search({ state: 'refunded' })).totals).toMatchObject({ paid: 1, refunded_cents: 890 });
+    mpUp = false;
+    expect((await request(app).post(`/pay/${first.rows[0].id}/check`)).status).toBe(502);
+
+    expect((await api('get', `/registrations/${registration_id}`)).body.purchases).toEqual([expect.objectContaining({ number, state: 'refunded' })]);
+    currentUser = { userId: 2, username: 'bia', role: 'viewer' };
+    expect((await request(app).post('/pay/search').send({})).status).toBe(403);
+  });
+
   it('clears the router of what ended', async () => {
     const sale = (await buy(await open(), GUEST)).body.page as string;
     await go(sale, 'navegar');

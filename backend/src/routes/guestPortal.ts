@@ -12,6 +12,7 @@ import { fontFile, guestPage } from '../services/guestPortal/page';
 import { PAGES_VERSION } from '../services/guestPortal/routerPages';
 import { listGateways } from '../services/payments/gateways';
 import { SELLS } from '../services/payments/pix';
+import { paymentsOf } from '../services/hotspotPayments';
 import { listPlans } from '../services/hotspotPlans';
 import { cpfHash, guestData, maskCpf, parseCpf, parseGuest, shortName, updateRegistration, type RegistrationRow, type RequestData } from '../services/guestPortal/registrations';
 import { installPages, removePages } from '../services/guestPortal/routerPages';
@@ -189,14 +190,15 @@ const registration = async (req: Request, portal: Portal): Promise<RegistrationR
 
 router.get('/registrations/:id', requireSiteAdmin, async (req, res) => {
   const row = await registration(req, await needPortal(req));
-  const [accesses, connections, text] = await Promise.all([
+  const [accesses, connections, text, purchases] = await Promise.all([
     query(`SELECT kind, username, mac, created_at FROM guest_accesses WHERE registration_id = $1 ORDER BY id DESC LIMIT 200`, [row.id]),
     query(`SELECT c.mac, c.ip, c.started_at, c.last_seen_at, c.ended_at FROM guest_connections c JOIN guest_accesses a ON a.id = c.access_id
             WHERE a.registration_id = $1 ORDER BY c.id DESC LIMIT 1000`, [row.id]),
     queryOne(`SELECT id, created_at FROM guest_portal_texts WHERE id = $1`, [row.text_id]),
+    paymentsOf(row.id),
   ]);
   await viewed(req, 'guest_registration', row.id, `Consultou o cadastro de visitante ${row.id}`);
-  res.json({ id: row.id, data: guestData(row), accepted_at: row.created_at, accepted_ip: row.accepted_ip, text, last_access_at: row.last_access_at, accesses, connections });
+  res.json({ id: row.id, data: guestData(row), accepted_at: row.created_at, accepted_ip: row.accepted_ip, text, last_access_at: row.last_access_at, accesses, connections, purchases });
 });
 
 router.put('/registrations/:id', requireSiteAdmin, async (req, res) => {

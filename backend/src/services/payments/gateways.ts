@@ -65,8 +65,11 @@ async function check(id: number, account: GatewayAccount): Promise<GatewayView |
     if (!(err instanceof PaymentError)) throw err;
     error = err.message;
   }
+  // The two kinds of key start alike, and sales marked as real would give the internet away.
+  const testUser = account.provider === 'mercadopago' && !account.test && owner !== null && /^test_?user/i.test(owner);
+  if (testUser) error = 'Esta chave é de um usuário de teste do Mercado Pago, então a conta ficou como Teste. Para receber dinheiro de verdade, use a chave de produção da sua conta.';
   const row = await queryOne<Row>(
-    `UPDATE payment_gateways SET account = COALESCE($2, account), checked_at = NOW(), check_error = $3 WHERE id = $1 RETURNING ${FIELDS}`, [id, owner, error]);
+    `UPDATE payment_gateways SET account = COALESCE($2, account), checked_at = NOW(), check_error = $3, test = test OR $4 WHERE id = $1 RETURNING ${FIELDS}`, [id, owner, error, testUser]);
   return row && view(row, account.keys);
 }
 
