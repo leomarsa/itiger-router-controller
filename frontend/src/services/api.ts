@@ -1883,7 +1883,10 @@ export interface PortalState {
   url: string | null; host: string; counts: { registrations: number; requests: number } | null;
 }
 /** `certificate`: the last answer from Let's Encrypt, "ok" or "failed" and when. */
-export interface PortalSettings { host: string; auto_certificate: boolean; certificate: string | null }
+export interface PortalSettings { host: string; auto_certificate: boolean; certificate: PortalCertificate | null }
+export interface PortalCertificate {
+  state: 'asking' | 'ok' | 'failed'; at: string; problem: 'unreachable' | 'other_server' | 'dns' | 'limit' | 'offline' | 'other' | null;
+}
 export interface GuestAddress { postal_code: string; street: string; number: string; district: string; city: string; region: string }
 export interface GuestData { name: string; cpf: string; phone: string; address: GuestAddress | null; email?: string }
 export interface GuestRow {
@@ -1906,6 +1909,7 @@ const onDevice = (deviceId: number) => ({ params: { deviceId } });
 export const guestPortalApi = {
   settings: () => api.get<PortalSettings>('/guest-portal/settings'),
   saveSettings: (data: Pick<PortalSettings, 'host' | 'auto_certificate'>) => api.put('/guest-portal/settings', data),
+  askCertificate: () => api.post('/guest-portal/settings/certificate'),
   get: (deviceId: number) => api.get<PortalState>('/guest-portal', onDevice(deviceId)),
   save: (deviceId: number, data: { config: PortalConfig; logo: string | null; enabled: boolean; reviewed: boolean }) =>
     api.put('/guest-portal', data, onDevice(deviceId)),

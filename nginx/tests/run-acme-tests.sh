@@ -22,6 +22,8 @@ for mode in status proxy real; do
     docker run --rm --memory 256m --cpus 1 -v "$ROOT:/source:ro" --entrypoint sh "$IMAGE" /source/nginx/tests/acme-status.sh $arg
 done
 
+docker run --rm --memory 256m --cpus 1 -v "$ROOT:/source:ro" --entrypoint sh "$IMAGE" /source/nginx/tests/guest-certificate.sh
+
 # #439: the entrypoint must reach nginx with only the compose file's tmpfs
 # mounts writable, whatever the compose file in use. nginx is stubbed from
 # /stub (Docker's tmpfs mounts are noexec unless asked), and the run is capped

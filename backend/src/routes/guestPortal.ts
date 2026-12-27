@@ -1,4 +1,4 @@
-import { writeFile, rm, readFile } from 'fs/promises';
+import { writeFile, rm } from 'fs/promises';
 import { Router, type Request } from 'express';
 import { query, queryOne } from '../config/database';
 import { isSiteScoped, requireAdmin, requireAuth, requireSiteAdmin } from '../middleware/auth';
@@ -15,6 +15,7 @@ import { SELLS } from '../services/payments/pix';
 import { paymentsOf } from '../services/hotspotPayments';
 import { listPlans } from '../services/hotspotPlans';
 import { cpfHash, guestData, maskCpf, parseCpf, parseGuest, shortName, updateRegistration, type RegistrationRow, type RequestData } from '../services/guestPortal/registrations';
+import { askAgain, readCertificate } from '../services/guestPortal/certificate';
 import { installPages, removePages } from '../services/guestPortal/routerPages';
 import { filledTexts, PORTAL_SETTINGS_KEY, portalOf, portalSettings, savePortal, type Portal } from '../services/guestPortal/store';
 import { ORGANIZATION_KEY, type Organization } from '../utils/organization';
@@ -31,11 +32,15 @@ guardIdParams(router, ['id'], 'Cadastro não encontrado.');
 
 // Read by nginx's entrypoint, which asks Let's Encrypt for the certificate.
 const DOMAIN_FILE = '/certs/portal-domain';
-const STATUS_FILE = '/certs/portal-certificate';
 
 router.get('/settings', async (_req, res) => {
-  const status = (await readFile(STATUS_FILE, 'utf8').catch(() => '')).trim();
-  res.json({ ...await portalSettings(), certificate: /^(ok|failed) [\dTZ:.-]+$/.test(status) ? status : null });
+  res.json({ ...await portalSettings(), certificate: await readCertificate() });
+});
+
+router.post('/settings/certificate', requireAdmin, async (_req, res) => {
+  if (!(await portalSettings()).auto_certificate) throw new PortalError('Salve o domínio com o pedido do certificado ligado.');
+  await askAgain();
+  res.json({ ok: true });
 });
 
 router.put('/settings', requireAdmin, async (req, res) => {

@@ -10,6 +10,7 @@ were published; servers still showed them as 1.1.42. What came before is in [doc
 
 ### Improvements
 - **Support WhatsApp**: enter the number on the **Guest page**, and it shows with a link on the access page, on the purchase page and in the message with the code, in place of the e-mail.
+- **Certificate of the guests' page**: when Let's Encrypt refuses, the panel says why and has a button to ask again right away.
 - A plan called "1 hora" no longer says "1 hora" again beside its name.
 
 ## 2.29.2 - 2026-12-27

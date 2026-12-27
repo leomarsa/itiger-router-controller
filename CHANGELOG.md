@@ -10,6 +10,7 @@ publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes es
 
 ### Melhorias
 - **WhatsApp de atendimento**: informe o número na **Página do visitante**, e ele aparece com link na página de acesso, na página da compra e na mensagem com o código, no lugar do e-mail.
+- **Certificado da página do visitante**: quando o Let's Encrypt recusa, o painel diz o motivo e tem um botão para pedir de novo na hora.
 - Um plano chamado "1 hora" não repete mais "1 hora" ao lado do nome.
 
 ## 2.29.2 - 2026-12-27

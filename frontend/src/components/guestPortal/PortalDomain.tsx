@@ -1,14 +1,41 @@
 import { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { guestPortalApi, type PortalSettings } from '../../services/api';
+import { guestPortalApi, type PortalCertificate, type PortalSettings } from '../../services/api';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
 import { useIsFleetAdmin } from '../../hooks/useCanWrite';
 import { errorText, Failure, Section } from './parts';
 
+const PROBLEMS: Record<NonNullable<PortalCertificate['problem']>, string> = {
+  unreachable: "O Let's Encrypt não conseguiu chegar na porta 80 deste domínio. Confira se ela é encaminhada para a 18080 deste servidor. Alguns provedores de internet bloqueiam essa porta.",
+  other_server: 'A porta 80 deste domínio respondeu, mas não foi este servidor. Encaminhe-a para a 18080 deste servidor.',
+  dns: 'O domínio não foi encontrado na internet. Confira o registro dele no DNS.',
+  limit: "O Let's Encrypt pediu para esperar, por excesso de pedidos. O sistema tenta de novo em uma hora.",
+  offline: "Este servidor não conseguiu falar com o Let's Encrypt. Confira a internet dele.",
+  other: 'O motivo está no registro do contêiner do nginx.',
+};
+
 /** The public name of the guests' page: one for the whole system. */
 export default function PortalDomain() {
-  const { data } = useQuery({ queryKey: ['guest-portal-settings'], queryFn: () => guestPortalApi.settings().then((r) => r.data), refetchInterval: 60_000 });
+  const { data } = useQuery({ queryKey: ['guest-portal-settings'], queryFn: () => guestPortalApi.settings().then((r) => r.data), refetchInterval: (q) => (q.state.data?.certificate?.state === 'asking' ? 5_000 : 30_000) });
   return data ? <DomainForm key={`${data.host} ${data.auto_certificate}`} saved={data} /> : null;
+}
+
+function CertificateFailed({ cert, canAsk }: { cert: PortalCertificate; canAsk: boolean }) {
+  const qc = useQueryClient();
+  const { formatDateTime } = useDateTimeFormat();
+  const ask = useMutation({
+    meta: { inlineError: true },
+    mutationFn: () => guestPortalApi.askCertificate(),
+    onSuccess: () => { setTimeout(() => qc.invalidateQueries({ queryKey: ['guest-portal-settings'] }), 7_000); },
+  });
+  return (
+    <div className="space-y-2">
+      <Failure>{`O pedido de ${formatDateTime(cert.at)} falhou. Até resolver, o celular do visitante mostra um aviso de segurança.`}</Failure>
+      <p className="text-sm text-gray-700 dark:text-slate-300">{PROBLEMS[cert.problem ?? 'other']}</p>
+      {ask.error && <Failure>{errorText(ask.error, 'Não foi possível pedir agora.')}</Failure>}
+      {canAsk && <button type="button" className="btn-secondary" disabled={ask.isPending || ask.isSuccess} onClick={() => ask.mutate()}>{ask.isPending || ask.isSuccess ? 'Pedindo o certificado…' : 'Pedir o certificado agora'}</button>}
+    </div>
+  );
 }
 
 function DomainForm({ saved }: { saved: PortalSettings }) {
@@ -26,7 +53,7 @@ function DomainForm({ saved }: { saved: PortalSettings }) {
       qc.invalidateQueries({ queryKey: ['guest-portal'] });
     },
   });
-  const [result, at] = (saved.certificate ?? '').split(' ');
+  const cert = saved.certificate;
 
   return (
     <Section title="Endereço na internet" note="Um só domínio para as páginas de todos os roteadores. O painel de administração não abre por ele.">
@@ -46,11 +73,13 @@ function DomainForm({ saved }: { saved: PortalSettings }) {
           No roteador da internet, encaminhe a porta 80 para a 18080 e a 443 para a 18443 deste servidor. Nunca encaminhe a porta do painel.
         </p>
         {saved.auto_certificate && (
-          <p className="text-xs text-gray-600 dark:text-slate-300">
-            {result === 'ok' ? `Certificado válido, conferido em ${formatDateTime(at)}.`
-              : result === 'failed' ? `O pedido de ${formatDateTime(at)} falhou. Confira o DNS e a porta 80. O sistema tenta de novo.`
-              : 'Aguardando o primeiro certificado. Pode levar alguns minutos.'}
-          </p>
+          cert?.state === 'failed' ? <CertificateFailed key={cert.at} cert={cert} canAsk={isAdmin} /> : (
+            <p className="text-xs text-gray-600 dark:text-slate-300">
+              {cert?.state === 'ok' ? `Certificado válido, conferido em ${formatDateTime(cert.at)}.`
+                : cert?.state === 'asking' ? 'Pedindo o certificado. Pode levar um minuto.'
+                : 'Aguardando o primeiro certificado. Pode levar alguns minutos.'}
+            </p>
+          )
         )}
         {save.error && <Failure>{errorText(save.error, 'Não foi possível salvar.')}</Failure>}
         {isAdmin

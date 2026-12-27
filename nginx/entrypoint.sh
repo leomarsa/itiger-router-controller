@@ -342,6 +342,9 @@ fi
 # certificate alone until it is close to its end; a failure waits an hour.
 GUEST_DOMAIN_FILE=/certs/portal-domain
 GUEST_STATUS_FILE=/certs/portal-certificate
+# Written by the panel to ask again now.
+GUEST_RETRY_FILE=/certs/portal-retry
+GUEST_OUTPUT=/tmp/portal-certbot.log
 if [ "$ACME_WEBROOT_OK" = 1 ]; then
     (
         LAST_GUEST_DOMAIN=
@@ -350,13 +353,19 @@ if [ "$ACME_WEBROOT_OK" = 1 ]; then
             GUEST_DOMAIN=
             [ -f "$GUEST_DOMAIN_FILE" ] && GUEST_DOMAIN=$(head -n 1 "$GUEST_DOMAIN_FILE")
             case "$GUEST_DOMAIN" in *[!a-z0-9.-]*|-*) GUEST_DOMAIN= ;; esac
+            if [ -f "$GUEST_RETRY_FILE" ]; then
+                rm -f "$GUEST_RETRY_FILE"
+                NEXT_GUEST_RUN=0
+            fi
             NOW=$(date +%s)
             if [ -n "$GUEST_DOMAIN" ] && { [ "$GUEST_DOMAIN" != "$LAST_GUEST_DOMAIN" ] || [ "$NOW" -ge "$NEXT_GUEST_RUN" ]; }; then
                 LAST_GUEST_DOMAIN=$GUEST_DOMAIN
+                echo "asking $(date -u '+%Y-%m-%dT%H:%M:%SZ')" > "$GUEST_STATUS_FILE"
+                chown "$BACKEND_UID:$BACKEND_GID" "$GUEST_STATUS_FILE"
                 if su-exec "$BACKEND_UID:$BACKEND_GID" certbot certonly --webroot -w "$ACME_WEBROOT" --non-interactive --agree-tos \
                     --register-unsafely-without-email --keep-until-expiring --cert-name portal --renew-with-new-domains -d "$GUEST_DOMAIN" \
                     --config-dir /certs/letsencrypt-portal --work-dir /tmp/letsencrypt-portal-work --logs-dir /tmp/letsencrypt-portal-logs --max-log-backups 1 \
-                    --deploy-hook 'cp "$RENEWED_LINEAGE/fullchain.pem" /certs/portal.crt && cp "$RENEWED_LINEAGE/privkey.pem" /certs/portal.key && chmod 600 /certs/portal.key && touch /certs/.reload'; then
+                    --deploy-hook 'cp "$RENEWED_LINEAGE/fullchain.pem" /certs/portal.crt && cp "$RENEWED_LINEAGE/privkey.pem" /certs/portal.key && chmod 600 /certs/portal.key && touch /certs/.reload' > "$GUEST_OUTPUT" 2>&1; then
                     RESULT=ok
                     NEXT_GUEST_RUN=$((NOW + 43200))
                 else
@@ -364,7 +373,11 @@ if [ "$ACME_WEBROOT_OK" = 1 ]; then
                     NEXT_GUEST_RUN=$((NOW + 3600))
                     echo "[entrypoint] Certificate request for the guests' page failed; it will be retried in an hour."
                 fi
-                echo "$RESULT $(date -u '+%Y-%m-%dT%H:%M:%SZ')" > "$GUEST_STATUS_FILE"
+                cat "$GUEST_OUTPUT"
+                {
+                    echo "$RESULT $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+                    [ "$RESULT" = ok ] || tail -c 4096 "$GUEST_OUTPUT"
+                } > "$GUEST_STATUS_FILE"
                 chown "$BACKEND_UID:$BACKEND_GID" "$GUEST_STATUS_FILE"
             fi
             sleep 5

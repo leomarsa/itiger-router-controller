@@ -13,7 +13,8 @@ painel. Enquanto nenhuma página está aberta, ela só responde 404.
 2. **Portas**: no roteador da internet, encaminhe a 443 para a `18443` e a 80 para a `18080` deste servidor. Nunca
    encaminhe as portas do painel.
 3. **Domínio**: escreva o domínio na aba Página do visitante. Com a opção do Let's Encrypt ligada, o certificado é pedido e
-   renovado sozinho, pela porta 80. Sem um certificado válido, o celular do visitante mostra um aviso de segurança.
+   renovado sozinho, pela porta 80. Sem um certificado válido, o celular do visitante mostra um aviso de segurança. Se o
+   pedido falhar, a tela diz o motivo e deixa pedir de novo na hora.
 4. **Página**: escolha o modelo, o logo e os textos, preencha quem é o responsável pelos dados e mande os textos para
    revisão de um advogado.
 5. **Abrir**: marque a página como aberta, confirme que os textos foram revisados e salve.
