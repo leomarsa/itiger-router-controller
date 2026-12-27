@@ -1729,23 +1729,37 @@ export interface GuestWifiOverview {
   userProfiles: HS[];
   userCount: number;
   activeCount: number;
+  /** Guests the router's licence lets on at once; null when unlimited or unknown. */
+  maxActive: number | null;
   interfaces: { name: string; type: string }[];
+}
+
+/** A hotspot user, with the deadline the manager keeps for it. */
+export type HotspotUser = HS & {
+  voucher_mode?: VoucherMode; voucher_seconds?: number | null; voucher_expires_at?: string | null; voucher_expired?: boolean;
+};
+/** What ends a voucher: time online, time since the first login, or a date. */
+export type VoucherMode = 'usage' | 'first_login' | 'until';
+
+export interface GuestSetup {
+  name: string; gatewayCidr: string; poolRange: string; dnsName?: string; rateLimit?: string;
+  interfaceName?: string; ssid?: { ssid: string; passphrase?: string }; vlanId?: number; masquerade?: boolean;
+  isolate?: boolean; skipIfConfigured?: boolean;
 }
 
 export const guestWifiApi = {
   overview: (deviceId: number) =>
     api.get<GuestWifiOverview>('/guest-wifi/overview', { params: { deviceId }, timeout: 60_000 }),
-  setup: (deviceId: number, data: {
-    name: string; gatewayCidr: string; poolRange: string; dnsName?: string; rateLimit?: string;
-    interfaceName?: string; ssid?: { ssid: string; passphrase?: string }; vlanId?: number; masquerade?: boolean;
-  }) =>
+  setup: (deviceId: number, data: GuestSetup) =>
     api.post<{
       server: string; profile: string; userProfile: string; pool: string;
       targetInterface: string; ssidInterfaces: string[]; vlanInterface?: string; warnings: string[];
-    }>('/guest-wifi/setup', { deviceId, ...data }, { timeout: 120_000 }),
-  users: (deviceId: number) => api.get<HS[]>('/guest-wifi/users', { params: { deviceId } }),
-  createVouchers: (deviceId: number, data: { count: number; durationHours?: number; dataCapMB?: number; userProfile?: string }) =>
-    api.post<{ created: number; codes: string[] }>('/guest-wifi/vouchers', { deviceId, ...data }, { timeout: 120_000 }),
+    }>('/guest-wifi/setup', { deviceId, ...data }, { timeout: 300_000 }),
+  users: (deviceId: number) => api.get<HotspotUser[]>('/guest-wifi/users', { params: { deviceId } }),
+  createVouchers: (deviceId: number, data: {
+    count: number; durationHours?: number; dataCapMB?: number; userProfile?: string; validity: VoucherMode; validUntil?: string;
+  }) =>
+    api.post<{ created: number; codes: string[]; warning?: string }>('/guest-wifi/vouchers', { deviceId, ...data }, { timeout: 300_000 }),
   deleteUser: (deviceId: number, id: string) =>
     api.delete(`/guest-wifi/users/${encodeURIComponent(id)}`, { params: { deviceId } }),
   active: (deviceId: number) => api.get<HS[]>('/guest-wifi/active', { params: { deviceId } }),
@@ -1758,6 +1772,8 @@ export const guestWifiApi = {
     api.delete(`/guest-wifi/walled-garden/${encodeURIComponent(id)}`, { params: { deviceId } }),
   setServerDisabled: (deviceId: number, id: string, disabled: boolean) =>
     api.put(`/guest-wifi/servers/${encodeURIComponent(id)}`, { deviceId, disabled }),
+  setIsolation: (deviceId: number, id: string, enabled: boolean) =>
+    api.put(`/guest-wifi/servers/${encodeURIComponent(id)}/isolation`, { deviceId, enabled }, { timeout: 120_000 }),
   removeServer: (deviceId: number, id: string) =>
     api.delete(`/guest-wifi/servers/${encodeURIComponent(id)}`, { params: { deviceId } }),
 };

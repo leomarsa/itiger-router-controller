@@ -31,6 +31,7 @@ import { checkRoutingPeers } from './routingPeerAlerts';
 import { checkTunnels } from './tunnelAlerts';
 import { checkPpp } from './pppAlerts';
 import { checkPtp } from './ptpAlerts';
+import { checkVouchers } from './guestVouchers';
 import { refreshUsual, scannableRadios } from './ptpStore';
 import { checkMlag } from './mlag';
 import { isRestoring, scheduleTick as platformBackupTick } from './platformBackup/service';
@@ -658,6 +659,13 @@ export class PollerService {
       if (now - (await this.getTimestamp(ptpKey)) > 60_000) {
         await this.setTimestamp(ptpKey, now, 60_000);
         checkPtp().catch((e) => console.error('[Poller] Radio link check failed:', e));
+      }
+      // Hotspot vouchers past their deadline — every minute; only routers that
+      // have one unused or due are asked.
+      const voucherKey = 'task:hotspot_vouchers';
+      if (now - (await this.getTimestamp(voucherKey)) > 60_000) {
+        await this.setTimestamp(voucherKey, now, 60_000);
+        checkVouchers().catch((e) => console.error('[Poller] Voucher check failed:', e));
       }
       const ptpUsualKey = 'task:ptp_usual';
       if (now - (await this.getTimestamp(ptpUsualKey)) > 3_600_000) {

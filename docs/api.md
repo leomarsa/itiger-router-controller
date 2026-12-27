@@ -28,7 +28,7 @@ masked (see below).
 
 Viewers and `read` tokens see configuration, but not the secrets inside it. Wi-Fi keys,
 WireGuard private keys, SNMP communities and hotspot user passwords come back as
-`••••••••`, as do Slack and Discord webhook URLs for everyone. Operators and admins get the
+`••••••••`, as do hotspot voucher codes, and Slack and Discord webhook URLs for everyone. Operators and admins get the
 real values, because the edit forms need them.
 
 ## Session authentication

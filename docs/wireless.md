@@ -174,7 +174,45 @@ On an access point whose radios a CAPsMAN controller provisions (including a leg
 guest SSID isn't added to those radios, since the controller owns their SSIDs: the setup skips
 them and says so, or stops if every radio is the controller's.
 
-It also provides batch vouchers with printable sheets, a live guests-online table, and a walled
-garden editor.
+It also provides batch vouchers with printable sheets, a live guests-online table with the number
+of guests the router's license allows, and a walled garden editor.
+
+Setup can repeat itself on other routers, one at a time, with the same settings. A router that
+already has a hotspot is left as it is, and one that fails doesn't stop the next.
+
+### Keeping guests off your network
+
+**Keep guests off your network**, on by default in setup, adds three firewall rules on the guest
+interface, commented `itiger-guest:<hotspot>`. They only drop:
+
+- new connections to private, carrier-shared and link-local addresses (the `itiger-guest-blocked`
+  address list, which you can extend);
+- connections to the router itself, except DNS, DHCP, time (NTP) and the hotspot's login page.
+
+A hotspot made before 2.21.0, or outside the manager, isn't changed by an update. Its page says
+whether it has these rules, and **Isolate guests** adds them. Both ways run under
+[Change Guard](change-guard.md).
+
+The rules cover IPv4 and private addresses. A local network with public addresses needs its own
+entry in the list, and one with IPv6 needs its own IPv6 rules. Guests in the same Wi-Fi network are
+kept apart by the access point's client isolation, not by these rules.
+
+### Vouchers
+
+A batch has up to 500 vouchers, and they end in one of three ways:
+
+| Ends | Meaning |
+|---|---|
+| After the first login | The clock runs from the first login, online or not |
+| By time online | Only time online counts (RouterOS's `limit-uptime`) |
+| On a date (event) | All of them end at that moment, used or not |
+
+RouterOS only counts time online, so the manager ends the first and the last kind: once a minute it
+disables the vouchers past their time and disconnects whoever is using them. While it can't reach
+the router, those guests stay online until it can, but never for more time online than the voucher
+gives. **Print unused** leaves out vouchers that were used or have ended.
+
+A voucher's code is its password, so read-only accounts and tokens don't see it, in the voucher list
+or in the router's log.
 
 Because it writes across several subsystems at once, review the summary step before applying.

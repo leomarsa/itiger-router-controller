@@ -122,6 +122,19 @@ export function detachHeldLock(deviceId: number): () => void {
 }
 
 /**
+ * The same lock for a write the manager makes by itself, outside any request.
+ * Null when another write holds the device; otherwise the function that lets go.
+ */
+export async function tryDeviceLock(deviceId: number): Promise<(() => void) | null> {
+  const key = deviceLockKey(deviceId);
+  const token = randomBytes(8).toString('hex');
+  try {
+    if ((await withTimeout(redis.set(key, token, 'EX', WRITE_LOCK_TTL_SEC, 'NX'))) !== 'OK') return null;
+  } catch { return null; }
+  return () => { withTimeout(redis.eval(RELEASE_IF_OWNER, 1, key, token)).catch(() => {}); };
+}
+
+/**
  * Device write routes that don't need the lock: they change only the manager's
  * own records, or only read from the device.
  */

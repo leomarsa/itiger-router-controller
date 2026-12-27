@@ -7,6 +7,7 @@ import { Router } from 'express';
 import { query } from '../config/database';
 import { getQueryApi } from '../config/influxdb';
 import { requireAuth, requireWrite, fleetOnly } from '../middleware/auth';
+import { maskVouchersForReadOnly } from '../utils/voucherCodes';
 import { siteScopeDevices, siteScopeByDevice, siteScopeByNullableDevice, type SiteScope } from '../utils/siteScope';
 import { activeSite, writableScope } from '../middleware/site';
 import { certExpiryState, needsAttention, describeCert } from '../utils/certExpiry';
@@ -35,6 +36,8 @@ const router = Router();
 router.use(fieldLanguage('body', 'action'));
 
 router.use(requireAuth);
+// The router's log names a voucher's code at each login.
+router.use(maskVouchersForReadOnly);
 
 /**
  * POST /api/operations/poll-now { kind: 'fast' | 'slow' | 'logs' } — a fleet page's

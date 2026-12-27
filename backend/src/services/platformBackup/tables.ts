@@ -75,7 +75,7 @@ export const STATE_TABLES = new Set([
   'device_reboots', 'device_availability', 'device_poll_stats', 'interface_error_events', 'lte_cell_history',
   'lte_data_cap_sends', 'firmware_rollouts', 'firmware_rollout_devices', 'firmware_mirror_files',
   'optic_readings', 'discovered_alerted', 'dhcp_pool_usage', 'client_traffic_daily', 'netflow_sessions',
-  'proxy_connections', 'proxy_usage_hourly', 'ppp_sessions', 'ppp_samples', 'ptp_samples', 'ptp_outages',
+  'proxy_connections', 'proxy_usage_hourly', 'ppp_sessions', 'ppp_samples', 'ptp_samples', 'ptp_outages', 'hotspot_vouchers',
   // Logged-out sessions: this server's own, and expired within a day.
   'revoked_sessions',
   // Read from the devices, other sources and feeds; polling reads them again.

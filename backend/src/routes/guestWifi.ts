@@ -2,10 +2,12 @@ import { Router, Request, Response } from 'express';
 import { deviceSiteAccess, deviceIdQuery } from '../utils/siteAccess';
 import { deviceWriteLock, deviceIdFromQuery } from '../services/changeGuard/deviceLock';
 import { withGuardedChange } from '../services/changeGuard/guardedRoute';
-import { randomBytes } from 'crypto';
 import { queryOne } from '../config/database';
 import { requireAuth, requireWrite } from '../middleware/auth';
-import { maskSecretsForReadOnly } from '../utils/redactSecrets';
+import { canSeeDeviceSecrets, maskSecretsForReadOnly, SECRET_MASK } from '../utils/redactSecrets';
+import { generateCode, isVoucher, maskVouchersForReadOnly } from '../utils/voucherCodes';
+import { isIsolated } from '../utils/guestIsolation';
+import { forgetVoucher, saveVouchers, vouchersOf, type VoucherMode } from '../services/guestVouchers';
 import { DeviceCollector, DeviceRow } from '../services/mikrotik/DeviceCollector';
 
 const router = Router();
@@ -15,6 +17,7 @@ router.use(deviceSiteAccess(deviceIdQuery));
 // Viewers and read-only tokens never receive device secrets (Wi-Fi keys,
 // WireGuard private keys, SNMP communities, hotspot passwords).
 router.use(maskSecretsForReadOnly);
+router.use(maskVouchersForReadOnly);
 // One write at a time per device, so a Change Guard revert can't undo another write.
 router.use(deviceWriteLock(deviceIdFromQuery));
 
@@ -53,17 +56,26 @@ async function withDevice<T>(
 // GET /api/guest-wifi/overview?deviceId=
 router.get('/overview', async (req, res) => {
   const result = await withDevice(req, res, async (c) => {
-    const [servers, profiles, userProfiles, users, active, interfaces] = await Promise.all([
+    const [servers, profiles, userProfiles, users, active, interfaces, ports, maxActive, rules, lists] = await Promise.all([
       c.getHotspotServers(), c.getHotspotProfiles(), c.getHotspotUserProfiles(),
       c.getHotspotUsers(), c.getHotspotActive(),
       c.getInterfacesLive().catch(() => [] as Record<string, string>[]),
+      c.getBridgePorts(), c.getHotspotLimit(),
+      c.getFirewallRules().catch(() => null), c.getAddressLists(),
     ]);
     return {
-      servers, profiles, userProfiles,
+      servers: servers.map(s => ({
+        ...s,
+        // Left out when the firewall couldn't be read, so the page doesn't guess.
+        ...(rules ? { isolated: String(isIsolated(s['name'], s['interface'], rules, lists)) } : {}),
+      })),
+      profiles, userProfiles, maxActive,
       userCount: users.length,
       activeCount: active.length,
       interfaces: interfaces
         .filter(i => /^(bridge|vlan|wifi|wlan|ether)/i.test(i['name'] || '') && i['disabled'] !== 'true')
+        // A port inside a bridge can't run a hotspot of its own.
+        .filter(i => !ports.some(p => p['interface'] === i['name'] && p['disabled'] !== 'true'))
         .map(i => ({ name: i['name'], type: i['type'] || '' })),
     };
   });
@@ -75,8 +87,10 @@ router.get('/overview', async (req, res) => {
 // POST /api/guest-wifi/setup
 router.post('/setup', requireWrite, async (req, res) => {
   const { name, interfaceName, gatewayCidr, poolRange, dnsName, rateLimit } = req.body as Record<string, string>;
-  const { ssid, vlanId, masquerade } = req.body as {
-    ssid?: { ssid?: string; passphrase?: string }; vlanId?: number; masquerade?: boolean;
+  const { ssid, vlanId, masquerade, isolate, skipIfConfigured } = req.body as {
+    ssid?: { ssid?: string; passphrase?: string }; vlanId?: number; masquerade?: boolean; isolate?: boolean;
+    /** Setting up several routers at once: leave one that has a hotspot alone. */
+    skipIfConfigured?: boolean;
   };
   if (!name || !/^[a-z0-9-]{2,24}$/i.test(name)) { res.status(400).json({ error: 'name (2-24 alphanumeric/dash) is required' }); return; }
   if (!ssid?.ssid && !interfaceName) { res.status(400).json({ error: 'Provide a guest SSID to create, or an existing interfaceName' }); return; }
@@ -99,47 +113,57 @@ router.post('/setup', requireWrite, async (req, res) => {
       timeoutSec: 300,
       change: interfaceName ? { kind: 'path-object.change', name: interfaceName, what: 'Putting a hotspot on it' } : undefined,
     },
-    (c) => c.setupGuestNetwork({
-      name: name.toLowerCase(), gatewayCidr, poolRange, dnsName, rateLimit,
-      interfaceName: interfaceName || undefined,
-      ssid: ssid?.ssid ? { ssid: ssid.ssid, passphrase: ssid.passphrase || undefined } : undefined,
-      vlanId, masquerade: masquerade !== false,
-    }));
+    async (c) => {
+      if (skipIfConfigured && (await c.getHotspotServers()).length > 0) {
+        throw new Error('This router already has a hotspot, so it was left as it is.');
+      }
+      return c.setupGuestNetwork({
+        name: name.toLowerCase(), gatewayCidr, poolRange, dnsName, rateLimit,
+        interfaceName: interfaceName || undefined,
+        ssid: ssid?.ssid ? { ssid: ssid.ssid, passphrase: ssid.passphrase || undefined } : undefined,
+        vlanId, masquerade: masquerade !== false, isolate: isolate !== false,
+      });
+    });
 });
 
 // ─── Vouchers (hotspot users) ─────────────────────────────────────────────────
 
-// Human-friendly voucher codes: no ambiguous chars (0/O, 1/I/L)
-const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-function generateCode(len = 8): string {
-  const n = CODE_CHARS.length;
-  // Rejection sampling: discard bytes at or above the largest multiple of n so
-  // the modulo is uniform (avoids the slight bias of a raw byte % n).
-  const limit = Math.floor(256 / n) * n;
-  let out = '';
-  while (out.length < len) {
-    for (const b of randomBytes(len)) {
-      if (b < limit) {
-        out += CODE_CHARS[b % n];
-        if (out.length === len) break;
-      }
-    }
-  }
-  return `${out.slice(0, 4)}-${out.slice(4)}`;
-}
-
 // GET /api/guest-wifi/users?deviceId=
 router.get('/users', async (req, res) => {
-  const result = await withDevice(req, res, (c) => c.getHotspotUsers());
+  const hide = !canSeeDeviceSecrets(req.user);
+  const result = await withDevice(req, res, async (c) => {
+    const [users, kept] = await Promise.all([c.getHotspotUsers(), vouchersOf(requestDeviceId(req))]);
+    const deadlines = new Map(kept.map(v => [v.name, v]));
+    return users.map(u => {
+      const v = deadlines.get(u['name']);
+      return {
+        ...u,
+        ...(hide && isVoucher(u) ? { name: SECRET_MASK } : {}),
+        ...(v ? {
+          voucher_mode: v.mode, voucher_seconds: v.valid_seconds,
+          voucher_expires_at: v.expires_at, voucher_expired: v.expired_at !== null,
+        } : {}),
+      };
+    });
+  });
   if (result !== undefined) res.json(result);
 });
 
+/** Enough for an event; each voucher is one command to the router. */
+const MAX_BATCH = 500;
+
 // POST /api/guest-wifi/vouchers — batch-create voucher users
 router.post('/vouchers', requireWrite, async (req, res) => {
-  const { count, durationHours, dataCapMB, userProfile } = req.body as {
+  const { count, durationHours, dataCapMB, userProfile, validity, validUntil } = req.body as {
     count?: number; durationHours?: number; dataCapMB?: number; userProfile?: string;
+    /** Absent means 'usage', what the API always did. */
+    validity?: VoucherMode; validUntil?: string;
   };
-  const n = Math.min(Math.max(parseInt(String(count ?? 1), 10) || 1, 1), 100);
+  const n = Math.min(Math.max(parseInt(String(count ?? 1), 10) || 1, 1), MAX_BATCH);
+  const mode = validity ?? 'usage';
+  if (!['usage', 'first_login', 'until'].includes(mode)) {
+    return res.status(400).json({ error: "validity must be 'usage', 'first_login' or 'until'" });
+  }
 
   // Fractional limits are honoured, not floored (outside review C7): 1.5 h is
   // 90 minutes and 0.5 MB is 512 KiB, where they used to become 1 h and 0.
@@ -153,26 +177,48 @@ router.post('/vouchers', requireWrite, async (req, res) => {
   if (hours === 'bad' || megabytes === 'bad') {
     return res.status(400).json({ error: 'Duration and data cap must be positive numbers, or left empty for no limit.' });
   }
-  const uptimeSec = hours === null ? null : Math.max(1, Math.round(hours * 3600));
+  if (mode === 'first_login' && hours === null) {
+    return res.status(400).json({ error: 'Say how many hours the vouchers last from the first login.' });
+  }
+  const until = mode === 'until' ? new Date(validUntil ?? '') : null;
+  if (until && !(until.getTime() > Date.now() && until.getTime() < Date.now() + 366 * 86_400_000)) {
+    return res.status(400).json({ error: 'The end date must be in the future, within a year.' });
+  }
+  const uptimeSec = until ? Math.ceil((until.getTime() - Date.now()) / 1000)
+    : hours === null ? null : Math.max(1, Math.round(hours * 3600));
+  if (uptimeSec !== null && uptimeSec > 366 * 86_400) {
+    return res.status(400).json({ error: 'Vouchers can last a year at most.' });
+  }
   const capBytes = megabytes === null ? null : Math.max(1, Math.round(megabytes * 1024 * 1024));
 
   const result = await withDevice(req, res, async (c) => {
     const existing = new Set((await c.getHotspotUsers()).map(u => u['name']));
     const batch = new Date().toISOString().slice(0, 16).replace('T', ' ');
     const codes: string[] = [];
-    for (let i = 0; i < n; i++) {
-      let code = generateCode();
-      let guard = 0;
-      while (existing.has(code) && guard++ < 20) code = generateCode();
+    while (codes.length < n) {
+      const code = generateCode();
+      if (existing.has(code)) continue;
       existing.add(code);
+      codes.push(code);
+    }
+    // The deadlines first: a voucher on the router without one would never end.
+    await saveVouchers(requestDeviceId(req), codes, mode, uptimeSec, until);
+    let created = 0;
+    for (const code of codes) {
       const params: Record<string, string> = { name: code, comment: `voucher ${batch}` };
       if (userProfile) params['profile'] = userProfile;
       if (uptimeSec !== null) params['limit-uptime'] = `${uptimeSec}s`;
       if (capBytes !== null) params['limit-bytes-total'] = String(capBytes);
-      await c.addHotspotUser(params);
-      codes.push(code);
+      try {
+        await c.addHotspotUser(params);
+      } catch (err) {
+        // What was made is already on the router: hand those over and say it stopped.
+        if (created === 0) throw err;
+        return { created, codes: codes.slice(0, created), warning: `Only ${created} of ${n} vouchers were created: ${(err as Error).message}` };
+      }
+      created++;
     }
-    return { created: codes.length, codes };
+    return { created, codes };
   });
   if (result !== undefined) res.status(201).json(result);
 });
@@ -180,7 +226,9 @@ router.post('/vouchers', requireWrite, async (req, res) => {
 // DELETE /api/guest-wifi/users/:id?deviceId=
 router.delete('/users/:id', requireWrite, async (req, res) => {
   const result = await withDevice(req, res, async (c) => {
+    const user = (await c.getHotspotUsers()).find(u => u['.id'] === req.params.id);
     await c.removeHotspotUser(req.params.id);
+    if (user) await forgetVoucher(requestDeviceId(req), user['name']);
     return { ok: true };
   });
   if (result !== undefined) res.json(result);
@@ -240,11 +288,36 @@ router.put('/servers/:id', requireWrite, async (req, res) => {
     async (c) => { await c.setHotspotServerDisabled(req.params.id, !!disabled); return { ok: true }; });
 });
 
+// PUT /api/guest-wifi/servers/:id/isolation — keep guests off private networks, or stop.
+// A hotspot made before this existed only gets the rules when someone asks here.
+router.put('/servers/:id/isolation', requireWrite, async (req, res) => {
+  const enabled = (req.body as { enabled?: boolean }).enabled === true;
+  const server = await withDevice(req, res, async (c) => ({ row: (await c.getHotspotServers()).find(s => s['.id'] === req.params.id) }));
+  if (server === undefined) return;
+  if (!server.row) { res.status(404).json({ error: 'Hotspot not found on this router' }); return; }
+  const { name, interface: iface } = server.row;
+  await withGuardedChange(requestDeviceId(req), req, res,
+    {
+      kind: 'hotspot.isolation',
+      summary: `${enabled ? 'Isolate' : 'Stop isolating'} guests of '${name}'`,
+      change: enabled ? { kind: 'path-object.change', name: iface, what: 'Isolating the guests on it' } : undefined,
+    },
+    async (c) => {
+      if (enabled) await c.isolateGuests(name, iface); else await c.stopIsolatingGuests(name);
+      return { ok: true };
+    });
+});
+
 router.delete('/servers/:id', requireWrite, async (req, res) => {
   const deviceId = requestDeviceId(req);
   if (!deviceId) { res.status(400).json({ error: 'deviceId is required' }); return; }
   await withGuardedChange(deviceId, req, res, { kind: 'hotspot.server.remove', summary: 'Remove hotspot server' },
-    async (c) => { await c.removeHotspotServer(req.params.id); return { ok: true }; });
+    async (c) => {
+      const server = (await c.getHotspotServers()).find(s => s['.id'] === req.params.id);
+      await c.removeHotspotServer(req.params.id);
+      if (server) await c.stopIsolatingGuests(server['name']);
+      return { ok: true };
+    });
 });
 
 export default router;

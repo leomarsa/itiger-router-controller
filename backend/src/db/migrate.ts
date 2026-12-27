@@ -2345,6 +2345,21 @@ CREATE TABLE IF NOT EXISTS ppp_samples (
   PRIMARY KEY (device_id, at)
 );
 
+-- Hotspot vouchers that end on the clock (services/guestVouchers.ts). The code
+-- itself lives on the router; expires_at is set at the first login or up front.
+CREATE TABLE IF NOT EXISTS hotspot_vouchers (
+  id             SERIAL PRIMARY KEY,
+  device_id      INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+  name           VARCHAR(64) NOT NULL,
+  mode           VARCHAR(12) NOT NULL,
+  valid_seconds  INTEGER,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  first_used_at  TIMESTAMPTZ,
+  expires_at     TIMESTAMPTZ,
+  expired_at     TIMESTAMPTZ,
+  UNIQUE (device_id, name)
+);
+
 -- Point-to-point radio links (utils/ptp.ts): a station and its access point.
 -- Either end can be a device that isn't managed, known only by its MAC.
 -- The radio that could not be read, usually for lack of permission.

@@ -3,15 +3,21 @@ import { hasRadios } from '../utils/wireless';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Ticket, Wifi, Users, Globe, Power, Trash2, RefreshCw, Plus, Printer,
-  CheckCircle, AlertTriangle, X, Clock, Database,
+  CheckCircle, AlertTriangle, X, Clock, Database, ShieldCheck, ShieldAlert,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { guestWifiApi, devicesApi } from '../services/api';
+import { guestWifiApi, devicesApi, type GuestSetup, type HotspotUser, type VoucherMode } from '../services/api';
 import { useCanWrite } from '../hooks/useCanWrite';
 import type { Device } from '../types';
 import DevicePicker from '../components/common/DevicePicker';
+import FastTrackNote from '../components/common/FastTrackNote';
+import { useDateTimeFormat } from '../hooks/useDateTimeFormat';
+import { cardsFor, limitLabel, poolSize, voucherState, type VoucherCard } from '../utils/vouchers';
 
 type HS = Record<string, string>;
+
+const errorText = (e: unknown, fallback: string): string =>
+  (e as { response?: { data?: { error?: string } } })?.response?.data?.error || fallback;
 
 function formatBytes(raw: string | number | undefined): string {
   const b = Number(raw ?? 0);
@@ -35,14 +41,13 @@ function esc(v: unknown): string {
  * a hotspot or voucher named with markup could redirect the manager's tab, or
  * without the CSP run script in it.
  */
-function printVouchers(codes: string[], opts: { network: string; durationHours?: number; dataCapMB?: number }) {
-  const cards = codes.map(code => `
+function printVouchers(vouchers: VoucherCard[], network: string) {
+  const cards = vouchers.map(v => `
     <div class="card">
-      <div class="net">📶 ${esc(opts.network)}</div>
-      <div class="code">${esc(code)}</div>
+      <div class="net">📶 ${esc(network)}</div>
+      <div class="code">${esc(v.code)}</div>
       <div class="meta">
-        ${opts.durationHours ? `Valid ${esc(opts.durationHours)}h` : 'No time limit'}
-        ${opts.dataCapMB ? ` · ${esc(opts.dataCapMB >= 1024 ? Number((opts.dataCapMB / 1024).toFixed(2)) + ' GB' : opts.dataCapMB + ' MB')}` : ''}
+        ${esc(v.limit)}${v.data ? ` · ${esc(v.data)}` : ''}
       </div>
       <div class="hint">Connect to WiFi, enter this code as username.<br/>Leave password blank.</div>
     </div>`).join('');
@@ -67,8 +72,10 @@ function printVouchers(codes: string[], opts: { network: string; durationHours?:
 
 // ─── Setup wizard ─────────────────────────────────────────────────────────────
 
-function SetupWizard({ deviceId, interfaces, isAP, onDone }: {
+function SetupWizard({ deviceId, interfaces, isAP, others, onDone }: {
   deviceId: number;
+  /** The other online routers and access points, to set up the same way. */
+  others: Device[];
   interfaces: { name: string; type: string }[];
   isAP: boolean;
   onDone: () => void;
@@ -85,34 +92,53 @@ function SetupWizard({ deviceId, interfaces, isAP, onDone }: {
     dnsName: '',
     rateLimit: '10M/10M',
     masquerade: true,
+    isolate: true,
   });
+  const [also, setAlso] = useState<number[]>([]);
+  const [rest, setRest] = useState<{ name: string; ok: boolean; text: string }[]>([]);
   const set = <K extends keyof typeof form>(k: K) => (v: typeof form[K]) => setForm(f => ({ ...f, [k]: v }));
   const [warnings, setWarnings] = useState<string[]>([]);
 
   const mutation = useMutation({
     meta: { inlineError: true },
-    mutationFn: () => guestWifiApi.setup(deviceId, {
-      name: form.name,
-      gatewayCidr: form.gatewayCidr,
-      poolRange: form.poolRange,
-      dnsName: form.dnsName || undefined,
-      rateLimit: form.rateLimit || undefined,
-      masquerade: form.masquerade,
-      ...(mode === 'ssid'
-        ? {
-            ssid: { ssid: form.ssid, passphrase: form.passphrase || undefined },
-            vlanId: form.vlanId ? parseInt(form.vlanId, 10) : undefined,
-          }
-        : { interfaceName: form.interfaceName }),
-    }),
-    onSuccess: (r) => {
-      setWarnings(r.data.warnings ?? []);
-      if ((r.data.warnings ?? []).length === 0) onDone();
+    mutationFn: async () => {
+      const setup: GuestSetup = {
+        name: form.name,
+        gatewayCidr: form.gatewayCidr,
+        poolRange: form.poolRange,
+        dnsName: form.dnsName || undefined,
+        rateLimit: form.rateLimit || undefined,
+        masquerade: form.masquerade,
+        isolate: form.isolate,
+        ...(mode === 'ssid'
+          ? {
+              ssid: { ssid: form.ssid, passphrase: form.passphrase || undefined },
+              vlanId: form.vlanId ? parseInt(form.vlanId, 10) : undefined,
+            }
+          : { interfaceName: form.interfaceName }),
+      };
+      const first = await guestWifiApi.setup(deviceId, setup);
+      // One router at a time, and one that fails doesn't stop the next.
+      const results: typeof rest = [];
+      for (const d of others.filter(o => also.includes(o.id))) {
+        try {
+          const r = await guestWifiApi.setup(d.id, { ...setup, skipIfConfigured: true });
+          results.push({ name: d.name, ok: true, text: (r.data.warnings ?? []).join(' ') });
+        } catch (e) {
+          results.push({ name: d.name, ok: false, text: errorText(e, 'Setup failed') });
+        }
+        setRest([...results]);
+      }
+      return { warnings: first.data.warnings ?? [], results };
+    },
+    onSuccess: ({ warnings: w, results }) => {
+      setWarnings(w);
+      if (w.length === 0 && results.length === 0) onDone();
     },
   });
 
-  // Setup succeeded but produced warnings — show them with a continue button
-  if (warnings.length > 0) {
+  // Done, but there is something to read first: warnings, or how the other routers went
+  if (mutation.isSuccess && (warnings.length > 0 || rest.length > 0)) {
     return (
       <div className="card p-6 max-w-2xl">
         <div className="flex items-center gap-2 mb-3">
@@ -123,6 +149,12 @@ function SetupWizard({ deviceId, interfaces, isAP, onDone }: {
           {warnings.map((w, i) => (
             <div key={i} className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-xs text-amber-700 dark:text-amber-400">
               <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />{w}
+            </div>
+          ))}
+          {rest.map(r => (
+            <div key={r.name} className="flex items-start gap-2 text-sm text-gray-700 dark:text-slate-300">
+              {r.ok ? <CheckCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-green-500" /> : <X className="w-4 h-4 flex-shrink-0 mt-0.5 text-red-500" />}
+              <span><strong>{r.name}</strong>: {r.ok ? 'Guest network created' : 'Not set up'}{r.text && <span className="block text-xs text-gray-500 dark:text-slate-400">{r.text}</span>}</span>
             </div>
           ))}
         </div>
@@ -185,7 +217,7 @@ function SetupWizard({ deviceId, interfaces, isAP, onDone }: {
             <select className="input" value={form.interfaceName} onChange={e => set('interfaceName')(e.target.value)}>
               {interfaces.map(i => <option key={i.name} value={i.name}>{i.name}{i.type ? ` (${i.type})` : ''}</option>)}
             </select>
-            <p className="text-xs text-gray-400 mt-1">An existing guest bridge/VLAN/SSID interface.</p>
+            <p className="text-xs text-gray-400 mt-1">An existing guest bridge/VLAN/SSID interface. A port that is part of a bridge isn&apos;t listed: use the bridge.</p>
           </div>
         )}
         <div>
@@ -200,6 +232,9 @@ function SetupWizard({ deviceId, interfaces, isAP, onDone }: {
         <div>
           <label className="label">DHCP pool range</label>
           <input className="input font-mono" value={form.poolRange} onChange={e => set('poolRange')(e.target.value)} placeholder="10.5.50.10-10.5.50.254" />
+          {poolSize(form.poolRange) !== null && (
+            <p className="text-xs text-gray-400 mt-1">{`${poolSize(form.poolRange)} addresses, one per connected device. Use a larger network for events.`}</p>
+          )}
         </div>
         <div>
           <label className="label">Guest speed limit (rx/tx)</label>
@@ -216,6 +251,31 @@ function SetupWizard({ deviceId, interfaces, isAP, onDone }: {
         <input type="checkbox" className="w-4 h-4 rounded" checked={form.masquerade} onChange={e => set('masquerade')(e.target.checked)} />
         NAT guest traffic to the internet (adds a masquerade rule for the guest subnet)
       </label>
+      <label className="mt-2 flex items-start gap-2 cursor-pointer text-sm text-gray-700 dark:text-slate-300">
+        <input type="checkbox" className="w-4 h-4 mt-0.5 rounded" checked={form.isolate} onChange={e => set('isolate')(e.target.checked)} />
+        <span>
+          Keep guests off your network
+          <span className="block text-xs text-gray-400">Adds firewall rules: guests reach the internet, but no private network and not the router itself.</span>
+        </span>
+      </label>
+
+      {others.length > 0 && (
+        <fieldset className="mt-4">
+          <legend className="label">Set up the same way on other devices (optional)</legend>
+          <div className="max-h-40 overflow-y-auto space-y-1">
+            {others.map(o => (
+              <label key={o.id} className="flex items-center gap-2 cursor-pointer text-sm text-gray-700 dark:text-slate-300">
+                <input type="checkbox" className="w-4 h-4 rounded" checked={also.includes(o.id)}
+                  onChange={e => setAlso(a => (e.target.checked ? [...a, o.id] : a.filter(x => x !== o.id)))} />
+                {o.name}
+              </label>
+            ))}
+          </div>
+          <p className="text-xs text-gray-400 mt-1">One at a time, after this one. A device that already has a hotspot is left as it is, and each needs an interface with the same name.</p>
+        </fieldset>
+      )}
+
+      {form.rateLimit && <div className="mt-4"><FastTrackNote deviceId={deviceId} /></div>}
 
       {mode === 'existing' && (
         <div className="mt-4 flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-xs text-amber-700 dark:text-amber-400">
@@ -226,7 +286,7 @@ function SetupWizard({ deviceId, interfaces, isAP, onDone }: {
 
       {mutation.isError && (
         <p className="mt-3 text-sm text-red-500">
-          {(mutation.error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Setup failed'}
+          {errorText(mutation.error, 'Setup failed')}
         </p>
       )}
 
@@ -254,18 +314,37 @@ function VoucherGenerator({ deviceId, userProfiles, networkName, onCreated }: {
   const [durationHours, setDurationHours] = useState(24);
   const [dataCapMB, setDataCapMB] = useState(0);
   const [profile, setProfile] = useState(userProfiles.find(p => (p['name'] || '').includes('guest'))?.['name'] ?? userProfiles[0]?.['name'] ?? '');
-  const [result, setResult] = useState<string[] | null>(null);
+  const [validity, setValidity] = useState<VoucherMode>('first_login');
+  const [until, setUntil] = useState('');
+  const { formatDateTime } = useDateTimeFormat();
+  const [result, setResult] = useState<{ cards: VoucherCard[]; warning?: string } | null>(null);
 
   const mutation = useMutation({
     meta: { inlineError: true },
     mutationFn: () => guestWifiApi.createVouchers(deviceId, {
       count,
-      durationHours: durationHours > 0 ? durationHours : undefined,
+      durationHours: validity !== 'until' && durationHours > 0 ? durationHours : undefined,
       dataCapMB: dataCapMB > 0 ? dataCapMB : undefined,
       userProfile: profile || undefined,
+      validity,
+      // The date is typed in this browser's time zone.
+      validUntil: validity === 'until' ? new Date(until).toISOString() : undefined,
     }),
-    onSuccess: (r) => { setResult(r.data.codes); onCreated(); },
+    onSuccess: (r) => {
+      const made = {
+        voucher_mode: validity, voucher_seconds: Math.round(durationHours * 3600),
+        voucher_expires_at: validity === 'until' ? new Date(until).toISOString() : null,
+        'limit-uptime': validity === 'usage' && durationHours > 0 ? `${Math.round(durationHours * 3600)}s` : '',
+        'limit-bytes-total': dataCapMB > 0 ? String(Math.round(dataCapMB * 1024 * 1024)) : '',
+      };
+      setResult({
+        cards: cardsFor(r.data.codes.map(code => ({ ...made, name: code }) as unknown as HotspotUser), formatDateTime),
+        warning: r.data.warning,
+      });
+      onCreated();
+    },
   });
+  const ready = validity === 'until' ? until !== '' : validity === 'usage' || durationHours > 0;
 
   return (
     <div className="card p-5">
@@ -273,16 +352,31 @@ function VoucherGenerator({ deviceId, userProfiles, networkName, onCreated }: {
         <Plus className="w-4 h-4 text-green-500" />
         <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Generate Vouchers</h3>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div>
           <label className="label">Count</label>
-          <input type="number" min={1} max={100} className="input" value={count} onChange={e => setCount(parseInt(e.target.value) || 1)} />
+          <input type="number" min={1} max={500} className="input" value={count} onChange={e => setCount(Math.min(500, Math.max(1, parseInt(e.target.value) || 1)))} />
         </div>
         <div>
-          <label className="label">Valid for (hours)</label>
-          <input type="number" min={0} className="input" step="any" value={durationHours} onChange={e => setDurationHours(parseFloat(e.target.value) || 0)} />
-          <p className="text-[10px] text-gray-400 mt-0.5">0 = unlimited</p>
+          <label className="label" htmlFor="voucher-validity">Ends</label>
+          <select id="voucher-validity" className="input" value={validity} onChange={e => setValidity(e.target.value as VoucherMode)}>
+            <option value="first_login">After the first login</option>
+            <option value="usage">By time online</option>
+            <option value="until">On a date (event)</option>
+          </select>
         </div>
+        {validity === 'until' ? (
+          <div>
+            <label className="label" htmlFor="voucher-until">Valid until</label>
+            <input id="voucher-until" type="datetime-local" className="input" value={until} onChange={e => setUntil(e.target.value)} />
+          </div>
+        ) : (
+          <div>
+            <label className="label" htmlFor="voucher-hours">Hours</label>
+            <input id="voucher-hours" type="number" min={0} className="input" step="any" value={durationHours} onChange={e => setDurationHours(parseFloat(e.target.value) || 0)} />
+            {validity === 'usage' && <p className="text-[10px] text-gray-400 mt-0.5">0 = unlimited</p>}
+          </div>
+        )}
         <div>
           <label className="label">Data cap (MB)</label>
           <input type="number" min={0} className="input" step="any" value={dataCapMB} onChange={e => setDataCapMB(parseFloat(e.target.value) || 0)} />
@@ -301,11 +395,14 @@ function VoucherGenerator({ deviceId, userProfiles, networkName, onCreated }: {
       </div>
       {mutation.isError && (
         <p className="mt-3 text-sm text-red-500">
-          {(mutation.error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Failed to create vouchers'}
+          {errorText(mutation.error, 'Failed to create vouchers')}
         </p>
       )}
+      {validity !== 'usage' && (
+        <p className="mt-3 text-xs text-gray-400">The manager ends these vouchers, checking once a minute. If it can&apos;t reach the router, the guest stays on until it can.</p>
+      )}
       <div className="mt-4 flex justify-end">
-        <button className="btn-primary flex items-center gap-2" disabled={mutation.isPending} onClick={() => mutation.mutate()}>
+        <button className="btn-primary flex items-center gap-2" disabled={mutation.isPending || !ready} onClick={() => mutation.mutate()}>
           {mutation.isPending ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Ticket className="w-4 h-4" />}
           {mutation.isPending ? 'Generating…' : `Generate ${count}`}
         </button>
@@ -317,18 +414,19 @@ function VoucherGenerator({ deviceId, userProfiles, networkName, onCreated }: {
           <div className="card w-full max-w-lg p-5" onClick={e => e.stopPropagation()}>
             <div className="flex items-center gap-2 mb-3">
               <CheckCircle className="w-5 h-5 text-green-500" />
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{result.length} voucher{result.length !== 1 ? 's' : ''} created</h3>
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{result.cards.length} voucher{result.cards.length !== 1 ? 's' : ''} created</h3>
               <button className="ml-auto text-gray-400 hover:text-gray-600" onClick={() => setResult(null)}><X className="w-4 h-4" /></button>
             </div>
+            {result.warning && <p className="mb-3 text-sm text-amber-600 dark:text-amber-400">{result.warning}</p>}
             <div className="grid grid-cols-3 gap-2 max-h-64 overflow-y-auto mb-4">
-              {result.map(c => (
+              {result.cards.map(({ code: c }) => (
                 <div key={c} className="px-2 py-1.5 rounded bg-gray-100 dark:bg-slate-700 text-center font-mono text-sm text-gray-800 dark:text-slate-200">{c}</div>
               ))}
             </div>
             <div className="flex justify-end gap-2">
               <button className="btn-secondary" onClick={() => setResult(null)}>Close</button>
               <button className="btn-primary flex items-center gap-2"
-                onClick={() => printVouchers(result, { network: networkName, durationHours: durationHours > 0 ? durationHours : undefined, dataCapMB: dataCapMB > 0 ? dataCapMB : undefined })}>
+                onClick={() => printVouchers(result.cards, networkName)}>
                 <Printer className="w-4 h-4" />Print sheet
               </button>
             </div>
@@ -346,6 +444,7 @@ export default function GuestWifiPage() {
   const canWrite = useCanWrite();
   const [deviceId, setDeviceId] = useState<number | ''>('');
   const [wgHost, setWgHost] = useState('');
+  const { formatDateTime } = useDateTimeFormat();
 
   const { data: devices = [] } = useQuery({
     queryKey: ['devices'],
@@ -395,12 +494,17 @@ export default function GuestWifiPage() {
     mutationFn: ({ id, disabled }: { id: string; disabled: boolean }) => guestWifiApi.setServerDisabled(devId, id, disabled),
     onSuccess: invalidateAll,
   });
+  const isolation = useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => guestWifiApi.setIsolation(devId, id, enabled),
+    onSuccess: invalidateAll,
+  });
   const deleteUser = useMutation({ mutationFn: (id: string) => guestWifiApi.deleteUser(devId, id), onSuccess: invalidateAll });
   const kickGuest = useMutation({ mutationFn: (id: string) => guestWifiApi.disconnect(devId, id), onSuccess: invalidateAll });
   const addWg = useMutation({ mutationFn: (host: string) => guestWifiApi.addWalledGarden(devId, host), onSuccess: () => { setWgHost(''); invalidateAll(); } });
   const removeWg = useMutation({ mutationFn: (id: string) => guestWifiApi.removeWalledGarden(devId, id), onSuccess: invalidateAll });
 
   const vouchers = useMemo(() => users.filter(u => (u['comment'] || '').startsWith('voucher')), [users]);
+  const printable = useMemo(() => (canWrite ? cardsFor(vouchers, formatDateTime) : []), [canWrite, vouchers, formatDateTime]);
   const networkName = overview?.servers?.[0]?.['name'] ?? 'Guest WiFi';
 
   return (
@@ -413,7 +517,7 @@ export default function GuestWifiPage() {
             Captive portal, vouchers, and guest session management (RouterOS Hotspot)
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <DevicePicker
             className="w-auto min-w-[16rem]" devices={online} aria-label="Device"
             describe={(d) => (d.device_type === 'wireless_ap' ? 'AP' : hasRadios(d) ? 'Router with Wi-Fi' : 'Router')}
@@ -435,11 +539,37 @@ export default function GuestWifiPage() {
         </div>
       ) : !hasServer ? (
         canWrite
-          ? <SetupWizard deviceId={devId} interfaces={overview?.interfaces ?? []}
+          ? <SetupWizard key={devId} deviceId={devId} others={online.filter(d => d.id !== devId)} interfaces={overview?.interfaces ?? []}
               isAP={(() => { const d = online.find(x => x.id === devId); return !!d && hasRadios(d); })()} onDone={invalidateAll} />
           : <div className="card p-10 text-center text-sm text-gray-400 dark:text-slate-500">No guest network configured on this device.</div>
       ) : (
         <>
+          {/* A hotspot made before isolation existed keeps its rules until someone asks here. */}
+          {overview!.servers.filter(s => s['isolated']).map(s => {
+            const on = s['isolated'] === 'true';
+            return (
+              <div key={s['.id']} className={clsx('card p-4 flex flex-col sm:flex-row sm:items-center gap-3', !on && 'border-amber-300 dark:border-amber-700')}>
+                {on ? <ShieldCheck className="w-5 h-5 flex-shrink-0 text-green-500" /> : <ShieldAlert className="w-5 h-5 flex-shrink-0 text-amber-500" />}
+                <div className="text-sm text-gray-700 dark:text-slate-300">
+                  <strong>{s['name']}</strong>: {on ? 'guests are kept off your network' : 'guests may reach your network'}
+                  <p className="text-xs text-gray-500 dark:text-slate-400">
+                    {on ? 'They reach the internet, but no private network and not the router itself.'
+                      : 'This router has no isolation rules from the manager. Other rules of yours may already block guests.'}
+                  </p>
+                </div>
+                {canWrite && (
+                  <button className={clsx(on ? 'btn-secondary' : 'btn-primary', 'sm:ml-auto whitespace-nowrap')} disabled={isolation.isPending}
+                    onClick={() => {
+                      if (on && !window.confirm('Stop isolating guests? They may reach your network and the router.')) return;
+                      isolation.mutate({ id: s['.id'], enabled: !on });
+                    }}>
+                    {on ? 'Stop isolating' : 'Isolate guests'}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+
           {/* Server status + KPIs */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {overview!.servers.map(s => {
@@ -468,6 +598,9 @@ export default function GuestWifiPage() {
               <div>
                 <div className="text-2xl font-bold text-gray-900 dark:text-white">{active.length}</div>
                 <div className="text-xs text-gray-500 dark:text-slate-400">Guests online</div>
+                {overview!.maxActive !== null && overview!.maxActive !== undefined && (
+                  <div className={clsx('text-xs', active.length >= overview!.maxActive * 0.9 ? 'text-red-500' : 'text-gray-400 dark:text-slate-500')}>{`The router's license allows ${overview!.maxActive}`}</div>
+                )}
               </div>
             </div>
             <div className="card p-4 flex items-center gap-3">
@@ -489,10 +622,10 @@ export default function GuestWifiPage() {
             <div className="px-5 py-3 border-b border-gray-200 dark:border-slate-700 flex items-center gap-2">
               <Ticket className="w-4 h-4 text-violet-500" />
               <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Vouchers ({vouchers.length})</h3>
-              {vouchers.length > 0 && (
+              {printable.length > 0 && (
                 <button className="ml-auto text-xs text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
-                  onClick={() => printVouchers(vouchers.map(v => v['name']), { network: networkName })}>
-                  <Printer className="w-3.5 h-3.5" />Print all
+                  onClick={() => printVouchers(printable, networkName)}>
+                  <Printer className="w-3.5 h-3.5" />{`Print unused (${printable.length})`}
                 </button>
               )}
             </div>
@@ -514,22 +647,23 @@ export default function GuestWifiPage() {
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-slate-700/50">
                     {vouchers.map((v, i) => {
-                      const used = (v['uptime'] && v['uptime'] !== '0s');
+                      const state = voucherState(v);
                       return (
                         <tr key={v['.id'] ?? i} className={clsx('hover:bg-blue-50/40 dark:hover:bg-slate-700/30', i % 2 === 0 ? 'bg-white dark:bg-slate-900/20' : 'bg-gray-50 dark:bg-slate-800/40')}>
                           <td className="px-4 py-2.5 font-mono font-semibold text-gray-900 dark:text-white">{v['name']}</td>
                           <td className="px-4 py-2.5 text-xs text-gray-500 dark:text-slate-400">{v['profile'] || 'default'}</td>
-                          <td className="px-4 py-2.5 text-xs text-gray-500 dark:text-slate-400"><Clock className="w-3 h-3 inline mr-1" />{v['limit-uptime'] || '∞'}</td>
+                          <td className="px-4 py-2.5 text-xs text-gray-500 dark:text-slate-400"><Clock className="w-3 h-3 inline mr-1" />{limitLabel(v, formatDateTime)}</td>
                           <td className="px-4 py-2.5 text-xs">
-                            <span className={clsx('px-1.5 py-0.5 rounded-full font-medium', used ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' : 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400')}>
-                              {used ? `used ${v['uptime']}` : 'unused'}
+                            <span className={clsx('px-1.5 py-0.5 rounded-full font-medium', state === 'over' ? 'bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-slate-400'
+                              : state === 'used' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' : 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400')}>
+                              {state === 'over' ? 'expired' : state === 'used' ? `used ${v['uptime'] || ''}` : 'unused'}
                             </span>
                           </td>
                           <td className="px-4 py-2.5 text-xs text-gray-500 dark:text-slate-400"><Database className="w-3 h-3 inline mr-1" />{v['limit-bytes-total'] ? formatBytes(v['limit-bytes-total']) : '∞'}</td>
                           <td className="px-4 py-2.5 text-xs text-gray-400 dark:text-slate-500">{(v['comment'] || '').replace('voucher ', '')}</td>
                           <td className="px-4 py-2.5 text-right">
                             {canWrite && (
-                              <button onClick={() => deleteUser.mutate(v['.id'])} className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-slate-700" title="Delete voucher">
+                              <button onClick={() => { if (window.confirm(`Delete voucher ${v['name']}? A guest using it loses access.`)) deleteUser.mutate(v['.id']); }} className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-slate-700" title="Delete voucher">
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             )}

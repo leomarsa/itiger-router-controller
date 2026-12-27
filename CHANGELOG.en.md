@@ -6,6 +6,20 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.21.0 - 2026-12-27
+
+### What's new
+- **Guests off your network**: Guest WiFi adds firewall rules so guests get the internet but can't reach your network or the router. Existing hotspots don't change by themselves: the page shows how each one stands and has an **Isolate guests** button.
+- **Vouchers that end on the clock**: a voucher can now end some hours after the first login or on a date, which suits events. The system disconnects whoever is past the time. The old way, hours of use added up, is still there.
+- **Several routers at once**: when creating the guest network, choose other devices to get the same setup. Those that already have a hotspot are left as they are.
+- **Up to 500 vouchers per batch** (it was 100), and the page shows how many guests the router's license allows at once.
+
+### Fixes
+- Read-only accounts no longer see voucher codes, not even in the router's log.
+- Printing shows each voucher's own limit and leaves out used and ended ones. "Print all" used to say "No time limit" on every card.
+- Deleting a voucher asks for confirmation.
+- Setup says so before it starts when the chosen interface doesn't exist or is part of a bridge.
+
 ## 2.20.1 - 2026-12-27
 
 ### Improvements

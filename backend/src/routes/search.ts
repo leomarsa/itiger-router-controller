@@ -2,11 +2,14 @@ import { Router } from 'express';
 import { query } from '../config/database';
 import { CLIENT_SIGHTINGS } from '../utils/clientPorts';
 import { requireAuth } from '../middleware/auth';
+import { maskVouchersForReadOnly } from '../utils/voucherCodes';
 import { siteScopeDevices, siteScopeByNullableDevice } from '../utils/siteScope';
 import { activeSite } from '../middleware/site';
 
 const router = Router();
 router.use(requireAuth);
+// The router's log names a voucher's code at each login.
+router.use(maskVouchersForReadOnly);
 
 // GET /api/search?q=<term>
 router.get('/', async (req, res) => {

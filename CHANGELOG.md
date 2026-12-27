@@ -6,6 +6,20 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.21.0 - 2026-12-27
+
+### Novidades
+- **Visitantes fora da sua rede**: o Wi-Fi de visitantes cria regras de firewall para que o visitante tenha internet, mas não alcance a sua rede nem o roteador. Hotspots que já existem não mudam sozinhos: a tela mostra a situação de cada um e tem o botão **Isolar visitantes**.
+- **Vouchers com prazo de verdade**: agora o voucher pode terminar algumas horas após o primeiro acesso ou em uma data, bom para eventos. O sistema desconecta quem passou do prazo. O jeito antigo, por horas de uso somadas, continua disponível.
+- **Vários roteadores de uma vez**: ao criar a rede de visitantes, escolha outros equipamentos para receber a mesma configuração. Quem já tem hotspot fica como está.
+- **Até 500 vouchers por lote** (antes, 100), e a tela mostra quantos visitantes a licença do roteador permite ao mesmo tempo.
+
+### Correções
+- Contas só de leitura não veem mais os códigos dos vouchers, nem nos registros do roteador.
+- A impressão mostra o limite de cada voucher e deixa de fora os usados e os encerrados. Antes, "Imprimir todos" dizia "Sem limite de tempo" para todos.
+- Excluir um voucher pede confirmação.
+- O assistente avisa antes de começar quando a interface escolhida não existe ou faz parte de uma bridge.
+
 ## 2.20.1 - 2026-12-27
 
 ### Melhorias

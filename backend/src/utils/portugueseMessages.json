@@ -848,5 +848,16 @@
  "Your sign-in expired. Sign in again.": "O seu acesso expirou. Entre de novo.",
  "Invalid TOTP code": "Código incorreto",
  "Invalid or expired TOTP token": "O seu acesso expirou. Entre de novo.",
- "That code has already been used. Wait for the next one.": "Esse código já foi usado. Espere o próximo."
+ "That code has already been used. Wait for the next one.": "Esse código já foi usado. Espere o próximo.",
+ "This router already has a hotspot, so it was left as it is.": "Este roteador já tem um hotspot, então foi deixado como está.",
+ "validity must be 'usage', 'first_login' or 'until'": "validity precisa ser 'usage', 'first_login' ou 'until'",
+ "Say how many hours the vouchers last from the first login.": "Informe quantas horas os vouchers duram a partir do primeiro acesso.",
+ "The end date must be in the future, within a year.": "A data final precisa ser no futuro, em até um ano.",
+ "Vouchers can last a year at most.": "Os vouchers podem durar no máximo um ano.",
+ "Duration and data cap must be positive numbers, or left empty for no limit.": "A duração e o limite de dados precisam ser números positivos, ou ficar vazios para não limitar.",
+ "Only {0} of {1} vouchers were created: {2}": "Só {0} de {1} vouchers foram criados: {2}",
+ "Hotspot not found on this router": "Hotspot não encontrado neste roteador",
+ "Isolate guests of '{0}'": "Isolar os visitantes de '{0}'",
+ "Stop isolating guests of '{0}'": "Parar de isolar os visitantes de '{0}'",
+ "Isolating the guests on it": "Isolar os visitantes nela"
 }

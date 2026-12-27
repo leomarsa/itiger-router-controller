@@ -31,6 +31,7 @@ import { AntennaAlignmentReader } from './antennaAlignment';
 import { verifyDeviceSerial, IdentityMismatchError } from '../identityPins';
 import { fit, normalizeMac } from '../../utils/fit';
 import { rosDurationSeconds } from '../../utils/rosDuration';
+import { GUEST_BLOCKED_LIST, isolationRuleIds, planIsolation } from '../../utils/guestIsolation';
 import { guestSsidTag, legacyAuthTypes, legacyProfileName, legacyProfileParams } from './legacySecurity';
 import { decrypt } from '../../utils/crypto';
 import { lookupVendor, ouiLoaded } from '../../utils/oui';
@@ -4957,6 +4958,47 @@ export class DeviceCollector {
     return this.client.execute('/ip/hotspot/active/print', { detail: '' }).catch(() => [] as Record<string, string>[]);
   }
 
+  /** Who has used the hotspot and who is on it. Throws when it can't be read: empty means empty. */
+  async getHotspotUsage(): Promise<{ users: Record<string, string>[]; active: Record<string, string>[] }> {
+    const users = await this.client.execute('/ip/hotspot/user/print', { '.proplist': '.id,name,uptime' });
+    const active = await this.client.execute('/ip/hotspot/active/print', { '.proplist': '.id,user,uptime' });
+    return { users, active };
+  }
+
+  /** End a hotspot user: no new logins, and off the network now. */
+  async endHotspotUser(id: string, name: string, sessionIds: string[]): Promise<void> {
+    await this.client.execute('/ip/hotspot/user/set', { '.id': id, disabled: 'yes' });
+    // A cookie would sign the device in again without the code.
+    const cookies = await this.client.execute('/ip/hotspot/cookie/print', { '.proplist': '.id,user' }).catch(() => [] as Record<string, string>[]);
+    for (const c of cookies) {
+      if (c['user'] === name) await this.client.execute('/ip/hotspot/cookie/remove', { '.id': c['.id'] }).catch(() => []);
+    }
+    for (const s of sessionIds) await this.client.execute('/ip/hotspot/active/remove', { '.id': s }).catch(() => []);
+  }
+
+  /** How many hotspot users this router's licence lets on at once; null when unlimited or unknown. */
+  async getHotspotLimit(): Promise<number | null> {
+    const [row] = await this.client.execute('/system/license/print').catch(() => [] as Record<string, string>[]);
+    const limits: Record<string, number> = { '3': 1, '4': 200, '5': 500 };
+    return limits[row?.['nlevel'] ?? row?.['level'] ?? ''] ?? null;
+  }
+
+  /** Add the firewall rules that keep a hotspot's guests off private networks (utils/guestIsolation). */
+  async isolateGuests(server: string, iface: string): Promise<void> {
+    const plan = planIsolation(server, iface, await this.getFirewallRules(), await this.getAddressLists());
+    for (const address of plan.networks) {
+      await this.addAddressListEntry({ list: GUEST_BLOCKED_LIST, address, comment: 'itiger: private networks guests cannot reach' });
+    }
+    for (const params of plan.add) {
+      await this.addFirewallRule(plan.placeBefore ? { ...params, 'place-before': plan.placeBefore } : params);
+    }
+    for (const id of plan.remove) await this.deleteFirewallRule(id);
+  }
+
+  async stopIsolatingGuests(server: string): Promise<void> {
+    for (const id of isolationRuleIds(server, await this.getFirewallRules())) await this.deleteFirewallRule(id);
+  }
+
   /**
    * Kick a wireless client off (#338): remove its registration-table entries,
    * as WinBox's Remove does, so it reassociates. Every table this device might
@@ -5022,6 +5064,8 @@ export class DeviceCollector {
     ssid?: { ssid: string; passphrase?: string };
     vlanId?: number;
     masquerade?: boolean;
+    /** Firewall rules that keep guests off private networks and the router. */
+    isolate?: boolean;
   }): Promise<{
     server: string; profile: string; userProfile: string; pool: string;
     targetInterface: string; ssidInterfaces: string[]; vlanInterface?: string;
@@ -5032,6 +5076,19 @@ export class DeviceCollector {
     const ssidInterfaces: string[] = [];
     let targetInterface = opts.interfaceName || '';
     let vlanInterface: string | undefined;
+
+    // Checked before anything is written: a hotspot can't run on a port that
+    // is inside a bridge, and a wrong name would fail halfway.
+    if (!ssid && targetInterface) {
+      const [interfaces, ports] = await Promise.all([this.client.execute('/interface/print'), this.getBridgePorts()]);
+      if (!interfaces.some((i) => i['name'] === targetInterface)) {
+        throw new Error(`This router has no interface named "${targetInterface}".`);
+      }
+      const port = ports.find((p) => p['interface'] === targetInterface && p['disabled'] !== 'true');
+      if (port) {
+        throw new Error(`"${targetInterface}" is a port of the bridge "${port['bridge']}". Take it out of the bridge first, or choose the bridge.`);
+      }
+    }
 
     if (ssid) {
       // 1. Create a virtual AP for the guest SSID on every physical radio
@@ -5163,6 +5220,9 @@ export class DeviceCollector {
         });
       }
     }
+
+    // 5. Keep guests off the private networks and the router itself
+    if (opts.isolate) await this.isolateGuests(chain.server, targetInterface);
 
     return { ...chain, targetInterface, ssidInterfaces, vlanInterface, warnings };
   }

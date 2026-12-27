@@ -55,7 +55,7 @@ applied; the rest are protected by auto-revert alone.
 | WireGuard | interface enable/disable, delete | Yes; the tunnel the manager arrives through is read-only, below |
 | WireGuard | interface edit, peers | Flagged when the tunnel carries management; the manager's own tunnel is read-only, below |
 | Wireless | interface edit, enable/disable, delete; security profile edit, delete | Enable/disable and delete predicted; edits flagged when the interface carries management |
-| Guest Wi-Fi | hotspot setup, server enable/disable, remove | Setup flagged when the chosen interface carries management |
+| Guest Wi-Fi | hotspot setup, server enable/disable, guest isolation, remove | Setup and isolation flagged when the interface carries management |
 
 "Flagged" means the change can't be simulated, but because it touches something the
 manager's connection runs through, auto-revert becomes mandatory for it (see
