@@ -101,7 +101,7 @@ label{display:block;margin-bottom:5px;font-size:14px;font-weight:${k.strong}}inp
 button,.button{width:100%;min-height:56px;padding:10px 16px;border-radius:${k.radius}px;border:1.5px solid ${k.line};background:transparent;color:${k.ink};font:inherit;font-size:17px;font-weight:${k.strong};text-align:center;text-decoration:none;cursor:pointer}.main{border-color:${accent};background:${accent};color:${c.color ? textOn(c.color) : k.onAccent}}button:disabled{opacity:.6;cursor:default}.plain{min-height:44px;border:0;color:${k.link};font-size:15px}
 a{color:${k.link}}:focus-visible{outline:3px solid ${k.link};outline-offset:2px}.bad{color:${k.bad};font-size:14px}.box{padding:12px 14px;border:1.5px solid ${k.bad};border-radius:${k.radius}px}input[aria-invalid=true]{border-color:${k.bad}}
 .plan,.sum{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left}.plan>span,.sum>span{min-width:0;overflow-wrap:anywhere}.plan span span,.sum span span{display:block;font-weight:400}.plan>b,.sum>b{white-space:nowrap}.sum{padding:12px 14px;border:1.5px solid ${k.line};border-radius:${k.radius}px}a.button{display:flex;align-items:center;justify-content:center}
-#pix{font:13px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}.qr{margin-top:12px;padding:8px;border-radius:${k.radius}px;background:#fff}.qr svg{display:block;width:100%;max-width:280px;margin:0 auto}summary{min-height:44px;padding:10px 0;cursor:pointer}.code{font:700 30px/1.2 ui-monospace,monospace;letter-spacing:.06em;text-align:center}#pedir p{margin-top:10px}.on{padding:12px 14px;border:1.5px solid ${accent};border-radius:${k.radius}px}.test{padding:8px 22px;background:#ffd23f;color:#1b1b1b;font-size:14px;text-align:center}
+#pix{font:13px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}.qr{margin-top:12px;padding:8px;border-radius:${k.radius}px;background:#fff}.qr svg{display:block;width:100%;max-width:280px;margin:0 auto}summary{min-height:44px;padding:10px 0;cursor:pointer}.code{font:700 30px/1.2 ui-monospace,monospace;letter-spacing:.06em;text-align:center}#pedir p{margin-top:10px}#pedir .on{margin-bottom:14px}.on{padding:12px 14px;border:1.5px solid ${accent};border-radius:${k.radius}px}.test{padding:8px 22px;background:#ffd23f;color:#1b1b1b;font-size:14px;text-align:center}
 .text{white-space:pre-line;overflow-wrap:anywhere}@media(max-width:330px){.two{grid-template-columns:1fr}}${k.css}`;
 }
 
@@ -209,6 +209,10 @@ export const saleState = (p: Pick<Purchase, 'status' | 'delivered_at' | 'pix_cod
   (p.status === 'paid' ? (p.delivered_at ? 'ready' : 'releasing') : p.status === 'pending' && p.pix_code ? 'pending' : 'over');
 
 /** One sale: pay it, wait for it, or go in with it. */
+/** What happens when the minutes to pay are over, said on the page and by WhatsApp. */
+export const afterPayTime = (c: Pick<PortalConfig, 'pix_whatsapp'>): string =>
+  `Depois disso, a internet é bloqueada de novo. O voucher só é ${c.pix_whatsapp ? 'enviado por WhatsApp' : 'liberado, na página da compra,'} após a confirmação do pagamento.`;
+
 export function salePage(c: PortalConfig, o: PageOptions, p: Purchase, qr: string, online: Date | null = null, entered = false): string {
   const state = saleState(p);
   const back = `${o.base}?${new URLSearchParams({ mac: p.mac ?? '', link: p.link })}`;
@@ -219,9 +223,9 @@ export function salePage(c: PortalConfig, o: PageOptions, p: Purchase, qr: strin
   const inside = {
     pending: `<h1>Pague com Pix</h1>${plan}
 <label for="pix">Pix copia e cola</label><textarea id="pix" rows="3" readonly>${esc(p.pix_code)}</textarea>${bad}
-${online ? `<div class="on" id="livre" role="status" data-falta="${Math.max(1, Math.round((online.getTime() - Date.now()) / 1000))}"><b>Internet liberada</b> <span id="livre-ate"></span><br>Abra o app do seu banco, escolha Pix copia e cola e pague. Depois volte para esta página.</div>` : ''}
-<div id="pedir"${online ? ' hidden' : ''}><button type="button" class="main" id="navegar">Copiar o código e liberar a internet</button>
-<p class="small soft">A internet fica liberada por ${c.pix_minutes} minutos para você abrir o app do seu banco e escolher Pix copia e cola.</p></div>
+${online ? `<div class="on" id="livre" role="status" data-falta="${Math.max(1, Math.round((online.getTime() - Date.now()) / 1000))}"><b>Internet liberada</b> <span id="livre-ate"></span><br>Abra o app do seu banco, escolha Pix copia e cola e pague. ${afterPayTime(c)}</div>` : ''}
+<div id="pedir"${online ? ' hidden' : ''}><div class="on"><b>Acesso temporário de ${c.pix_minutes} minutos</b><br>É o tempo para abrir o app do seu banco e pagar. ${afterPayTime(c)}</div><button type="button" class="main" id="navegar">Copiar o código e liberar a internet</button>
+<p class="small soft">Esta tela pode fechar quando a internet for liberada. No app do banco, escolha Pix copia e cola.</p></div>
 <button type="button" id="copiar">Só copiar o código</button>
 <details><summary>Pagar com outro celular, pelo QR Code</summary><div class="qr">${qr}</div></details>
 ${p.charge_message === 'sent' ? '<p class="small soft">Também enviamos o Pix para o WhatsApp do seu cadastro.</p>' : ''}<p id="espera" role="status">Aguardando o pagamento. Esta página avisa sozinha.</p>`,

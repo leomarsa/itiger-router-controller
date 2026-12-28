@@ -11,6 +11,10 @@ publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes es
 ### Novidades
 - **Dados do Pix por WhatsApp**: ao gerar a cobrança, o visitante recebe o plano, o valor e a validade, e em outra mensagem só o código copia e cola. Só sai para quem está conectado ao hotspot, com limite por número. Nas páginas já abertas, marque a opção na Página do visitante, revise os textos e salve.
 
+### Melhorias
+- **Tempo para pagar** mais claro: a tela e o WhatsApp avisam que o acesso é temporário, que depois a internet é bloqueada de novo e que o voucher só sai após o pagamento.
+- Quem paga no fim desse tempo ganha os mesmos minutos mais uma vez, para receber o voucher por WhatsApp.
+
 ## 2.33.0 - 2026-12-27
 
 ### Novidades

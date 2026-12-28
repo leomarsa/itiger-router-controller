@@ -11,6 +11,10 @@ were published; servers still showed them as 1.1.42. What came before is in [doc
 ### What's new
 - **Pix details by WhatsApp**: when the charge is created, the guest gets the plan, the amount and how long it is valid, and in another message only the Pix code to copy. It only goes to who is connected to the hotspot, with a limit per number. On pages already open, tick the option in the guest page, review the texts and save.
 
+### Improvements
+- **Time to pay** explained better: the page and WhatsApp say that the access is temporary, that the internet is blocked again afterwards and that the voucher only comes after the payment.
+- Whoever pays at the end of that time gets the same minutes once more, to receive the voucher by WhatsApp.
+
 ## 2.33.0 - 2026-12-27
 
 ### What's new

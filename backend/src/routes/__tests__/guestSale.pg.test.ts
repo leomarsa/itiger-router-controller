@@ -361,6 +361,39 @@ suite('selling by Pix', () => {
     expect(sent.length).toBe(1);
   });
 
+  it('says the time to pay is short, and gives it once more to who paid at its end', async () => {
+    const page = await open();
+    const sale = (await buy(page, GUEST)).body.page as string;
+    const text = (await request(guests).get(sale)).text;
+    expect(text).toMatch(/Acesso temporário de 3 minutos[\s\S]*bloqueada de novo\. O voucher só é enviado por WhatsApp após a confirmação do pagamento[\s\S]*id="navegar"/);
+    router.rows(`${HS}/host`).push({ '.id': '*H', 'mac-address': MAC, address: '10.5.50.7' });
+    await go(sale, 'navegar');
+    const pays = async () => (await db.query(`SELECT 1 FROM guest_accesses WHERE kind = 'pay'`)).length;
+    await db.query(`UPDATE guest_accesses SET created_at = created_at - INTERVAL '150 seconds'`);
+    await db.query(`UPDATE guest_purchases SET created_at = created_at - INTERVAL '5 minutes'`);
+    router.tables[`${HS}/active`] = [];
+    Object.assign(orders.get('ORD1')!, { status: 'processed', status_detail: 'accredited' });
+    expect(await state(sale)).toBe('ready');
+    await new Promise((r) => { setTimeout(r, 300); });
+    expect(await pays()).toBe(2);
+    expect(router.rows(`${HS}/active`)).toEqual([expect.objectContaining({ user: expect.stringMatching(/^p-/), 'mac-address': MAC })]);
+    // What was bought has not started.
+    expect(await db.query(`SELECT 1 FROM guest_accesses WHERE kind = 'pix'`)).toEqual([]);
+  });
+
+  it('does not give it again while there is time left, or to who never asked', async () => {
+    for (const asked of [true, false]) {
+      await db.query(`DELETE FROM guest_registrations`);
+      orders.clear();
+      const sale = (await buy(await open(), GUEST)).body.page as string;
+      if (asked) await go(sale, 'navegar');
+      Object.assign(orders.get('ORD1')!, { status: 'processed', status_detail: 'accredited' });
+      expect(await state(sale)).toBe('ready');
+      await new Promise((r) => { setTimeout(r, 300); });
+      expect(await db.query(`SELECT 1 FROM guest_accesses WHERE kind = 'pay'`)).toHaveLength(asked ? 1 : 0);
+    }
+  });
+
   describe('the Pix to pay, by WhatsApp', () => {
     const settled = async () => { await new Promise((r) => { setTimeout(r, 300); }); await sendVouchers(); };
     const here = () => router.rows(`${HS}/host`).push({ '.id': '*H', 'mac-address': MAC, address: '10.5.50.7' });
@@ -376,7 +409,9 @@ suite('selling by Pix', () => {
       expect(sent).toEqual([
         { number: '5565999991234', text: ['(Venda de teste, sem dinheiro de verdade)', '', '💠 *Pagamento por Pix*', 'iTiger · Acesso à Internet', '',
           'Plano: 1 dia · 20/10 Mbps · 2 aparelhos', 'Valor: *R$\u00a08,90*', 'Válido por 30 minutos', '',
-          'Copie o código da próxima mensagem e cole no app do seu banco, em Pix copia e cola.', '', 'Atendimento: (65) 99999-0000'].join('\n') },
+          'Copie o código da próxima mensagem e cole no app do seu banco, em Pix copia e cola.', '',
+          'O acesso temporário é de 3 minutos, só para você pagar. Depois disso, a internet é bloqueada de novo. O voucher só é enviado por WhatsApp após a confirmação do pagamento.', '',
+          'Atendimento: (65) 99999-0000'].join('\n') },
         { number: '5565999991234', text: '00020126580014br.gov.bcb.pix-ORD1' },
       ]);
       expect((await request(guests).get(r.body.page)).text).toContain('Também enviamos o Pix');

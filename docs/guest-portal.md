@@ -65,6 +65,10 @@ vê conectado ao hotspot, e cada número recebe no máximo 3 por hora e 8 por di
 incomodar outras pessoas. O e-mail que o comprador recebe é do Mercado Pago, não do painel. Nas páginas criadas antes da
 versão 2.34.0 a opção vem desligada: marque, revise os textos e salve.
 
+A tela e a mensagem avisam que o acesso temporário dura só os minutos para pagar, que depois a internet é bloqueada de
+novo e que o voucher só sai após o pagamento. Quem paga quando esses minutos já acabaram, ou estão no último, recebe o
+mesmo tempo mais uma vez, para o WhatsApp com o voucher chegar. O tempo comprado só começa com o voucher.
+
 Com **Enviar o código por WhatsApp** marcado, o código também vai para o celular do cadastro, pelo mesmo WhatsApp dos
 alertas. O acesso não espera a mensagem: se ela falhar, o painel tenta de novo por até um dia, e o código continua na
 página da compra. Nas páginas criadas antes da versão 2.28.0 a opção vem desligada, porque ligá-la muda o aviso de

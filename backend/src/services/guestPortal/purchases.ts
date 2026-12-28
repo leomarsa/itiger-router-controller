@@ -122,8 +122,9 @@ async function deliver(p: Purchase): Promise<void> {
     `UPDATE guest_purchases SET delivered_at = NOW(), whatsapp = CASE WHEN $2 THEN 'waiting' END, whatsapp_at = CASE WHEN $2 THEN NOW() END,
             warning = CASE WHEN $3 THEN 'waiting' END, warning_at = CASE WHEN $3 THEN NOW() END
       WHERE id = $1 AND delivered_at IS NULL`, [p.id, open.config.pix_whatsapp, open.config.pix_warn && p.plan.minutes >= SHORTEST_WARNED_MIN]);
-  // Not waited for: the guest is already in.
+  // Not waited for: the page already offers the way in.
   void sendVouchers();
+  void timeToGetCode(open, p).catch((e) => console.warn(`[guest-pix] sale ${p.id}: ${logSafe((e as Error).message)}`));
 }
 
 const read = (id: number): Promise<Purchase | null> => queryOne<Purchase>(`SELECT * FROM guest_purchases WHERE id = $1`, [id]);
@@ -183,11 +184,31 @@ export async function timeToPay(portal: Portal, p: Purchase, page: string): Prom
       WHERE r.portal_id = $1 AND a.kind = 'pay' AND a.created_at > NOW() - INTERVAL '1 day'
         AND (r.cpf_hash = (SELECT cpf_hash FROM guest_registrations WHERE id = $2) OR a.mac = $3)`, [portal.id, p.registration_id, p.mac]);
   if (used && used.n >= times) throw new PortalError('Você já usou a internet para pagar hoje. Pague usando os dados móveis ou outro aparelho.', 409);
+  const login = await startPayTime(portal, p);
+  return login.online ? page : loginUrl(p.link, portal.router, login.username, login.password, page);
+}
+
+async function startPayTime(portal: Portal, p: Purchase): Promise<{ username: string; password: string; online: boolean }> {
   await endPayTime(portal, p.registration_id!);
   const login = await createShortLogin(portal, 'pay', portal.config.pix_minutes);
   await recordAccess(p.registration_id!, 'pay', login.username, p.mac);
-  if (await letIn((await routerOf(portal)).device, p.mac, login.username, login.password)) return page;
-  return loginUrl(p.link, portal.router, login.username, login.password, page);
+  return { ...login, online: await letIn((await routerOf(portal)).device, p.mac, login.username, login.password) };
+}
+
+/**
+ * Who paid when the minutes to pay were over, or nearly, has no internet for
+ * the message with the code to arrive. They get the same minutes once more;
+ * the time that was bought still starts only with the code.
+ */
+async function timeToGetCode(portal: Portal, p: Purchase): Promise<void> {
+  if (!p.registration_id || !p.mac || !portal.config.pix_whatsapp) return;
+  const last = await queryOne<{ left: number }>(
+    `SELECT EXTRACT(EPOCH FROM MAX(created_at) + make_interval(mins => $2) - NOW())::float8 AS left FROM guest_accesses
+      WHERE registration_id = $1 AND kind = 'pay' AND created_at > $3`, [p.registration_id, portal.config.pix_minutes, p.created_at]);
+  // Never asked for them: this phone was not waiting on this Wi-Fi's internet to pay.
+  if (last?.left == null || last.left > 60) return;
+  const inside = await queryOne(`SELECT 1 FROM guest_accesses WHERE registration_id = $1 AND kind = 'pix' AND username = $2`, [p.registration_id, p.code]);
+  if (!inside) await startPayTime(portal, p);
 }
 
 /** The way in with what was bought; the minutes to pay end here. */

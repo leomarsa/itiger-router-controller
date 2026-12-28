@@ -3,7 +3,7 @@ import { logSafe } from '../../utils/logSafe';
 import { normalizeNumber } from '../whatsapp/config';
 import { EvolutionError, requireOpen, sendText, type EvolutionServer } from '../whatsapp/evolutionClient';
 import { whatsAppService } from '../whatsapp/WhatsAppService';
-import { deadline, duration, money } from './page';
+import { afterPayTime, deadline, duration, money } from './page';
 import type { Purchase } from './purchases';
 import { guestData } from './registrations';
 import { supportWhatsapp, type PortalConfig } from './config';
@@ -46,10 +46,11 @@ const planLine = ({ minutes, down_mbps: down, up_mbps: up, max_devices: devices 
   `Plano: ${[duration(minutes), down && `${down}/${up} Mbps`, devices > 1 && `${devices} aparelhos`].filter(Boolean).join(' · ')}`;
 
 /** Goes right before a message with only the Pix code. */
-export function chargeText(c: Sender, p: Pick<Purchase, 'plan' | 'amount_cents' | 'test'>, minutesLeft: number): string {
+export function chargeText(c: Sender & Pick<PortalConfig, 'pix_minutes' | 'pix_whatsapp'>, p: Pick<Purchase, 'plan' | 'amount_cents' | 'test'>, minutesLeft: number): string {
   return message(c, p.test, '💠 *Pagamento por Pix*', [
     [planLine(p.plan), `Valor: *${money(p.amount_cents)}*`, `Válido por ${minutesLeft} minutos`],
     ['Copie o código da próxima mensagem e cole no app do seu banco, em Pix copia e cola.'],
+    [`O acesso temporário é de ${c.pix_minutes} minutos, só para você pagar. ${afterPayTime(c)}`],
   ]);
 }
 
