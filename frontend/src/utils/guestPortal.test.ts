@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GuestRecord } from '../services/api';
-import { addressLine, daysLeft, formatCpf, formatMobile, recordText } from './guestPortal';
+import { addressLine, daysLeft, formatCpf, formatMobile, recordText, splitName, typeCpf, typeMobile } from './guestPortal';
 
 const address = { postal_code: '78000000', street: 'Rua das Flores', number: '10', district: '', city: 'Cuiabá', region: 'MT' };
 
@@ -10,6 +10,15 @@ describe('guest registrations', () => {
     expect(formatMobile('65999991234')).toBe('(65) 99999-1234');
     expect(addressLine(address)).toBe('Rua das Flores, 10 · Cuiabá/MT · 78000-000');
     expect(addressLine(null)).toBe('');
+  });
+  it('formats a CPF and a number while they are typed', () => {
+    expect(['529', '5299', '52998224', '5299822472599'].map(typeCpf)).toEqual(['529', '529.9', '529.982.24', '529.982.247-25']);
+    expect(['65', '659', '6599999', '65999991', '65999991234', '+55 65 99999-1234', '065999991234', '55999991234'].map(typeMobile))
+      .toEqual(['65', '(65) 9', '(65) 99999', '(65) 99999-1', '(65) 99999-1234', '(65) 99999-1234', '(65) 99999-1234', '(55) 99999-1234']);
+  });
+  it('splits a name kept whole', () => {
+    expect(splitName('Marina Alves Costa')).toEqual({ first_name: 'Marina', last_name: 'Alves Costa' });
+    expect(splitName('Marina')).toEqual({ first_name: 'Marina', last_name: '' });
   });
   it('counts whole days to a deadline', () => {
     const now = new Date(2026, 11, 27, 23, 30);

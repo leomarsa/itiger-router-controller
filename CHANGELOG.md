@@ -6,6 +6,12 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.34.4 - 2026-12-28
+
+### Melhorias
+- **Cadastro do visitante**: nome e sobrenome em campos separados, e **WhatsApp/Celular** no formato (00) 00000-0000 enquanto a pessoa digita. Nome, sobrenome, CPF e WhatsApp são obrigatórios na compra, no voucher e no acesso grátis, com aviso do campo que falta.
+- **Cadastros**: a correção de um cadastro tem os mesmos campos. Os cadastros já feitos continuam valendo.
+
 ## 2.34.3 - 2026-12-28
 
 ### Melhorias

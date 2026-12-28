@@ -123,7 +123,7 @@ function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state
             </div>
           </Section>
 
-          <Section title="Acesso e cadastro" note="Todos informam nome, CPF e celular. O CPF é só conferido pelos números, sem consulta à Receita.">
+          <Section title="Acesso e cadastro" note="Todos informam nome, sobrenome, CPF e WhatsApp/celular. O CPF é só conferido pelos números, sem consulta à Receita.">
             {tick('voucher', 'Entrar com o código de um voucher')}
             {tick('free', 'Oferecer um tempo grátis')}
             {form.free && (

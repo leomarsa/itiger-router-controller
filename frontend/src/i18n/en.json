@@ -575,7 +575,7 @@
   "Frase abaixo do título": "Line under the title",
   "Rodapé": "Footer",
   "Acesso e cadastro": "Access and registration",
-  "Todos informam nome, CPF e celular. O CPF é só conferido pelos números, sem consulta à Receita.": "Everyone gives a name, CPF (Brazilian taxpayer number) and mobile. Only the CPF's digits are checked, with no lookup.",
+  "Todos informam nome, sobrenome, CPF e WhatsApp/celular. O CPF é só conferido pelos números, sem consulta à Receita.": "Everyone gives a first name, last name, CPF (Brazilian taxpayer number) and WhatsApp/mobile. Only the CPF's digits are checked, with no lookup.",
   "Entrar com o código de um voucher": "Get in with a voucher code",
   "Oferecer um tempo grátis": "Offer some free time",
   "Minutos grátis": "Free minutes",
@@ -652,7 +652,7 @@
   "Apagar": "Delete",
   "Rua": "Street",
   "Estado": "State",
-  "Nome completo": "Full name",
+  "Sobrenome": "Last name",
   "Salvar correção": "Save correction",
   "Pedidos sobre dados pessoais": "Requests about personal data",
   "Vêm da página Meus dados. A lei dá 15 dias para responder. Antes de entregar ou apagar, confirme que o pedido é da própria pessoa.": "They come from the My data page. The law gives 15 days to answer. Before handing over or deleting anything, confirm the request is from that person.",
@@ -1065,5 +1065,6 @@
   "Pix por WhatsApp": "Pix by WhatsApp",
   "Código por WhatsApp": "Code by WhatsApp",
   "Aviso do fim por WhatsApp": "Warning before the end by WhatsApp",
-  "Sai perto do fim do acesso": "Goes out near the end of the access"
+  "Sai perto do fim do acesso": "Goes out near the end of the access",
+  "WhatsApp/Celular": "WhatsApp/mobile"
 }

@@ -33,7 +33,7 @@ As portas mudam com `GUEST_HTTP_PORT` e `GUEST_HTTPS_PORT`, e `GUEST_BIND_ADDRES
 
 | Dado | Quando |
 |------|--------|
-| Nome, CPF e celular | Sempre. O CPF é conferido pelos dígitos, sem consulta a nenhum serviço |
+| Nome, sobrenome, CPF e WhatsApp/celular | Sempre, todos obrigatórios. O CPF é conferido pelos dígitos, sem consulta a nenhum serviço; o celular, pelo DDD e pelos 9 dígitos |
 | E-mail | Só na compra por Pix: o Mercado Pago exige um para gerar a cobrança |
 | Endereço | Só se a opção estiver ligada, e nunca é obrigatório. O CEP preenche a rua pelo ViaCEP ou BrasilAPI |
 | Aparelho (MAC), IP na rede, início e fim da conexão | Registrados pelo sistema. Os sites visitados não são |

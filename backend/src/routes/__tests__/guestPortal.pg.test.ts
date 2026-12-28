@@ -57,7 +57,7 @@ class FakeRouter {
 }
 
 const HS = '/ip/hotspot';
-const GUEST = { name: 'Marina Alves Costa', cpf: '529.982.247-25', phone: '(65) 99999-1234', adult: true, accept: true };
+const GUEST = { first_name: 'Marina', last_name: 'Alves Costa', cpf: '529.982.247-25', phone: '(65) 99999-1234', adult: true, accept: true };
 const LINK = 'http://10.5.50.1/login';
 const MAC = 'AA:BB:CC:00:11:22';
 
@@ -191,8 +191,8 @@ suite('guest portal', () => {
   it('checks the form, keeps it encrypted, and sends the guest to the router', async () => {
     const page = await open();
     for (const [over, error] of [
-      [{ cpf: '529.982.247-24' }, /CPF inválido/], [{ cpf: '111.111.111-11' }, /CPF inválido/], [{ phone: '3333-4444' }, /Celular inválido/],
-      [{ name: 'Marina' }, /sobrenome/], [{ adult: false }, /18 anos/], [{ accept: false }, /aceite os termos/], [{ code: '' }, /código/],
+      [{ cpf: '529.982.247-24' }, /CPF inválido/], [{ cpf: '111.111.111-11' }, /CPF inválido/], [{ phone: '3333-4444' }, /Celular inválido/], [{ phone: '' }, /Celular inválido/],
+      [{ first_name: ' ' }, /seu nome/], [{ last_name: '' }, /sobrenome/], [{ last_name: '123' }, /sobrenome/], [{ first_name: undefined, last_name: undefined, name: 'Marina' }, /sobrenome/], [{ adult: false }, /18 anos/], [{ accept: false }, /aceite os termos/], [{ code: '' }, /código/],
       [{ link: 'https://golpe.example/login' }, /Conecte-se ao Wi-Fi/], [{ link: 'javascript:alert(1)' }, /Conecte-se ao Wi-Fi/],
     ] as [object, RegExp][]) {
       const r = await enter(page, { ...GUEST, ...over });
@@ -209,6 +209,9 @@ suite('guest portal', () => {
     expect(JSON.stringify(row)).not.toMatch(/Marina|52998224725|99999/);
     expect(registrations.guestData(row as never)).toEqual({ name: 'Marina Alves Costa', cpf: '52998224725', phone: '65999991234', address: null });
     expect((await enter(page, { ...GUEST, link: 'https://wifi.guest/login' })).body.go).toMatch(/^https:\/\/wifi\.guest\/login\?/);
+
+    // A page opened before the update still sends the whole name in one field.
+    expect((await enter(page, { ...GUEST, first_name: undefined, last_name: undefined, name: 'Marina Alves Costa' })).status).toBe(200);
 
     // The same phone doesn't fill it in again, until the wording changes.
     const cookie = cookieOf(r);
@@ -255,7 +258,8 @@ suite('guest portal', () => {
     // Found by CPF, corrected, and only by an administrator.
     expect((await api('post', '/registrations/search', { cpf: '529.982.247-25' })).body.rows).toHaveLength(1);
     expect((await api('post', '/registrations/search', { cpf: '123.456.789-09' })).body.rows).toHaveLength(0);
-    expect((await api('put', `/registrations/${one.id}`, { ...one.data, name: 'Marina Alves Lima' })).status).toBe(200);
+    expect((await api('put', `/registrations/${one.id}`, { ...one.data, first_name: 'Marina', last_name: 'Alves Lima' })).status).toBe(200);
+    expect((await api('get', `/registrations/${one.id}`)).body.data.name).toBe('Marina Alves Lima');
     // More than one page of them, and a page past the end.
     await db.query(`INSERT INTO guest_registrations (portal_id, cpf_hash, token_hash, text_id, data_encrypted) SELECT portal_id, 'x' || n, 'x' || n, text_id, data_encrypted FROM guest_registrations, generate_series(1, 24) n`);
     const ids = async (page: number, size?: number) => { const { body } = await api('post', '/registrations/search', { page, size }); return [body.page, body.total, body.rows.length, body.rows.at(-1).id]; };
@@ -348,11 +352,12 @@ suite('guest portal', () => {
 
   it("takes a guest's request without telling whether they are registered", async () => {
     const page = await open();
-    const ask = (body: object) => request(guests).post(`${page}/meus-dados`).send({ kind: 'exclusao', name: 'Marina Costa', cpf: GUEST.cpf, contact: '65 99999-1234', ...body });
+    const ask = (body: object) => request(guests).post(`${page}/meus-dados`).send({ kind: 'exclusao', first_name: 'Marina', last_name: 'Costa', cpf: GUEST.cpf, contact: '65 99999-1234', ...body });
     const r = await ask({});
     expect(r.status).toBe(201);
     expect(Object.keys(r.body)).toEqual(['protocol']);
     expect((await ask({ cpf: '1' })).status).toBe(400);
+    expect((await ask({ last_name: '' })).status).toBe(400);
     const { body: [asked] } = await api('get', '/requests');
     expect(asked).toMatchObject({ protocol: r.body.protocol, kind: 'exclusao', data: { cpf: '52998224725' }, closed_at: null });
     expect(new Date(asked.due_at).getTime() - Date.now()).toBeGreaterThan(14 * 86_400_000);

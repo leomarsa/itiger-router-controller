@@ -46,7 +46,7 @@ export function parseCpf(raw: unknown): string {
 
 export function parsePhone(raw: unknown): string {
   const phone = digits(raw).replace(/^55(?=\d{11}$)/, '');
-  if (!MOBILE.test(phone)) throw new PortalError('Celular inválido. Use DDD e número, como 65 99999-1234.');
+  if (!MOBILE.test(phone)) throw new PortalError('WhatsApp/Celular inválido. Use DDD e número, como (65) 99999-1234.');
   return phone;
 }
 
@@ -71,11 +71,25 @@ export function parseEmail(raw: unknown): string {
   return email;
 }
 
+const NAME = /^\p{L}[\p{L}\p{M}'’. -]*$/u;
+
+/** First and last name, both required. `name` alone is the whole name, as the pages before 2.34.4 sent it. */
+function parseName(body: Record<string, unknown>): string {
+  let first = string(body.first_name, 120), last = string(body.last_name, 120);
+  if (body.first_name === undefined && body.last_name === undefined) {
+    const [head, ...rest] = string(body.name, 120).split(' ');
+    first = head!; last = rest.join(' ');
+  }
+  if (!NAME.test(first)) throw new PortalError('Escreva o seu nome, só com letras.');
+  if (!NAME.test(last)) throw new PortalError('Escreva o seu sobrenome, só com letras.');
+  const name = `${first} ${last}`;
+  if (name.length > 120) throw new PortalError('Nome muito longo.');
+  return name;
+}
+
 /** What the form sent, checked. An address or e-mail is dropped unless it is asked for. */
 export function parseGuest(body: Record<string, unknown>, askAddress: boolean, askEmail: 'no' | 'if given' | 'yes' = 'no'): GuestData {
-  const name = string(body.name, 120);
-  if (name.length > 120 || !/^\p{L}[\p{L}\p{M}'’. -]*\s[\p{L}\p{M}'’. -]*\p{L}\.?$/u.test(name)) throw new PortalError('Escreva seu nome e sobrenome.');
-  return { name, cpf: parseCpf(body.cpf), phone: parsePhone(body.phone), address: askAddress ? parseAddress(body.address) : null,
+  return { name: parseName(body), cpf: parseCpf(body.cpf), phone: parsePhone(body.phone), address: askAddress ? parseAddress(body.address) : null,
     ...(askEmail === 'yes' || (askEmail === 'if given' && body.email) ? { email: parseEmail(body.email) } : {}) };
 }
 
@@ -125,11 +139,10 @@ export async function createDataRequest(portalId: number, body: Record<string, u
   const kind = REQUEST_KINDS.find((k) => k === body.kind);
   if (!kind) throw new PortalError('Escolha o que você quer pedir.');
   const data: RequestData = {
-    name: string(body.name, 120).slice(0, 120), cpf: parseCpf(body.cpf),
+    name: parseName(body), cpf: parseCpf(body.cpf),
     contact: string(body.contact, 120).slice(0, 120), message: string(body.message, 1000).slice(0, 1000),
   };
-  if (data.name.length < 3) throw new PortalError('Escreva seu nome e sobrenome.');
-  if (data.contact.length < 8) throw new PortalError('Informe um celular ou e-mail para a resposta.');
+  if (data.contact.length < 8) throw new PortalError('Informe um WhatsApp/celular ou e-mail para a resposta.');
   // Without look-alike characters: people copy it by hand.
   const protocol = Array.from(randomBytes(8), (b) => '23456789ABCDEFGHJKMNPQRSTUVWXYZ0'[b % 32]).join('');
   await query(

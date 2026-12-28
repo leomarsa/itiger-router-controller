@@ -1962,7 +1962,7 @@ export const guestPortalApi = {
   search: (deviceId: number, data: { cpf?: string } & PageAsked) =>
     api.post<{ rows: GuestRow[]; page: number; total: number }>('/guest-portal/registrations/search', data, onDevice(deviceId)),
   record: (deviceId: number, id: number) => api.get<GuestRecord>(`/guest-portal/registrations/${id}`, onDevice(deviceId)),
-  correct: (deviceId: number, id: number, data: GuestData) => api.put(`/guest-portal/registrations/${id}`, data, onDevice(deviceId)),
+  correct: (deviceId: number, id: number, data: Omit<GuestData, 'name'> & { first_name: string; last_name: string }) => api.put(`/guest-portal/registrations/${id}`, data, onDevice(deviceId)),
   erase: (deviceId: number, id: number) => api.delete(`/guest-portal/registrations/${id}`, onDevice(deviceId)),
   requests: (deviceId: number) => api.get<GuestDataRequest[]>('/guest-portal/requests', onDevice(deviceId)),
   answer: (deviceId: number, id: number, answer: string) => api.put(`/guest-portal/requests/${id}`, { answer }, onDevice(deviceId)),

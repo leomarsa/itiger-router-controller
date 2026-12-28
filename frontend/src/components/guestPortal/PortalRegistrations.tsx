@@ -2,11 +2,11 @@ import { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { Download, Search, Trash2 } from 'lucide-react';
-import { guestPortalApi, type GuestAddress, type GuestData, type GuestDataRequest, type GuestRecord } from '../../services/api';
+import { guestPortalApi, type GuestAddress, type GuestDataRequest, type GuestRecord } from '../../services/api';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
 import { usePaging } from '../../hooks/usePaging';
 import { viewOf } from '../../utils/pages';
-import { addressLine, daysLeft, formatCpf, formatMobile, recordText } from '../../utils/guestPortal';
+import { addressLine, daysLeft, formatCpf, formatMobile, recordText, splitName, typeCpf, typeMobile } from '../../utils/guestPortal';
 import { money } from '../../utils/plans';
 import { PaymentBadge } from '../hotspot/PaymentBadge';
 import { accessName, DataOf, LeftOf, OnlineTime, UsageBadge } from '../hotspot/UsageParts';
@@ -122,7 +122,7 @@ export function RecordDialog({ deviceId, id, onClose }: { deviceId: number; id: 
         <>
           <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
             {([
-              ['CPF', formatCpf(data.data.cpf)], ['Celular', formatMobile(data.data.phone)],
+              ['CPF', formatCpf(data.data.cpf)], ['WhatsApp/Celular', formatMobile(data.data.phone)],
               ...(data.data.email ? [['E-mail', data.data.email]] : []),
               ...(data.data.address ? [['Endereço', addressLine(data.data.address)]] : []),
               ['Aceitou os termos em', formatDateTime(data.accepted_at)],
@@ -193,6 +193,9 @@ export function RecordDialog({ deviceId, id, onClose }: { deviceId: number; id: 
   );
 }
 
+const PERSON_FIELDS = [
+  ['first_name', 'Nome', (v: string) => v], ['last_name', 'Sobrenome', (v: string) => v], ['cpf', 'CPF', typeCpf], ['phone', 'WhatsApp/Celular', typeMobile],
+] as const;
 const NO_ADDRESS: GuestAddress = { postal_code: '', street: '', number: '', district: '', city: '', region: '' };
 const ADDRESS_FIELDS: [keyof GuestAddress, string][] = [
   ['postal_code', 'CEP'], ['street', 'Rua'], ['number', 'Número'], ['district', 'Bairro'], ['city', 'Cidade'], ['region', 'Estado'],
@@ -200,14 +203,17 @@ const ADDRESS_FIELDS: [keyof GuestAddress, string][] = [
 
 function CorrectForm({ deviceId, record, onCancel, onSaved }: { deviceId: number; record: GuestRecord; onCancel: () => void; onSaved: () => void }) {
   const id = useId();
-  const [form, setForm] = useState<GuestData & { address: GuestAddress }>({ ...record.data, address: record.data.address ?? NO_ADDRESS });
+  const [form, setForm] = useState(() => {
+    const { name, ...data } = record.data;
+    return { ...data, ...splitName(name), cpf: typeCpf(data.cpf), phone: typeMobile(data.phone), address: data.address ?? NO_ADDRESS };
+  });
   const save = useMutation({ meta: { inlineError: true }, mutationFn: () => guestPortalApi.correct(deviceId, record.id, form), onSuccess: onSaved });
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <div className="grid sm:grid-cols-2 gap-3">
-        {([['name', 'Nome completo'], ['cpf', 'CPF'], ['phone', 'Celular']] as const).map(([key, label]) => (
+        {PERSON_FIELDS.map(([key, label, typed]) => (
           <div key={key}><label className="label" htmlFor={`${id}-${key}`}>{label}</label>
-            <input id={`${id}-${key}`} className="input w-full" value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} /></div>
+            <input id={`${id}-${key}`} className="input w-full" required value={form[key]} onChange={(e) => setForm({ ...form, [key]: typed(e.target.value) })} /></div>
         ))}
         {ADDRESS_FIELDS.map(([key, label]) => (
           <div key={key}><label className="label" htmlFor={`${id}-${key}`}>{label}</label>

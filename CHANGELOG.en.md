@@ -6,6 +6,12 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.34.4 - 2026-12-28
+
+### Improvements
+- **Guest registration**: first and last name in separate fields, and **WhatsApp/mobile** formatted as (00) 00000-0000 while typing. First name, last name, CPF and WhatsApp are required to buy, to use a voucher and for free access, and the page says which one is missing.
+- **Registrations**: correcting a registration has the same fields. Existing registrations stay valid.
+
 ## 2.34.3 - 2026-12-28
 
 ### Improvements

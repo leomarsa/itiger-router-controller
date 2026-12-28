@@ -111,7 +111,7 @@ export function guestApp(): Express {
     const body = req.body as Record<string, unknown>;
     const guest = await registrationByToken(portal.id, portal.text_id!, cookie(req));
     const saved = guest && guestData(guest);
-    if (guest && saved && body.name === undefined && (!buying || saved.email)) {
+    if (guest && saved && body.name === undefined && body.first_name === undefined && (!buying || saved.email)) {
       await allowed(guest.cpf_hash);
       return { id: guest.id, data: saved };
     }

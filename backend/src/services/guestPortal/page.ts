@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import type { Plan } from '../hotspotPlans';
@@ -115,7 +116,7 @@ export interface PageOptions {
 function frame(c: PortalConfig, o: PageOptions, title: string, body: string, script: boolean): string {
   return `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>${esc(title)}</title><style nonce="${o.nonce}">${css(c, o.fontUrl)}</style></head><body>${body}${script ? '<script src="/estatico/visitante.js" defer></script>' : ''}</body></html>`;
+<title>${esc(title)}</title><style nonce="${o.nonce}">${css(c, o.fontUrl)}</style></head><body>${body}${script ? `<script src="/estatico/visitante.js?v=${scriptVersion()}" defer></script>` : ''}</body></html>`;
 }
 
 const brand = (c: PortalConfig, o: PageOptions): string => `<span class="brand"><img src="${o.logo ?? TIGER}" alt="">${c.brand ? `<span>${esc(c.brand)}</span>` : ''}</span>`;
@@ -192,8 +193,8 @@ ${s.registered ? '<button type="button" class="plain" id="outra-pessoa">Outra pe
 <noscript><p class="bad box">Ative o JavaScript do navegador para entrar.</p></noscript></main></div>
 <form class="page step2" id="passo2" novalidate${second ? '' : ' hidden'}><header class="top">${brand(c, o)}</header>
 <main class="in"><h1>Seus dados</h1><div class="sum"><span><b id="resumo">${only ? 'Acesso grátis' : 'Entrar com o código'}</b></span><b id="resumo-preco"></b></div>
-<div><label for="nome">Nome completo</label><input id="nome" autocomplete="name" maxlength="120"></div>
-<div class="two"><div><label for="cpf">CPF</label><input id="cpf" inputmode="numeric" autocomplete="off" maxlength="14"><p class="bad" id="cpf-aviso" role="status"></p></div><div><label for="celular">Celular</label><input id="celular" type="tel" autocomplete="tel-national" maxlength="20"></div></div>
+${NAMES}
+<div class="two"><div><label for="cpf">CPF</label><input id="cpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00" required><p class="bad" id="cpf-aviso" role="status"></p></div><div><label for="celular">WhatsApp/Celular</label><input id="celular" type="tel" autocomplete="tel-national" maxlength="20" placeholder="(00) 00000-0000" required><p class="bad" id="celular-aviso" role="status"></p></div></div>
 ${c.pix ? '<div id="email-campo" hidden><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" maxlength="120"><p class="small soft">O Mercado Pago pede um e-mail para gerar o Pix.</p></div>' : ''}
 ${c.ask_address ? address : ''}
 <label class="check"><input type="checkbox" id="adulto"><span>Tenho 18 anos ou mais. Se não tiver, o responsável faz o cadastro com os dados dele.</span></label>
@@ -237,6 +238,8 @@ ${p.charge_message === 'sent' ? '<p class="small soft">Também enviamos o Pix pa
 ${p.test ? '<p class="test">Venda de teste, sem dinheiro de verdade</p>' : ''}<main class="in">${inside}${seller}</main></div>`, true);
 }
 
+const NAMES = `<div class="two"><div><label for="nome">Nome</label><input id="nome" autocomplete="given-name" maxlength="60" required></div><div><label for="sobrenome">Sobrenome</label><input id="sobrenome" autocomplete="family-name" maxlength="100" required></div></div>`;
+
 export function textPage(c: PortalConfig, o: PageOptions, title: string, text: string): string {
   return frame(c, o, title, `<div class="page"><header class="top">${brand(c, o)}</header><main class="in"><div class="text">${esc(text)}</div><p class="push"><a href="${o.base}">Voltar para o acesso</a></p></main></div>`, false);
 }
@@ -245,14 +248,17 @@ export function requestPage(c: PortalConfig, o: PageOptions): string {
   return frame(c, o, 'Meus dados', `<div class="page"><header class="top">${brand(c, o)}</header>
 <form class="in" id="pedido" data-base="${esc(o.base)}" novalidate><h1>Meus dados</h1><p class="soft">Peça para ver, corrigir ou apagar o seu cadastro. A resposta vem em até 15 dias, de graça.</p>
 <div><label for="tipo">O que você quer?</label><select id="tipo"><option value="acesso">Ver os meus dados</option><option value="correcao">Corrigir os meus dados</option><option value="exclusao">Apagar os meus dados</option><option value="outro">Outro pedido</option></select></div>
-<div><label for="nome">Nome completo</label><input id="nome" autocomplete="name" maxlength="120"></div>
+${NAMES}
 <div><label for="cpf">CPF usado no cadastro</label><input id="cpf" inputmode="numeric" autocomplete="off" maxlength="14"></div>
-<div><label for="contato">Celular ou e-mail para a resposta</label><input id="contato" autocomplete="off" maxlength="120"></div>
+<div><label for="contato">WhatsApp/Celular ou e-mail para a resposta</label><input id="contato" autocomplete="off" maxlength="120"></div>
 <div><label for="mensagem">Mensagem (opcional)</label><textarea id="mensagem" rows="3" maxlength="1000"></textarea></div>
 <p class="small soft">Antes de responder, podemos confirmar que o pedido é seu.</p>
 <p class="bad box" id="erro" role="alert" hidden></p><button type="submit" class="main" id="enviar">Enviar pedido</button><p class="push"><a href="${o.base}">Voltar para o acesso</a></p></form>
 <main class="in" id="feito" hidden><h1>Pedido recebido</h1><p>Guarde o número do pedido:</p><h1 id="protocolo"></h1><p class="soft">A resposta vem em até 15 dias.</p><p class="push"><a href="${o.base}">Voltar para o acesso</a></p></main></div>`, true);
 }
+
+/** In the script's address, so a phone never runs an older copy against a newer page. */
+const scriptVersion = (): string => createHash('sha256').update(SCRIPT).digest('hex').slice(0, 10);
 
 /** The page's script, sent as a file: the policy allows no inline one. ES2017, for older phones. */
 export const SCRIPT = `(function () {
@@ -282,12 +288,33 @@ export const SCRIPT = `(function () {
     });
   }
 
+  var phone = $('celular');
+  // Autofill and paste may bring the country code or a zero before the area code.
+  var mobile = function (s) { var d = digits(s).replace(/^0+/, ''); return (d.length > 11 ? d.replace(/^55/, '') : d).slice(0, 11); };
+  var validMobile = function (d) { return /^[1-9][1-9]9\\d{8}$/.test(d); };
+  if (phone) {
+    phone.addEventListener('input', function () {
+      var d = mobile(phone.value);
+      phone.value = d.replace(/^(\\d{2})(\\d)/, '($1) $2').replace(/(\\d{5})(\\d)/, '$1-$2');
+      var bad = d.length === 11 && !validMobile(d);
+      phone.setAttribute('aria-invalid', String(bad));
+      $('celular-aviso').textContent = bad ? 'Confira o número' : '';
+    });
+  }
+  /** The first thing wrong with the name, shown in the box. */
+  function nameless(box) {
+    var id = !value('nome') ? 'nome' : !value('sobrenome') ? 'sobrenome' : '';
+    if (id) { show(box, 'Escreva o seu ' + id + '.'); $(id).focus(); }
+    return id !== '';
+  }
+
   var request = $('pedido');
   if (request) {
     request.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (nameless($('erro'))) return;
       $('enviar').disabled = true;
-      send(request.dataset.base + '/meus-dados', { kind: value('tipo'), name: value('nome'), cpf: value('cpf'), contact: value('contato'), message: value('mensagem') })
+      send(request.dataset.base + '/meus-dados', { kind: value('tipo'), first_name: value('nome'), last_name: value('sobrenome'), cpf: value('cpf'), contact: value('contato'), message: value('mensagem') })
         .then(function (d) { $('protocolo').textContent = d.protocol; request.hidden = true; $('feito').hidden = false; })
         .catch(function (err) { show($('erro'), err.message); })
         .then(function () { $('enviar').disabled = false; });
@@ -380,10 +407,12 @@ export const SCRIPT = `(function () {
   two.addEventListener('submit', function (e) {
     e.preventDefault();
     var box = $('erro2');
+    if (nameless(box)) return;
     if (!validCpf(digits(value('cpf')))) { show(box, 'CPF inválido. Confira os números.'); cpf.focus(); return; }
+    if (!validMobile(mobile(value('celular')))) { show(box, 'WhatsApp/Celular inválido. Use DDD e número, como (65) 99999-1234.'); phone.focus(); return; }
     if (!$('adulto').checked) { show(box, 'O cadastro é feito por quem tem 18 anos ou mais.'); return; }
     if (!$('aceite').checked) { show(box, 'Para continuar, leia o aviso de privacidade e aceite os termos de uso.'); return; }
-    enter({ name: value('nome'), cpf: value('cpf'), phone: value('celular'), email: kind === 'pix' ? value('email') : undefined, adult: true, accept: true,
+    enter({ first_name: value('nome'), last_name: value('sobrenome'), cpf: value('cpf'), phone: value('celular'), email: kind === 'pix' ? value('email') : undefined, adult: true, accept: true,
       address: $('cep') ? { postal_code: value('cep'), street: value('rua'), number: value('numero'), district: value('bairro'), city: value('cidade'), region: value('uf') } : null }, box, $('enviar'));
   });
 })();

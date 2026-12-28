@@ -12,6 +12,20 @@ export const TEMPLATES: { id: PortalTemplate; name: string; hint: string; colors
 export const formatCpf = (d: string): string => d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
 export const formatMobile = (d: string): string => d.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3');
 
+/** The same two, while someone types. A pasted number may bring the country code or a zero before the area code. */
+export const typeCpf = (text: string): string => text.replace(/\D/g, '').slice(0, 11)
+  .replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3}\.\d{3})(\d)/, '$1.$2').replace(/^(\d{3}\.\d{3}\.\d{3})(\d)/, '$1-$2');
+export function typeMobile(text: string): string {
+  const d = text.replace(/\D/g, '').replace(/^0+/, '');
+  return (d.length > 11 ? d.replace(/^55/, '') : d).slice(0, 11).replace(/^(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2');
+}
+
+/** Registrations keep the whole name; the first word is the first name. */
+export function splitName(name: string): { first_name: string; last_name: string } {
+  const [first = '', ...rest] = name.trim().split(/\s+/);
+  return { first_name: first, last_name: rest.join(' ') };
+}
+
 export const addressLine = (a: GuestAddress | null): string => (!a ? ''
   : [[a.street, a.number].filter(Boolean).join(', '), a.district, [a.city, a.region].filter(Boolean).join('/'), a.postal_code.replace(/^(\d{5})(\d{3})$/, '$1-$2')]
     .filter(Boolean).join(' · '));
@@ -26,7 +40,7 @@ export function daysLeft(due: string, now = new Date()): number {
 export function recordText(r: GuestRecord, when: (iso: string) => string): string {
   return [
     'DADOS DO CADASTRO DE WI-FI', '',
-    `Nome: ${r.data.name}`, `CPF: ${formatCpf(r.data.cpf)}`, `Celular: ${formatMobile(r.data.phone)}`,
+    `Nome: ${r.data.name}`, `CPF: ${formatCpf(r.data.cpf)}`, `WhatsApp/Celular: ${formatMobile(r.data.phone)}`,
     ...(r.data.email ? [`E-mail: ${r.data.email}`] : []),
     ...(r.data.address ? [`Endereço: ${addressLine(r.data.address)}`] : []),
     `Aceite dos termos: ${when(r.accepted_at)}${r.accepted_ip ? `, IP ${r.accepted_ip}` : ''}`,
