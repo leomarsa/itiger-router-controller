@@ -6,6 +6,14 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.33.0 - 2026-12-27
+
+### Novidades
+- **Aviso de encerramento por WhatsApp**: quem comprou acesso recebe uma mensagem cerca de 15 minutos antes de ele terminar, uma vez por compra. Nos planos por uso, conta o tempo conectado e também o prazo para usar. Nas páginas já abertas, marque a opção na Página do visitante, revise os textos e salve.
+
+### Melhorias
+- **Mensagem de pagamento confirmado** mais curta e elegante, com o código, o plano e o atendimento.
+
 ## 2.32.0 - 2026-12-27
 
 ### Novidades

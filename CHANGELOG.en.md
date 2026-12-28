@@ -6,6 +6,14 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.33.0 - 2026-12-27
+
+### What's new
+- **Warning before the end by WhatsApp**: whoever bought access gets a message about 15 minutes before it ends, once per purchase. In plans that count by use, both the time online and the deadline to use it count. On pages already open, tick the option in the guest page, review the texts and save.
+
+### Improvements
+- **Payment confirmed message**, shorter and more elegant, with the code, the plan and the support contact.
+
 ## 2.32.0 - 2026-12-27
 
 ### What's new

@@ -2495,6 +2495,10 @@ CREATE TABLE IF NOT EXISTS guest_purchases (
 ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(10);
 ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS whatsapp_tries SMALLINT NOT NULL DEFAULT 0;
 ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS whatsapp_at TIMESTAMPTZ;
+-- The one warning that it is about to end: null (none), waiting, sent or failed; warning_at is the next try.
+ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS warning VARCHAR(10);
+ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS warning_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_guest_purchases_warning ON guest_purchases (warning_at) WHERE warning = 'waiting';
 -- Accounts saved as production with a test user's key, before that was noticed when saving, and their sales.
 WITH wrong AS (UPDATE payment_gateways SET test = TRUE WHERE provider = 'mercadopago' AND NOT test AND account ILIKE 'TESTUSER%' RETURNING id)
 UPDATE guest_purchases p SET test = TRUE FROM wrong WHERE p.gateway_id = wrong.id;

@@ -61,7 +61,7 @@ function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state
       <input id={`${id}-${key}`} type="number" min={min} max={max} className="input w-full" value={form[key] || (min === 0 ? 0 : '')} onChange={(e) => set({ [key]: Number(e.target.value) })} />
     </div>
   );
-  const tick = (key: 'voucher' | 'free' | 'ask_address' | 'pix' | 'pix_whatsapp' | 'keep_usage', label: string, disabled = false) => (
+  const tick = (key: 'voucher' | 'free' | 'ask_address' | 'pix' | 'pix_whatsapp' | 'pix_warn' | 'keep_usage', label: string, disabled = false) => (
     <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-slate-300">
       <input type="checkbox" className="rounded mt-0.5" disabled={disabled} checked={form[key]} onChange={(e) => set({ [key]: e.target.checked })} /><span>{label}</span>
     </label>
@@ -155,7 +155,8 @@ function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state
                   {text('seller_address', 'Endereço de quem vende (aparece para o comprador)', { maxLength: 250 })}
                 </div>
                 {tick('pix_whatsapp', 'Enviar o código por WhatsApp quando o pagamento for confirmado')}
-                {form.pix_whatsapp && !state.whatsapp && <p className="pl-6 text-xs text-amber-700 dark:text-amber-400">O WhatsApp do painel não está ligado. Sem ele, o código aparece só na página da compra.</p>}
+                {tick('pix_warn', 'Avisar por WhatsApp cerca de 15 minutos antes de o acesso terminar')}
+                {(form.pix_whatsapp || form.pix_warn) && !state.whatsapp && <p className="pl-6 text-xs text-amber-700 dark:text-amber-400">O WhatsApp do painel não está ligado. Sem ele, o código aparece só na página da compra e o aviso não é enviado.</p>}
                 <p className="text-xs text-gray-500 dark:text-slate-400">A cada toque no botão, o visitante recebe esses minutos de internet para abrir o app do banco. Sem limite de vezes, alguém pode navegar sem pagar tocando de novo; o limite conta por CPF e por aparelho. Os planos e preços ficam em Financeiro WiFi, na aba Planos. O texto sobre a compra entra sozinho no aviso de privacidade e nos termos.</p>
               </div>
             )}

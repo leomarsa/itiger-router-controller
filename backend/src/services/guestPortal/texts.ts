@@ -68,14 +68,14 @@ Valem as leis do Brasil. Você pode recorrer ao Procon e ao foro da sua cidade.`
 
 /** Added to the two texts while the page sells by Pix, whatever the venue wrote in them. */
 const SALE_PRIVACY = `COMPRA DE ACESSO POR PIX
-Na compra, usamos também o seu e-mail. O e-mail, o primeiro nome e o valor vão para o Mercado Pago, que gera a cobrança e recebe o pagamento, porque sem isso não há como vender (LGPD, art. 7º, V). {{linha_whatsapp}}Guardamos o plano, o valor, a data e a situação da compra. Esse registro, sem o seu nome, pode ficar por mais tempo que o cadastro para cumprir obrigações fiscais e contábeis (LGPD, art. 7º, II). Não vemos nem guardamos os dados da sua conta no banco.`;
+Na compra, usamos também o seu e-mail. O e-mail, o primeiro nome e o valor vão para o Mercado Pago, que gera a cobrança e recebe o pagamento, porque sem isso não há como vender (LGPD, art. 7º, V). {{linha_whatsapp}}{{linha_aviso}}Guardamos o plano, o valor, a data e a situação da compra. Esse registro, sem o seu nome, pode ficar por mais tempo que o cadastro para cumprir obrigações fiscais e contábeis (LGPD, art. 7º, II). Não vemos nem guardamos os dados da sua conta no banco.`;
 const SALE_TERMS = `COMPRA DE ACESSO POR PIX
 Quem vende é {{controlador}}, documento {{documento}}, com endereço em {{endereco_vendedor}}. O preço, o tempo, a velocidade e a quantidade de aparelhos são os mostrados antes do pagamento. O acesso é liberado quando o Mercado Pago confirma o Pix, e o tempo conta da forma escrita ao lado do plano, explicada em "Como o seu tempo é contado".
 Você pode desistir em até 7 dias depois da compra e receber o valor de volta (Código de Defesa do Consumidor, art. 49). Se o acesso não funcionar, você também pode pedir a solução ou o dinheiro de volta. Fale com {{contato}}.`;
 
 export interface TextValues {
   /** Set while the page sells. */
-  sellerAddress?: string; whatsapp?: boolean;
+  sellerAddress?: string; whatsapp?: boolean; warns?: boolean;
   controller: string; document: string; contact: string; months: number;
   askAddress: boolean; addressPurpose: string;
 }
@@ -101,6 +101,7 @@ export function fillText(template: string, v: TextValues): string {
   const values = new Map<string, string>([
     ['controlador', v.controller], ['documento', v.document], ['contato', v.contact], ['meses', String(v.months)], ['endereco_vendedor', v.sellerAddress ?? ''],
     ['linha_whatsapp', v.whatsapp ? 'Confirmado o pagamento, enviamos o código de acesso por WhatsApp ao celular do cadastro. ' : ''],
+    ['linha_aviso', v.warns ? 'Perto do fim do acesso comprado, enviamos um único aviso por WhatsApp ao celular do cadastro. ' : ''],
     ['linha_endereco', v.askAddress ? `- Endereço, se você quiser informar: ${v.addressPurpose}.\n` : ''],
     ['linha_cep', v.askAddress ? 'Para preencher o endereço, só o CEP é consultado nos serviços ViaCEP ou BrasilAPI.' : ''],
   ]);

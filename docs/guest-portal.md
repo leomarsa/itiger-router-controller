@@ -64,11 +64,18 @@ alertas. O acesso não espera a mensagem: se ela falhar, o painel tenta de novo 
 página da compra. Nas páginas criadas antes da versão 2.28.0 a opção vem desligada, porque ligá-la muda o aviso de
 privacidade: marque, confirme que os textos foram revisados e salve.
 
+Com **Avisar por WhatsApp cerca de 15 minutos antes de o acesso terminar** marcado, cada compra recebe um único aviso.
+Nos planos desde a ativação, ele sai 15 minutos antes do fim. Nos planos por uso, sai quando restam 15 minutos conectado
+ou quando faltam 15 minutos para vencer o prazo de uso, o que vier primeiro; com vários aparelhos ligados, a conta
+considera que eles gastam o tempo juntos. Planos de menos de 30 minutos não têm aviso, e ele não é enviado quando faltam menos de 3
+minutos. Nas páginas criadas antes da versão 2.33.0 esta opção também vem desligada, e só vale para as compras feitas
+depois de ligada.
+
 O dinheiro cai direto na sua conta do Mercado Pago. A devolução é feita por lá: a lei dá 7 dias de desistência nas compras
 pela internet, e a página da compra mostra isso ao visitante, com o seu contato e o número do pedido. Mudar o preço de um
 plano não altera as compras já feitas.
 
-Em **WhatsApp de atendimento**, o número aparece com link na página de acesso, na da compra e na mensagem com o código.
+Em **WhatsApp de atendimento**, o número aparece com link na página de acesso e na da compra, e também nas mensagens de WhatsApp.
 Sem ele, aparece o contato para privacidade.
 
 ## Como o tempo conta
@@ -83,7 +90,7 @@ O roteador soma o tempo conectado e corta no limite. O prazo é controlado pelo 
 não alcançar o roteador, o código continua valendo até o limite de tempo conectado. Um aparelho que sai sem avisar leva
 cerca de 2 minutos para ser desconectado, e esse tempo conta.
 
-A regra aparece ao lado de cada plano, na página da compra, no WhatsApp com o código e nos termos de uso. Nas páginas
+A regra aparece ao lado de cada plano, na página da compra e nos termos de uso; o WhatsApp com o código traz um resumo. Nas páginas
 abertas antes da versão 2.30.0, os planos por uso só aparecem depois que você confere os textos novos, marca que foram
 revisados e salva a página. Os visitantes fazem o aceite de novo no próximo acesso. O que já foi vendido não muda.
 

@@ -150,7 +150,7 @@ export const offered = (p: Shown): string =>
   [duration(p.minutes), p.down_mbps && `${p.down_mbps}/${p.up_mbps} Mbps`, p.max_devices === 1 ? '1 aparelho' : `${p.max_devices} aparelhos`].filter(Boolean).join(' · ');
 /** Keeps "2 horas" and "1 aparelho" on one line on a narrow phone. */
 const together = (text: string): string => esc(text).replace(/(\d) (?=[a-zA-Z])/g, '$1&nbsp;');
-const deadline = (minutes: number): string => (minutes === 1440 ? '24 horas' : duration(minutes));
+export const deadline = (minutes: number): string => (minutes === 1440 ? '24 horas' : duration(minutes));
 /** How the minutes count, in one line, beside the price. */
 const countsShort = (p: Shown): string =>
   (p.use_within_minutes ? `Conta por uso, em até ${deadline(p.use_within_minutes)} depois da ativação` : 'Conta desde a ativação');

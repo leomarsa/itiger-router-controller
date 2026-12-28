@@ -17,9 +17,9 @@ export async function portalSettings(): Promise<PortalSettings> {
   return { host: row?.value.host ?? '', auto_certificate: row?.value.auto_certificate === true };
 }
 
-// Fields added after a portal was saved take their default. The WhatsApp message and the amount
+// Fields added after a portal was saved take their default. The WhatsApp messages and the amount
 // of data stay off there: guests of that page accepted texts that don't mention them.
-const FIELDS_OF_SAVED: PortalConfig = { ...DEFAULT_CONFIG, pix_whatsapp: false, keep_usage: false };
+const FIELDS_OF_SAVED: PortalConfig = { ...DEFAULT_CONFIG, pix_whatsapp: false, pix_warn: false, keep_usage: false };
 const complete = (p: Portal | null): Portal | null => p && { ...p, config: { ...FIELDS_OF_SAVED, ...p.config } };
 
 export const portalOf = async (deviceId: number): Promise<Portal | null> =>
@@ -35,7 +35,7 @@ export const textOf = (id: number | null): Promise<{ id: number; terms: string; 
 export function filledTexts(c: PortalConfig): { terms: string; privacy: string } {
   const values = {
     controller: c.controller, document: formatDocument(c.document), contact: c.contact, months: c.retention_months,
-    askAddress: c.ask_address, addressPurpose: c.address_purpose, sellerAddress: c.seller_address, whatsapp: c.pix_whatsapp,
+    askAddress: c.ask_address, addressPurpose: c.address_purpose, sellerAddress: c.seller_address, whatsapp: c.pix_whatsapp, warns: c.pix_warn,
   };
   const privacy = c.keep_usage ? withUsage(c.privacy) : c.privacy;
   const terms = withTime(c.terms);

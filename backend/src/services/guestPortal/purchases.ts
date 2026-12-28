@@ -11,7 +11,7 @@ import { PortalError } from './config';
 import type { GuestData } from './registrations';
 import { openPortal, textOf, type Portal } from './store';
 import { explainsTime } from './texts';
-import { sendVouchers } from './voucherMessage';
+import { sendVouchers, SHORTEST_WARNED_MIN } from './voucherMessage';
 
 /**
  * Buying a plan by Pix: a charge, a few minutes online to open the bank's app,
@@ -29,6 +29,8 @@ export interface Purchase {
   external_id: string | null; pix_code: string | null; link: string; mac: string | null; code: string | null;
   created_at: Date; expires_at: Date; paid_at: Date | null; delivered_at: Date | null;
   whatsapp: 'waiting' | 'sent' | 'failed' | null;
+  /** The message that it is about to end. */
+  warning: 'waiting' | 'sent' | 'failed' | null;
 }
 
 export async function plansOf(portal: Portal): Promise<Plan[]> {
@@ -91,8 +93,9 @@ async function deliver(p: Purchase): Promise<void> {
   const { device, server } = await routerOf(open);
   await createLogin(device, server, { name: p.code, password: '', seconds: p.plan.minutes * 60, useWithin: p.plan.use_within_minutes ? p.plan.use_within_minutes * 60 : null, comment: `${BOUGHT}${p.public_id}`, limits: p.plan });
   await query(
-    `UPDATE guest_purchases SET delivered_at = NOW(), whatsapp = CASE WHEN $2 THEN 'waiting' END, whatsapp_at = CASE WHEN $2 THEN NOW() END
-      WHERE id = $1 AND delivered_at IS NULL`, [p.id, open.config.pix_whatsapp]);
+    `UPDATE guest_purchases SET delivered_at = NOW(), whatsapp = CASE WHEN $2 THEN 'waiting' END, whatsapp_at = CASE WHEN $2 THEN NOW() END,
+            warning = CASE WHEN $3 THEN 'waiting' END, warning_at = CASE WHEN $3 THEN NOW() END
+      WHERE id = $1 AND delivered_at IS NULL`, [p.id, open.config.pix_whatsapp, open.config.pix_warn && p.plan.minutes >= SHORTEST_WARNED_MIN]);
   // Not waited for: the guest is already in.
   void sendVouchers();
 }

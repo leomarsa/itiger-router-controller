@@ -257,7 +257,7 @@ suite('selling by Pix', () => {
     await db.query(`UPDATE hotspot_plans SET name = '1 dia'`);
     const sale = await paid({ support_whatsapp: '+55 (65) 3333-1234' });
     await sendVouchers();
-    expect(sent[0]!.text).toMatch(/\n1 dia\n1 dia · 20\/10 Mbps · 2 aparelhos\nO tempo corre sem parar desde o primeiro acesso, mesmo desconectado\.[\s\S]*Atendimento pelo WhatsApp: \(65\) 3333-1234\nhttps:\/\/wa\.me\/556533331234$/);
+    expect(sent[0]!.text).toMatch(/\n\nPlano: 1 dia · 20\/10 Mbps · 2 aparelhos\nO tempo corre desde o primeiro acesso\.\n\nAtendimento: \(65\) 3333-1234$/);
     expect(sent[0]!.text).not.toContain('privacidade@exemplo.com');
     // A seller online must show an electronic address too.
     expect((await request(guests).get(sale)).text).toMatch(/wa\.me\/556533331234">\(65\) 3333-1234<\/a> ou privacidade@exemplo\.com/);
@@ -289,7 +289,7 @@ suite('selling by Pix', () => {
     expect(await pagesWithoutTimeTerms()).toEqual([]);
     expect((await request(guests).get(sale)).text).toContain(rule);
     await sendVouchers();
-    expect(sent[0]!.text).toContain(rule);
+    expect(sent[0]!.text).toContain('Plano: 1 hora · 20/10 Mbps · 2 aparelhos\nUse em até 24 horas após o primeiro acesso.');
     const bought = router.rows(`${HS}/user`).at(-1)!;
     expect(bought['limit-uptime']).toBe('3600s');
     expect((await db.query(`SELECT mode, valid_seconds, online_seconds FROM hotspot_vouchers WHERE name = $1`, [bought['name']])))
@@ -329,7 +329,8 @@ suite('selling by Pix', () => {
     await sendVouchers();
     const code = router.rows(`${HS}/user`).at(-1)!['name']!;
     expect(sent).toEqual([{ number: '5565999991234', text: expect.stringContaining(`*${code}*`) }]);
-    expect(sent[0]!.text).toMatch(/Venda de teste[\s\S]*\nUm dia\n1 dia · 20\/10 Mbps · 2 aparelhos[\s\S]*Atendimento/);
+    expect(sent[0]!.text).toBe(['(Venda de teste, sem dinheiro de verdade)', '', '✅ *Pagamento confirmado*', 'iTiger · Acesso à Internet', '', `Seu código: *${code}*`, '',
+      'Plano: 1 dia · 20/10 Mbps · 2 aparelhos', 'O tempo corre desde o primeiro acesso.', '', 'Atendimento: privacidade@exemplo.com'].join('\n'));
     expect((await request(guests).get(sale)).text).toContain('Também enviamos o código');
     expect((await db.query(`SELECT 1 FROM whatsapp_messages`)).length).toBe(0);
     expect((await request(guests).get(`${sale.split('/compra')[0]}/privacidade`)).text).toContain('por WhatsApp ao celular');
@@ -358,6 +359,96 @@ suite('selling by Pix', () => {
     await db.query(`UPDATE guest_purchases SET whatsapp = 'waiting', registration_id = NULL`);
     expect((await again(null)).whatsapp).toBe('failed');
     expect(sent.length).toBe(1);
+  });
+
+  describe('the warning before the end', () => {
+    const endsIn = (minutes: number) => db.query(`UPDATE hotspot_vouchers SET first_used_at = NOW() - INTERVAL '1 hour', expires_at = NOW() + make_interval(secs => $1)`, [minutes * 60]);
+    const warned = async () => { await db.query(`UPDATE guest_purchases SET warning_at = NOW()`); await sendVouchers(); return sent.filter((s) => s.text.includes('terminando')).map((s) => s.text); };
+    const kept = async () => (await db.queryOne<{ warning: string | null }>(`SELECT warning FROM guest_purchases`))!.warning;
+
+    it('goes once, about 15 minutes before a plan ends on the clock', async () => {
+      await connectWhatsApp();
+      const sale = await paid({ support_whatsapp: '65 99999-0000', brand: 'Wi-Fi da *Praça*' });
+      expect((await request(guests).get(`${sale.split('/compra')[0]}/privacidade`)).text).toContain('um único aviso por WhatsApp');
+      expect(await warned()).toEqual([]); // not used yet
+      await endsIn(17);
+      expect(await warned()).toEqual([]);
+      await endsIn(15);
+      expect(await warned()).toEqual([['(Venda de teste, sem dinheiro de verdade)', '', '⏳ *Seu acesso está terminando*', 'Wi-Fi da Praça', '',
+        'Restam cerca de 15 minutos do seu plano de 1 dia.', '', 'Para continuar conectado, escolha um novo plano na página de acesso do Wi-Fi.', '',
+        'Atendimento: (65) 99999-0000'].join('\n')]);
+      await endsIn(14);
+      expect(await warned()).toHaveLength(1);
+      expect(sent.at(-1)!.number).toBe('5565999991234');
+    });
+
+    it('waits for WhatsApp, says how much is left by then, and never comes late', async () => {
+      const { EvolutionError } = jest.requireActual('../../services/whatsapp/evolutionClient');
+      await paid({ pix_whatsapp: false });
+      await endsIn(15);
+      expect(await warned()).toEqual([]);
+      await connectWhatsApp();
+      whatsappFails = new EvolutionError('x', 'setup');
+      expect(await warned()).toEqual([]);
+      expect(await kept()).toBe('waiting');
+      whatsappFails = null;
+      await endsIn(2);
+      expect(await warned()).toEqual([]);
+      await db.query(`UPDATE hotspot_vouchers SET expires_at = NOW() - INTERVAL '1 minute'`);
+      expect(await warned()).toEqual([]);
+      await endsIn(8);
+      expect(await warned()).toEqual([expect.stringContaining('Restam cerca de 8 minutos do seu plano')]);
+      // It may have gone out: not tried again.
+      await db.query(`UPDATE guest_purchases SET warning = 'waiting'`);
+      whatsappFails = new EvolutionError('x', 'temporary');
+      await warned();
+      expect(await kept()).toBe('failed');
+    });
+
+    it('counts the time online of a plan by use, and its deadline', async () => {
+      await connectWhatsApp();
+      await db.query(`UPDATE hotspot_plans SET minutes = 120, use_within_minutes = 1440`);
+      const sale = await paid();
+      await go(sale, 'entrar');
+      const bought = router.rows(`${HS}/user`).at(-1)!;
+      const online = (uptime: string, macs = [MAC]) => {
+        router.tables[`${HS}/active`] = macs.map((mac, i) => ({ '.id': `*${i}A`, user: bought['name']!, address: `10.5.50.${i + 9}`, 'mac-address': mac, uptime, 'bytes-in': '1', 'bytes-out': '2' }));
+        return access.watchConnections();
+      };
+      await endsIn(20 * 60);
+      await online('1h30m');
+      expect(await warned()).toEqual([]);
+      // Off the Wi-Fi with 15 minutes left, the time doesn't run.
+      bought['uptime'] = '1h45m';
+      await online('0s', []);
+      expect(await warned()).toEqual([]);
+      // Two phones use it twice as fast: 28 minutes are 14 for both.
+      bought['uptime'] = '1h30m';
+      await online('1m', [MAC, 'AA:BB:CC:00:11:33']);
+      expect(await warned()).toEqual([expect.stringContaining('Restam cerca de 15 minutos do seu plano de 2 horas.')]);
+
+      // Not connected, but the day to use the rest is ending.
+      await db.query(`UPDATE guest_purchases SET warning = 'waiting'`);
+      await online('0s', []);
+      await endsIn(15);
+      expect((await warned()).at(-1)).toContain('Restam cerca de 15 minutos do prazo para usar o seu plano de 2 horas.');
+      // Nothing left to use: no warning about the deadline.
+      await db.query(`UPDATE guest_purchases SET warning = 'waiting'`);
+      await db.query(`UPDATE guest_accesses SET left_seconds = 0`);
+      expect(await warned()).toHaveLength(2);
+    });
+
+    it('is not for short plans, nor where the texts do not mention it', async () => {
+      await connectWhatsApp();
+      await db.query(`UPDATE hotspot_plans SET minutes = 20`);
+      await paid();
+      expect(await kept()).toBeNull();
+      await db.query(`UPDATE guest_purchases SET warning = 'waiting'`);
+      await db.query(`UPDATE guest_portals SET config = config - 'pix_warn'`);
+      await endsIn(15);
+      expect(await warned()).toEqual([]);
+      expect((await api('get', '/')).body.config.pix_warn).toBe(false);
+    });
   });
 
   it('sends nothing when it is turned off', async () => {
