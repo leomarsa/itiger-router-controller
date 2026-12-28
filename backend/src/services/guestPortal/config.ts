@@ -29,7 +29,7 @@ export interface PortalConfig {
   pix_minutes: number;
   /** How many times a day a person, or a phone, can have those minutes; 0 for no limit. */
   pix_times: number;
-  /** Send the Pix to pay by WhatsApp too, when it is made. */
+  /** Send the Pix to pay by WhatsApp too, when the guest asks for the minutes to pay. */
   pix_charge_whatsapp: boolean;
   /** Send the code that was bought by WhatsApp, to the phone of the registration. */
   pix_whatsapp: boolean;

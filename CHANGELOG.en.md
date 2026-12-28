@@ -6,6 +6,11 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.34.1 - 2026-12-28
+
+### Improvements
+- **Pix details by WhatsApp**: the message now goes out when the guest taps the button that copies the code and unlocks the internet, once per purchase, and the page says so.
+
 ## 2.34.0 - 2026-12-28
 
 ### What's new

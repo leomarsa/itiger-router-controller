@@ -225,7 +225,7 @@ export function salePage(c: PortalConfig, o: PageOptions, p: Purchase, qr: strin
 <label for="pix">Pix copia e cola</label><textarea id="pix" rows="3" readonly>${esc(p.pix_code)}</textarea>${bad}
 ${online ? `<div class="on" id="livre" role="status" data-falta="${Math.max(1, Math.round((online.getTime() - Date.now()) / 1000))}"><b>Internet liberada</b> <span id="livre-ate"></span><br>Abra o app do seu banco, escolha Pix copia e cola e pague. ${afterPayTime(c)}</div>` : ''}
 <div id="pedir"${online ? ' hidden' : ''}><div class="on"><b>Acesso temporário de ${c.pix_minutes} minutos</b><br>É o tempo para abrir o app do seu banco e pagar. ${afterPayTime(c)}</div><button type="button" class="main" id="navegar">Copiar o código e liberar a internet</button>
-<p class="small soft">Esta tela pode fechar quando a internet for liberada. No app do banco, escolha Pix copia e cola.</p></div>
+<p class="small soft">${c.pix_charge_whatsapp ? 'Ao tocar, o Pix também vai para o seu WhatsApp. ' : ''}Esta tela pode fechar quando a internet for liberada. No app do banco, escolha Pix copia e cola.</p></div>
 <button type="button" id="copiar">Só copiar o código</button>
 <details><summary>Pagar com outro celular, pelo QR Code</summary><div class="qr">${qr}</div></details>
 ${p.charge_message === 'sent' ? '<p class="small soft">Também enviamos o Pix para o WhatsApp do seu cadastro.</p>' : ''}<p id="espera" role="status">Aguardando o pagamento. Esta página avisa sozinha.</p>`,

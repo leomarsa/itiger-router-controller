@@ -396,6 +396,7 @@ suite('selling by Pix', () => {
 
   describe('the Pix to pay, by WhatsApp', () => {
     const settled = async () => { await new Promise((r) => { setTimeout(r, 300); }); await sendVouchers(); };
+    const tap = async (page: string, over: object = {}) => { expect((await go((await buy(page, { ...GUEST, ...over })).body.page, 'navegar')).status).toBe(200); };
     const here = () => router.rows(`${HS}/host`).push({ '.id': '*H', 'mac-address': MAC, address: '10.5.50.7' });
     const kept = async () => (await db.query<{ charge_message: string | null }>(`SELECT charge_message FROM guest_purchases ORDER BY id`)).map((r) => r.charge_message);
 
@@ -403,8 +404,12 @@ suite('selling by Pix', () => {
       await connectWhatsApp();
       here();
       const page = await open({ support_whatsapp: '65 99999-0000' });
-      expect((await request(guests).get(`${page}/privacidade`)).text).toContain('enviamos os dados para pagar por WhatsApp');
+      expect((await request(guests).get(`${page}/privacidade`)).text).toContain('enviamos os dados do Pix por WhatsApp');
       const r = await buy(page, GUEST);
+      await settled();
+      expect(sent).toEqual([]); // only when the button is tapped
+      expect((await request(guests).get(r.body.page)).text).toContain('Ao tocar, o Pix também vai para o seu WhatsApp');
+      await go(r.body.page, 'navegar');
       await settled();
       expect(sent).toEqual([
         { number: '5565999991234', text: ['(Venda de teste, sem dinheiro de verdade)', '', '💠 *Pagamento por Pix*', 'iTiger · Acesso à Internet', '',
@@ -415,7 +420,7 @@ suite('selling by Pix', () => {
         { number: '5565999991234', text: '00020126580014br.gov.bcb.pix-ORD1' },
       ]);
       expect((await request(guests).get(r.body.page)).text).toContain('Também enviamos o Pix');
-      await buy(page, {}, cookieOf(r));
+      await go(r.body.page, 'navegar');
       await settled();
       expect(sent).toHaveLength(2);
     });
@@ -423,12 +428,12 @@ suite('selling by Pix', () => {
     it('is not for a phone the router does not see, nor where the texts do not mention it', async () => {
       await connectWhatsApp();
       const page = await open();
-      await buy(page, GUEST);
-      await buy(page, { ...GUEST, mac: undefined });
+      await tap(page);
+      await tap(page, { mac: undefined });
       here();
       await db.query(`UPDATE guest_portals SET config = config - 'pix_charge_whatsapp'`);
       expect((await api('get', '/')).body.config.pix_charge_whatsapp).toBe(false);
-      await buy(page, GUEST);
+      await tap(page);
       await settled();
       expect(sent).toEqual([]);
       expect(await kept()).toEqual([null, null, null]);
@@ -440,7 +445,7 @@ suite('selling by Pix', () => {
       here();
       const page = await open();
       countHit.mockImplementation(async (key: string) => ({ count: key.startsWith('rl:guest-charge:') ? 4 : 1, ttlMs: 1 }));
-      await buy(page, GUEST);
+      await tap(page);
       await settled();
       countHit.mockImplementation(async () => ({ count: 1, ttlMs: 1 }));
       expect(sent).toEqual([]);
@@ -451,8 +456,7 @@ suite('selling by Pix', () => {
       await connectWhatsApp();
       here();
       whatsappFails = new EvolutionError('x', 'setup');
-      const page = await open();
-      await buy(page, GUEST);
+      await tap(await open());
       await settled();
       expect(await kept()).toEqual(['waiting']);
       whatsappFails = null;

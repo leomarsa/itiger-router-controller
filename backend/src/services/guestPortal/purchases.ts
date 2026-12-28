@@ -9,7 +9,7 @@ import { chargeState, createCharge, PIX_MINUTES, SELLS } from '../payments/pix';
 import { PaymentError } from '../payments/providers';
 import { BOUGHT, createLogin, createShortLogin, letIn, loginUrl, onRouter, recordAccess, routerOf } from './access';
 import { PortalError } from './config';
-import type { GuestData } from './registrations';
+import { guestData, type GuestData } from './registrations';
 import { openPortal, textOf, type Portal } from './store';
 import { explainsTime } from './texts';
 import { sendVouchers, SHORTEST_WARNED_MIN } from './voucherMessage';
@@ -67,15 +67,19 @@ const CHARGES_PER_DAY = 8;
  * the page may be open to the internet: a stranger must not be able to use it to
  * write to anyone, so the router has to see the buyer's phone on the hotspot.
  */
-async function sendCharge(portal: Portal, id: number, phone: string, mac: string | null): Promise<void> {
-  if (!mac) return;
+async function sendCharge(portal: Portal, p: Purchase): Promise<void> {
+  const { mac } = p;
+  if (!portal.config.pix_charge_whatsapp || !mac || p.charge_message) return;
+  const guest = await queryOne<{ data_encrypted: string }>(`SELECT data_encrypted FROM guest_registrations WHERE id = $1`, [p.registration_id]);
+  if (!guest) return;
+  const { phone } = guestData(guest);
   const { device } = await routerOf(portal);
   let here = false;
   await onRouter(device, async (c) => { here = await c.seesHotspotHost(mac); });
   if (!here) return;
   const key = `rl:guest-charge:${createHash('sha256').update(phone.replace(/\D/g, '')).digest('hex')}`;
   if ((await countHit(`${key}:h`, 3600)).count > CHARGES_PER_HOUR || (await countHit(`${key}:d`, 86_400)).count > CHARGES_PER_DAY) return;
-  await query(`UPDATE guest_purchases SET charge_message = 'waiting', charge_message_at = NOW() WHERE id = $1 AND charge_message IS NULL`, [id]);
+  await query(`UPDATE guest_purchases SET charge_message = 'waiting', charge_message_at = NOW() WHERE id = $1 AND charge_message IS NULL`, [p.id]);
   await sendVouchers();
 }
 
@@ -99,8 +103,6 @@ export async function buy(portal: Portal, registrationId: number, guest: GuestDa
   try {
     const charge = await createCharge(account, { reference: publicId, cents: plan.price_cents, email: guest.email!, name: guest.name });
     await query(`UPDATE guest_purchases SET external_id = $2, pix_code = $3 WHERE id = $1`, [row.id, charge.id, charge.code]);
-    // Not waited for: the page shows the Pix.
-    if (portal.config.pix_charge_whatsapp) void sendCharge(portal, row.id, guest.phone, mac).catch((e) => console.warn(`[guest-pix] sale ${row.id}: ${logSafe((e as Error).message)}`));
   } catch (e) {
     await query(`UPDATE guest_purchases SET status = 'failed' WHERE id = $1`, [row.id]);
     if (!(e instanceof PaymentError)) throw e;
@@ -185,6 +187,8 @@ export async function timeToPay(portal: Portal, p: Purchase, page: string): Prom
         AND (r.cpf_hash = (SELECT cpf_hash FROM guest_registrations WHERE id = $2) OR a.mac = $3)`, [portal.id, p.registration_id, p.mac]);
   if (used && used.n >= times) throw new PortalError('Você já usou a internet para pagar hoje. Pague usando os dados móveis ou outro aparelho.', 409);
   const login = await startPayTime(portal, p);
+  // Now that the phone is about to have internet; not waited for, the page shows the Pix too.
+  void sendCharge(portal, p).catch((e) => console.warn(`[guest-pix] sale ${p.id}: ${logSafe((e as Error).message)}`));
   return login.online ? page : loginUrl(p.link, portal.router, login.username, login.password, page);
 }
 

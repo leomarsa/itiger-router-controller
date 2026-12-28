@@ -875,7 +875,7 @@
   "Tempo para pagar": "Time to pay",
   "O WhatsApp do painel não está ligado. Sem ele, nada é enviado: o Pix e o código aparecem só na página da compra.": "The panel's WhatsApp isn't on. Without it nothing is sent: the Pix and the code only show on the purchase page.",
   "Enviar o código por WhatsApp quando o pagamento for confirmado": "Send the code by WhatsApp when the payment is confirmed",
-  "Enviar os dados do Pix por WhatsApp quando a cobrança for gerada": "Send the Pix details by WhatsApp when the charge is created",
+  "Enviar os dados do Pix por WhatsApp quando o visitante liberar a internet para pagar": "Send the Pix details by WhatsApp when the guest unlocks the internet to pay",
   "Avisar por WhatsApp cerca de 15 minutos antes de o acesso terminar": "Warn by WhatsApp about 15 minutes before the access ends",
   "Evento de 2 dias por R$ 15,00, que começa desligado": "2-day event for R$ 15.00, which starts off",
   "1 dia por R$ 8,00": "1 day for R$ 8.00",

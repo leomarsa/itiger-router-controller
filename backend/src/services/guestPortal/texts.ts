@@ -100,7 +100,7 @@ export const withUsage = (text: string): string => `${text}\n\n${USAGE_PRIVACY}`
 export function fillText(template: string, v: TextValues): string {
   const values = new Map<string, string>([
     ['controlador', v.controller], ['documento', v.document], ['contato', v.contact], ['meses', String(v.months)], ['endereco_vendedor', v.sellerAddress ?? ''],
-    ['linha_cobranca', v.sendsCharge ? 'Gerado o Pix, enviamos os dados para pagar por WhatsApp ao celular do cadastro. ' : ''],
+    ['linha_cobranca', v.sendsCharge ? 'Quando você libera a internet para pagar, enviamos os dados do Pix por WhatsApp ao celular do cadastro. ' : ''],
     ['linha_whatsapp', v.whatsapp ? 'Confirmado o pagamento, enviamos o código de acesso por WhatsApp ao celular do cadastro. ' : ''],
     ['linha_aviso', v.warns ? 'Perto do fim do acesso comprado, enviamos um único aviso por WhatsApp ao celular do cadastro. ' : ''],
     ['linha_endereco', v.askAddress ? `- Endereço, se você quiser informar: ${v.addressPurpose}.\n` : ''],

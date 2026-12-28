@@ -59,7 +59,8 @@ cada toque. Em **Vezes por dia**, dá para limitar por CPF e por aparelho; sem l
 configurar webhook, mas o servidor precisa alcançar `api.mercadopago.com`. Pago, o visitante recebe um código com o tempo,
 a velocidade e o número de aparelhos do plano. Se o roteador estiver fora do ar, o código é criado quando ele voltar.
 
-Com **Enviar os dados do Pix por WhatsApp quando a cobrança for gerada** marcado, o comprador recebe no celular do cadastro
+Com **Enviar os dados do Pix por WhatsApp quando o visitante liberar a internet para pagar** marcado, o toque em
+**Copiar o código e liberar a internet** também envia, uma vez por compra, para o celular do cadastro
 o plano, o valor e a validade, e em outra mensagem só o código copia e cola, fácil de copiar. Só sai para quem o roteador
 vê conectado ao hotspot, e cada número recebe no máximo 3 por hora e 8 por dia, para ninguém usar a página para
 incomodar outras pessoas. O e-mail que o comprador recebe é do Mercado Pago, não do painel. Nas páginas criadas antes da

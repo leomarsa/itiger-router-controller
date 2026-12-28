@@ -154,7 +154,7 @@ function Editor({ deviceId, state, servers, canEdit }: { deviceId: number; state
                 <div>
                   {text('seller_address', 'Endereço de quem vende (aparece para o comprador)', { maxLength: 250 })}
                 </div>
-                {tick('pix_charge_whatsapp', 'Enviar os dados do Pix por WhatsApp quando a cobrança for gerada')}
+                {tick('pix_charge_whatsapp', 'Enviar os dados do Pix por WhatsApp quando o visitante liberar a internet para pagar')}
                 {tick('pix_whatsapp', 'Enviar o código por WhatsApp quando o pagamento for confirmado')}
                 {tick('pix_warn', 'Avisar por WhatsApp cerca de 15 minutos antes de o acesso terminar')}
                 {(form.pix_charge_whatsapp || form.pix_whatsapp || form.pix_warn) && !state.whatsapp && <p className="pl-6 text-xs text-amber-700 dark:text-amber-400">O WhatsApp do painel não está ligado. Sem ele, nada é enviado: o Pix e o código aparecem só na página da compra.</p>}
