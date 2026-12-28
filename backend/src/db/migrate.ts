@@ -2501,6 +2501,11 @@ UPDATE guest_purchases p SET test = TRUE FROM wrong WHERE p.gateway_id = wrong.i
 -- What was given back, on the gateway's own site.
 ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS refunded_cents INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS refund_checked_at TIMESTAMPTZ;
+-- What the gateway kept of a sale; null until it says so.
+ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS fee_cents INTEGER;
+ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS fee_tries SMALLINT NOT NULL DEFAULT 0;
+ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS fee_checked_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_guest_purchases_paid ON guest_purchases (paid_at) WHERE status = 'paid';
 CREATE INDEX IF NOT EXISTS idx_guest_purchases_created ON guest_purchases (created_at);
 CREATE INDEX IF NOT EXISTS idx_guest_purchases_whatsapp ON guest_purchases (whatsapp_at) WHERE whatsapp = 'waiting';
 CREATE INDEX IF NOT EXISTS idx_guest_purchases_registration ON guest_purchases (registration_id);

@@ -34,7 +34,7 @@ import { checkPtp } from './ptpAlerts';
 import { checkVouchers } from './guestVouchers';
 import { watchConnections } from './guestPortal/access';
 import { checkPurchases } from './guestPortal/purchases';
-import { checkRefunds } from './hotspotPayments';
+import { checkFees, checkRefunds } from './hotspotPayments';
 import { purgeExpired } from './guestPortal/registrations';
 import { refreshUsual, scannableRadios } from './ptpStore';
 import { checkMlag } from './mlag';
@@ -669,6 +669,7 @@ export class PollerService {
       // Pix sales whose page was closed before the payment went through.
       checkPurchases().catch((e) => console.error('[Poller] Pix sale check failed:', e));
       checkRefunds().catch((e) => console.error('[Poller] Pix refund check failed:', e));
+      checkFees().catch((e) => console.error('[Poller] Pix fee check failed:', e));
       const voucherKey = 'task:hotspot_vouchers';
       if (now - (await this.getTimestamp(voucherKey)) > 60_000) {
         await this.setTimestamp(voucherKey, now, 60_000);

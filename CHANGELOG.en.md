@@ -6,6 +6,16 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.31.0 - 2026-12-27
+
+### What's new
+- **WiFi finance**: a new page in the Wireless menu, with revenue, net amount, gateway fees, refunds, number of sales and average sale, compared with the previous period. Charts by day, week or month, by plan, by router and by time of day. Ready-made periods or your own dates, and a spreadsheet.
+- **Fee and net amount of each sale**: the panel asks Mercado Pago for the fee of each Pix, past sales included.
+
+### Improvements
+- **Wireless menu**: also shown when there is only a router with a hotspot, with no radio of its own.
+- **Payments**: the sale and the spreadsheet show the fee and the net amount, and refunds are checked for 180 days, not just 8.
+
 ## 2.30.1 - 2026-12-27
 
 ### Improvements

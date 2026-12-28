@@ -67,3 +67,43 @@ export async function refundedCents(account: GatewayAccount, id: string, c: Sale
     .reduce((sum: number, r) => sum + (Math.round(Number(field(r, 'amount')) * 100) || 0), 0);
   return Math.min(Math.max(cents, 0), c.cents);
 }
+
+const cents = (value: unknown): number | null => {
+  const n = typeof value === 'number' || (typeof value === 'string' && value.trim() !== '') ? Math.round(Number(value) * 100) : NaN;
+  return Number.isSafeInteger(n) ? n : null;
+};
+
+/**
+ * What the gateway kept of a paid sale, or null while it doesn't say.
+ * An order has no fee in it: the payment behind it does, found by the number
+ * the order gives, or else by our own reference.
+ */
+export async function feeCents(account: GatewayAccount, id: string, c: Sale): Promise<number | null> {
+  const order = await orderOf(account, id, c);
+  const ours = (p: unknown, listed: boolean): boolean => {
+    const reference = field(p, 'external_reference');
+    return cents(inside(p, 'transaction_amount')) === c.cents && (reference === c.reference || (listed && reference === ''));
+  };
+  let payment: unknown = null;
+  const number = field(inside(order, 'transactions', 'payments', 0), 'reference_id');
+  if (/^\d{1,20}$/.test(number)) {
+    const { status, body } = await call(account, `/v1/payments/${number}`);
+    if (status === 200 && ours(body, true)) payment = body;
+  }
+  if (!payment) {
+    const { status, body } = await call(account, `/v1/payments/search?external_reference=${encodeURIComponent(c.reference)}`);
+    const found = status === 200 ? inside(body, 'results') : null;
+    payment = (Array.isArray(found) ? found : []).find((p) => ours(p, false) && ['approved', 'refunded'].includes(field(p, 'status'))) ?? null;
+  }
+  if (!payment) return null;
+  const fees = inside(payment, 'fee_details');
+  const net = cents(inside(payment, 'transaction_details', 'net_received_amount'));
+  let fee: number | null = null;
+  if (Array.isArray(fees) && fees.length > 0) {
+    fee = fees.filter((f) => field(f, 'fee_payer') !== 'payer').reduce((sum: number, f) => sum + (cents(inside(f, 'amount')) ?? NaN), 0);
+  } else if (net !== null && net > 0 && !cents(inside(payment, 'transaction_amount_refunded'))) {
+    // After a refund the net amount may already leave it out, so it says nothing about the fee.
+    fee = c.cents - net;
+  }
+  return fee !== null && fee >= 0 && fee <= c.cents ? fee : null;
+}

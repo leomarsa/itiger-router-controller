@@ -83,6 +83,7 @@ suite('selling by Pix', () => {
   let plan: number;
   const realFetch = global.fetch;
   const orders = new Map<string, Record<string, unknown>>();
+  const payments: Record<string, unknown>[] = [];
   let mpUp = true;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mtm-e2e-sale-'));
   const api = (method: 'get' | 'post' | 'put' | 'delete', url: string, body?: object) => request(app)[method](`/p${url}`).query({ deviceId }).send(body);
@@ -137,6 +138,12 @@ suite('selling by Pix', () => {
         sent.transactions.payments[0].payment_method.qr_code = `00020126580014br.gov.bcb.pix-${id}`;
         return new Response(JSON.stringify(orders.get(id)), { status: 201 });
       }
+      const { pathname, searchParams } = new URL(url);
+      if (pathname === '/v1/payments/search') return new Response(JSON.stringify({ results: payments.filter((p) => p.external_reference === searchParams.get('external_reference')) }));
+      if (pathname.startsWith('/v1/payments/')) {
+        const found = payments.find((p) => String(p.id) === pathname.split('/').at(-1));
+        return new Response(JSON.stringify(found ?? {}), { status: found ? 200 : 404 });
+      }
       return new Response(JSON.stringify(orders.get(url.split('/').at(-1)!) ?? {}), { status: 200 });
     }) as unknown as typeof fetch;
   });
@@ -154,6 +161,7 @@ suite('selling by Pix', () => {
       [require('../../utils/crypto').encrypt('x')]))[0]!.id;
     expect((await api('put', '/settings', { host: 'https://WiFi.exemplo.com.br/' })).body).toEqual({ host: 'wifi.exemplo.com.br', auto_certificate: false });
     orders.clear();
+    payments.length = 0;
     sent.length = 0;
     whatsappFails = null;
     await db.query(`DELETE FROM alert_channels WHERE type = 'evolution'`);
@@ -495,6 +503,55 @@ suite('selling by Pix', () => {
     expect((await api('get', `/registrations/${registration_id}`)).body.purchases).toEqual([expect.objectContaining({ number, state: 'refunded' })]);
     currentUser = { userId: 2, username: 'bia', role: 'viewer' };
     expect((await request(app).post('/pay/search').send({})).status).toBe(403);
+  });
+
+  it('adds up gross, fee, refunds and net, by day, router and plan', async () => {
+    const pay = express();
+    pay.use(express.json());
+    pay.use('/pay', require('../hotspotPayments').default);
+    const ask = async (body: object = {}) => request(pay).post('/pay/finance').send({ test: true, bucket: 'day', time_zone: 'America/Cuiaba', ...body });
+    const { checkFees, checkRefunds } = require('../../services/hotspotPayments');
+    const again = () => db.query(`UPDATE guest_purchases SET fee_checked_at = NULL`);
+    await paid();
+    const reference = (orders.get('ORD1')!).external_reference as string;
+
+    // Not said yet: the sale is counted, and so is the missing fee.
+    await checkFees();
+    expect((await ask()).body.totals).toEqual({ sales: 1, gross_cents: 890, fee_cents: 0, refunded_cents: 0, net_cents: 890, no_fee: 1, others: 0 });
+    // Somebody else's payment, or another amount, never counts.
+    payments.push({ id: 77, external_reference: 'other', status: 'approved', transaction_amount: 8.9, fee_details: [{ amount: 5 }] },
+      { id: 78, external_reference: reference, status: 'approved', transaction_amount: 9.9, fee_details: [{ amount: 5 }] });
+    ((orders.get('ORD1')!.transactions as { payments: Record<string, unknown>[] }).payments[0]!).reference_id = '77';
+    await again(); await checkFees();
+    expect((await ask()).body.totals.no_fee).toBe(1);
+    // Found by our reference, and the fee taken from the net amount.
+    payments.push({ id: 79, external_reference: reference, status: 'approved', transaction_amount: 8.9, fee_details: [], transaction_details: { net_received_amount: 8.81 } });
+    await again(); await checkFees();
+    const sold = { sales: 1, gross_cents: 890, fee_cents: 9, refunded_cents: 0, net_cents: 881, no_fee: 0 };
+    expect((await ask()).body).toMatchObject({ totals: { ...sold, others: 0 }, previous: null, plans: [{ name: 'Um dia', ...sold }], places: [{ name: 'r', ...sold }] });
+
+    // Late on the 31st there is already the 1st in UTC.
+    await db.query(`UPDATE guest_purchases SET paid_at = '2026-02-01T02:00:00Z'`);
+    for (const [bucket, name] of [['day', '2026-01-31'], ['week', '2026-01-26'], ['month', '2026-01']]) expect((await ask({ bucket })).body.series).toEqual([{ name, ...sold }]);
+    expect((await ask()).body.hours).toEqual([{ name: '22', ...sold }]);
+    expect((await ask({ from: '2026-02-01T04:00:00Z', previous_from: '2026-01-01T04:00:00Z', previous_to: '2026-02-01T04:00:00Z' })).body).toMatchObject({ totals: { sales: 0 }, previous: sold });
+    expect((await ask({ from: '2026-02-01T04:00:00Z' })).body).toMatchObject({ totals: { sales: 0, net_cents: 0 }, series: [], plans: [], places: [], hours: [] });
+    expect((await ask({ test: false })).body.totals).toMatchObject({ sales: 0, others: 1 });
+    expect((await request(pay).post('/pay/search').send({ test: true, by_payment: true, to: '2026-02-01T04:00:00Z' })).body.rows).toEqual([expect.objectContaining({ fee_cents: 9 })]);
+    for (const bad of [{ bucket: 'x' }, { bucket: 'constructor' }, { previous_from: 'x' }, { time_zone: "UTC'" }, { time_zone: null }]) expect((await ask(bad)).status).toBe(400);
+
+    // Given back whole, with the fee: found by the number in the order this time.
+    Object.assign(orders.get('ORD1')!, { status: 'refunded', status_detail: 'refunded' });
+    ((orders.get('ORD1')!.transactions as { payments: Record<string, unknown>[] }).payments[0]!).reference_id = '79';
+    Object.assign(payments[2]!, { status: 'refunded', transaction_amount_refunded: 8.9, fee_details: [{ type: 'mercadopago_fee', amount: 0, fee_payer: 'collector' }] });
+    await db.query(`UPDATE guest_purchases SET paid_at = NOW() - INTERVAL '20 days', refund_checked_at = NOW() - INTERVAL '1 day'`);
+    await checkRefunds();
+    expect((await ask()).body.totals.refunded_cents).toBe(0);
+    await db.query(`UPDATE guest_purchases SET refund_checked_at = NOW() - INTERVAL '8 days'`);
+    await checkRefunds();
+    expect((await ask()).body.totals).toMatchObject({ gross_cents: 890, refunded_cents: 890, fee_cents: 0, net_cents: 0 });
+    currentUser = { userId: 2, username: 'bia', role: 'viewer' };
+    expect((await ask()).status).toBe(403);
   });
 
   it('clears the router of what ended', async () => {

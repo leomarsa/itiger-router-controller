@@ -6,6 +6,16 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.31.0 - 2026-12-27
+
+### Novidades
+- **Financeiro WiFi**: nova página no menu Sem fio, com faturamento, líquido, taxas do gateway, devoluções, número de vendas e valor médio, comparados com o período anterior. Gráficos por dia, semana ou mês, por plano, por roteador e por horário. Períodos prontos ou datas à sua escolha, e planilha.
+- **Taxa e líquido de cada venda**: o painel busca no Mercado Pago a taxa de cada Pix, também das vendas já feitas.
+
+### Melhorias
+- **Menu Sem fio**: aparece também quando só há um roteador com hotspot, sem rádio próprio.
+- **Pagamentos**: a venda e a planilha mostram a taxa e o líquido, e as devoluções são conferidas por 180 dias, não só por 8.
+
 ## 2.30.1 - 2026-12-27
 
 ### Melhorias

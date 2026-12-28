@@ -99,6 +99,11 @@ são registrados. Quem entra sem passar pela página do visitante não aparece n
 
 ## Acompanhar as vendas
 
+A página **Sem fio > Financeiro WiFi**, só para o administrador geral, soma as vendas pagas: faturamento, líquido, taxas, devoluções, número de
+vendas e valor médio, comparados com o período anterior, com gráficos por dia, semana ou mês, por plano, por roteador e por
+horário, e uma planilha. A venda conta no dia em que foi paga, e a devolução, no dia da venda. A taxa vem do Mercado Pago, minutos
+depois do pagamento; enquanto ela não chega, a tela diz quantas faltam. Taxa de saque e impostos ficam de fora.
+
 A aba **Pagamentos**, só para o administrador geral, mostra cada cobrança com data, plano, roteador, valor e situação, e os
 totais do período. A busca aceita o número que aparece na página da compra, o código no gateway e o código de acesso.
 **Baixar planilha** gera um arquivo com o que está filtrado. As vendas de teste ficam separadas das de verdade.

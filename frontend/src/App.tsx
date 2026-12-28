@@ -33,6 +33,7 @@ import OidcCallbackPage from './pages/OidcCallbackPage';
 import WirelessPage from './pages/WirelessPage';
 import WirelessSettingsPage from './pages/WirelessSettingsPage';
 import GuestWifiPage from './pages/GuestWifiPage';
+import WifiFinancePage from './pages/WifiFinancePage';
 import ClientDetailPage from './pages/ClientDetailPage';
 import NetworkServicesOverviewPage from './pages/NetworkServicesOverviewPage';
 import NetworkServicesDHCPPage from './pages/NetworkServicesDHCPPage';
@@ -121,6 +122,7 @@ export default function App() {
           <Route path="wireless" element={<WirelessPage />} />
           <Route path="wireless/settings" element={<WirelessSettingsPage />} />
           <Route path="wireless/guest" element={<GuestWifiPage />} />
+          <Route path="wireless/finance" element={<WifiFinancePage />} />
           <Route path="network-services" element={<NetworkServicesOverviewPage />} />
           <Route path="user-manager" element={<UserManagerPage />} />
           <Route path="network-services/dhcp" element={<NetworkServicesDHCPPage />} />

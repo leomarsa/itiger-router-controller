@@ -8,7 +8,7 @@ import {
   Settings, Network, ChevronLeft, ChevronRight, Layers, ChevronDown, SlidersHorizontal, X, Wifi,
   Server, Globe, Clock, Shield, FileText, Activity, BarChart3, Ticket, ArrowUpCircle, Radio,
   LayoutGrid, TerminalSquare, KeyRound, UserCheck,
-  Route, Cable, Link2, HardDriveDownload, PlugZap, MapPinned, History, Waypoints, RadioTower,
+  Route, Cable, CircleDollarSign, Link2, HardDriveDownload, PlugZap, MapPinned, History, Waypoints, RadioTower,
 } from 'lucide-react';
 import clsx from 'clsx';
 import SiteSelector from './SiteSelector';
@@ -43,7 +43,10 @@ const securitySubItems = [
 const wirelessSubItems = [
   { to: '/wireless',          icon: Wifi,              label: 'Overview' },
   { to: '/wireless/settings', icon: SlidersHorizontal, label: 'Radios & SSIDs' },
+];
+const hotspotSubItems = [
   { to: '/wireless/guest',    icon: Ticket,            label: 'Guest WiFi' },
+  { to: '/wireless/finance',  icon: CircleDollarSign,  label: 'Financeiro WiFi', fleetAdmin: true },
 ];
 
 const networkServicesSubItems = [
@@ -259,6 +262,9 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
   const hasRouters   = devices.some(d => d.device_type === 'router');
   // Radios of their own count too: an all-in-one router added as a router is an AP as well.
   const hasWireless  = devices.some(isWirelessDevice);
+  // A router without radios can still sell internet through access points of any brand.
+  const hasHotspot = devices.some(d => d.hotspot_enabled);
+  const wirelessItems = [...(hasWireless ? wirelessSubItems : []), ...hotspotSubItems.filter(i => !i.fleetAdmin || isFleetAdmin)];
   // User Manager (#251) only once the daily check has found it on a device here.
   const hasUserManager = devices.some(d => d.user_manager === true);
   // MLAG (#376) only where a bridge has an MLAG peer port.
@@ -458,10 +464,10 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
         <NavItem to="/remote-access" icon={PlugZap} label="Acesso remoto" isCollapsed={isCollapsed} onClick={handleNavClick} />
         <NavItem to="/clients" icon={Users} label="Clients" isCollapsed={isCollapsed} onClick={handleNavClick} />
 
-        {/* Wireless group (only when wireless APs are managed) */}
-        {hasWireless && (
+        {/* Wireless group (only with wireless APs, or a hotspot) */}
+        {(hasWireless || hasHotspot) && (
           isCollapsed ? (
-            <CollapsedGroupLink to="/wireless" icon={Wifi} label="Wireless" groupActive={wirelessActive} onClick={handleNavClick} />
+            <CollapsedGroupLink to={wirelessItems[0]!.to} icon={Wifi} label="Wireless" groupActive={wirelessActive} onClick={handleNavClick} />
           ) : (
             <>
               <GroupHeader
@@ -473,7 +479,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
               />
               {wirelessOpen && (
                 <div className="ml-4 pl-3 space-y-[1px]" style={{ borderLeft: '1px solid var(--line)' }}>
-                  {wirelessSubItems.map(({ to, icon, label }) => (
+                  {wirelessItems.map(({ to, icon, label }) => (
                     <NavItem key={to} to={to} end icon={icon} label={label} isCollapsed={false} onClick={handleNavClick} />
                   ))}
                 </div>

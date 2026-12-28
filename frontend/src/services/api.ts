@@ -248,16 +248,23 @@ export type PaymentState = 'pending' | 'paid' | 'refunded' | 'expired' | 'failed
 export interface HotspotPayment {
   id: number; number: string; state: PaymentState; test: boolean; provider: GatewayProvider; gateway: string | null; external_id: string | null;
   place: string; device_id: number | null; registration_id: number | null;
-  plan: string; amount_cents: number; refunded_cents: number; code: string | null; whatsapp: 'waiting' | 'sent' | 'failed' | null;
+  plan: string; amount_cents: number; refunded_cents: number; fee_cents: number | null; code: string | null; whatsapp: 'waiting' | 'sent' | 'failed' | null;
   created_at: string; paid_at: string | null; delivered_at: string | null;
 }
-export interface PaymentFilter { from?: string | null; state?: PaymentState | ''; device_id?: number | null; text?: string; test?: boolean }
+export interface PaymentFilter { from?: string | null; state?: PaymentState | ''; device_id?: number | null; text?: string; test?: boolean; /** Paid sales only, by the day they were paid. */ by_payment?: boolean; to?: string | null }
 /** `others`: what the filter left out for being a test sale, or a real one. */
 export interface PaymentTotals { paid: number; paid_cents: number; refunded_cents: number; pending: number; others: number }
-/** Guest Wi-Fi → Payments. */
+/** `net_cents` leaves out only the fees the gateway already told; `no_fee` counts the sales still without one. */
+export interface FinanceMoney { sales: number; gross_cents: number; fee_cents: number; refunded_cents: number; net_cents: number; no_fee: number }
+export type FinanceGroup = FinanceMoney & { name: string };
+export type FinanceBucket = 'day' | 'week' | 'month';
+export interface FinanceFilter { from: string | null; to: string | null; previous_from: string | null; previous_to: string | null; device_id: number | null; test: boolean; bucket: FinanceBucket; time_zone: string }
+export interface Finance { totals: FinanceMoney & { others: number }; previous: FinanceMoney | null; series: FinanceGroup[]; plans: FinanceGroup[]; places: FinanceGroup[]; hours: FinanceGroup[] }
+/** Guest Wi-Fi → Payments and Finance. */
 export const paymentsApi = {
   search: (filter: PaymentFilter & { before?: number; all?: boolean }) =>
     api.post<{ rows: HotspotPayment[]; more: boolean; totals: PaymentTotals }>('/hotspot-payments/search', filter),
+  finance: (filter: FinanceFilter) => api.post<Finance>('/hotspot-payments/finance', filter),
   check: (id: number) => api.post<HotspotPayment>(`/hotspot-payments/${id}/check`),
 };
 /** Guest Wi-Fi → Plans. */

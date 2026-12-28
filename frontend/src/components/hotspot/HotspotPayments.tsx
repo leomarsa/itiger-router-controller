@@ -5,7 +5,7 @@ import { Download, RefreshCw, Search } from 'lucide-react';
 import { paymentsApi, type HotspotPayment, type PaymentFilter, type PaymentState } from '../../services/api';
 import type { Device } from '../../types';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
-import { paymentsCsv, PERIODS, periodStart, type Period } from '../../utils/payments';
+import { CSV_HEAD, netOf, paymentsCsv, PERIODS, periodStart, saveCsv, type Period } from '../../utils/payments';
 import { money } from '../../utils/plans';
 import { RecordDialog } from '../guestPortal/PortalRegistrations';
 import { Dialog, errorText, Failure } from '../guestPortal/parts';
@@ -37,14 +37,7 @@ export default function HotspotPayments({ routers }: { routers: Device[] }) {
   });
   const file = useMutation({
     meta: { inlineError: true }, mutationFn: () => paymentsApi.search({ ...filter, all: true }).then((r) => r.data.rows),
-    onSuccess: (rows) => {
-      const head = ['Número', 'Criado em', 'Pago em', 'Situação', 'Roteador', 'Plano', 'Valor (R$)', 'Devolvido (R$)', 'Conta', 'Código no gateway'];
-      const csv = paymentsCsv(rows, head, (p) => STATE_LABELS[p.state], formatDateTime);
-      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-      const a = document.createElement('a');
-      a.href = url; a.download = `pagamentos-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    },
+    onSuccess: (rows) => saveCsv(paymentsCsv(rows, CSV_HEAD, (p) => STATE_LABELS[p.state], formatDateTime), 'pagamentos'),
   });
   if (error && !data) return <div className="card p-5"><Failure>{errorText(error, 'Não foi possível carregar os pagamentos.')}</Failure></div>;
   if (!data) return null;
@@ -55,7 +48,7 @@ export default function HotspotPayments({ routers }: { routers: Device[] }) {
   return (
     <div className="space-y-4">
       <div className="grid sm:grid-cols-3 gap-4">
-        <Total name="Recebido" value={money(totals.paid_cents - totals.refunded_cents)} note="Sem descontar a taxa do gateway." />
+        <Total name="Recebido" value={money(totals.paid_cents - totals.refunded_cents)} note="A taxa e o líquido estão em Sem fio, Financeiro WiFi." />
         <Total name="Vendas pagas" value={String(totals.paid)} note={totals.pending === 1 ? '1 aguardando pagamento' : `${totals.pending} aguardando pagamento`} />
         <Total name="Devolvido" value={money(totals.refunded_cents)} note="A devolução é feita no site do gateway." />
       </div>
@@ -166,6 +159,7 @@ function PaymentDialog({ payment, onClose, onRecord }: { payment: HotspotPayment
     onSuccess: () => { void qc.invalidateQueries({ queryKey: KEY }); },
   });
   const p = check.data ?? payment;
+  const net = netOf(p);
   const access = !p.paid_at ? null : p.delivered_at ? p.code : 'Esperando o roteador responder';
   return (
     <Dialog title={`Venda ${p.number}`} onClose={onClose}>
@@ -173,7 +167,8 @@ function PaymentDialog({ payment, onClose, onRecord }: { payment: HotspotPayment
       <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
         {([
           ['Plano', p.plan], ['Roteador', p.place], ['Criado em', formatDateTime(p.created_at)], ['Pago em', p.paid_at && formatDateTime(p.paid_at)],
-          ['Devolvido', p.refunded_cents > 0 && money(p.refunded_cents)], ['Código de acesso', access], ['WhatsApp', p.whatsapp && WHATSAPP[p.whatsapp]],
+          ['Devolvido', p.refunded_cents > 0 && money(p.refunded_cents)], ['Taxa do gateway', p.fee_cents !== null && money(p.fee_cents)], ['Líquido', net !== null && money(net)],
+          ['Código de acesso', access], ['WhatsApp', p.whatsapp && WHATSAPP[p.whatsapp]],
           ['Conta', p.gateway], ['Código no gateway', p.external_id],
         ] as [string, string | null | false][]).filter(([, v]) => v).map(([k, v]) => (
           <div key={k}><dt className="text-xs text-gray-500 dark:text-slate-400">{k}</dt><dd className="text-gray-900 dark:text-white break-all">{v}</dd></div>

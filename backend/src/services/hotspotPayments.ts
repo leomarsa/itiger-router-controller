@@ -2,8 +2,8 @@ import { query, queryOne } from '../config/database';
 import { logSafe } from '../utils/logSafe';
 import { refresh } from './guestPortal/purchases';
 import { gatewayAccount } from './payments/gateways';
-import { refundedCents } from './payments/pix';
-import { PaymentError } from './payments/providers';
+import { feeCents, refundedCents } from './payments/pix';
+import { PaymentError, type GatewayAccount } from './payments/providers';
 
 /**
  * Guest Wi-Fi, Payments: what was charged, paid and given back. A sale keeps
@@ -19,6 +19,8 @@ export interface Payment {
   state: PaymentState; test: boolean; provider: string; gateway: string | null; external_id: string | null;
   place: string; device_id: number | null; registration_id: number | null;
   plan: string; amount_cents: number; refunded_cents: number;
+  /** What the gateway kept; null while it hasn't said. */
+  fee_cents: number | null;
   code: string | null; whatsapp: string | null;
   created_at: Date; paid_at: Date | null; delivered_at: Date | null;
 }
@@ -35,7 +37,7 @@ export class PaymentFilterError extends Error {}
 const STATE = `CASE WHEN p.status = 'paid' AND p.refunded_cents >= p.amount_cents THEN 'refunded'
                     WHEN p.status = 'pending' AND p.expires_at < NOW() THEN 'expired' ELSE p.status END`;
 const SELECT = `SELECT p.id, LEFT(p.public_id, 8) AS number, ${STATE} AS state, p.test, p.provider, g.name AS gateway, p.external_id, p.place, p.device_id,
-    p.registration_id, p.plan->>'name' AS plan, p.amount_cents, p.refunded_cents, p.code, p.whatsapp, p.created_at, p.paid_at, p.delivered_at
+    p.registration_id, p.plan->>'name' AS plan, p.amount_cents, p.refunded_cents, p.fee_cents, p.code, p.whatsapp, p.created_at, p.paid_at, p.delivered_at
   FROM guest_purchases p LEFT JOIN payment_gateways g ON g.id = p.gateway_id`;
 
 const PAGE = 50;
@@ -60,8 +62,10 @@ function where(body: Record<string, unknown>): { sql: string; values: unknown[];
   if (state === undefined || (body.text !== undefined && typeof body.text !== 'string')) throw bad();
   // The number, the gateway's own, or the code: from the start of each, or all of it.
   const text = ((body.text as string | undefined) ?? '').trim().slice(0, 100).replace(/[\\%_]/g, '\\$&');
+  // For the accounts, a sale is of the day it was paid.
+  const at = body.by_payment === true ? 'p.paid_at' : 'p.created_at';
   return {
-    sql: `($1::timestamptz IS NULL OR p.created_at >= $1) AND ($2::timestamptz IS NULL OR p.created_at < $2) AND ($3::int IS NULL OR p.device_id = $3)
+    sql: `${body.by_payment === true ? `p.status = 'paid' AND ` : ''}($1::timestamptz IS NULL OR ${at} >= $1) AND ($2::timestamptz IS NULL OR ${at} < $2) AND ($3::int IS NULL OR p.device_id = $3)
       AND ($4 = '' OR p.public_id LIKE $4 || '%' OR p.external_id ILIKE $4 || '%' OR p.code ILIKE $4 || '%')`,
     values: [date(body.from), date(body.to), id(body.device_id), text], state, test: body.test === true,
   };
@@ -86,6 +90,60 @@ export async function listPayments(body: Record<string, unknown>): Promise<{ row
   return { rows: rows.slice(0, limit), more: rows.length > limit, totals: totals! };
 }
 
+/** Money of some sales. `net` leaves out only the fees already known; `no_fee` counts the others. */
+export interface Money { sales: number; gross_cents: number; fee_cents: number; refunded_cents: number; net_cents: number; no_fee: number }
+type Group = Money & { name: string };
+export interface Finance {
+  totals: Money & { others: number };
+  /** The period it is compared with; null when there is none. */
+  previous: Money | null;
+  /** By day, week (its Monday) or month, only where something was sold. */
+  series: Group[];
+  plans: Group[]; places: Group[];
+  /** By hour of the day, "0" to "23". */
+  hours: Group[];
+}
+
+const MONEY = `COUNT(*)::int AS sales, COALESCE(SUM(p.amount_cents), 0)::float8 AS gross_cents, COALESCE(SUM(p.fee_cents), 0)::float8 AS fee_cents,
+  COALESCE(SUM(p.refunded_cents), 0)::float8 AS refunded_cents,
+  COALESCE(SUM(p.amount_cents - p.refunded_cents - COALESCE(p.fee_cents, 0)), 0)::float8 AS net_cents,
+  COUNT(*) FILTER (WHERE p.fee_cents IS NULL)::int AS no_fee`;
+const LOCAL = 'p.paid_at AT TIME ZONE $6';
+const BUCKETS = {
+  day: `to_char(${LOCAL}, 'YYYY-MM-DD')`,
+  week: `to_char(date_trunc('week', ${LOCAL}), 'YYYY-MM-DD')`,
+  month: `to_char(${LOCAL}, 'YYYY-MM')`,
+} as const;
+
+/** Paid sales added up, in total and by time, plan and router. A refund counts on the day of its sale. */
+export async function finance(body: Record<string, unknown>): Promise<Finance> {
+  const only = { device_id: body.device_id, test: body.test, by_payment: true };
+  const f = where({ ...only, from: body.from, to: body.to });
+  const before = body.previous_from ? where({ ...only, from: body.previous_from, to: body.previous_to }) : null;
+  const bucket = typeof body.bucket === 'string' && Object.hasOwn(BUCKETS, body.bucket) ? BUCKETS[body.bucket as keyof typeof BUCKETS] : null;
+  const zone = body.time_zone;
+  try {
+    if (!bucket || typeof zone !== 'string') throw new RangeError();
+    new Intl.DateTimeFormat('en', { timeZone: zone });
+  } catch {
+    throw new PaymentFilterError('Filtro inválido. Atualize a página.');
+  }
+  const sum = (w: typeof f) => queryOne<Money>(`SELECT ${MONEY} FROM guest_purchases p WHERE ${w.sql} AND p.test = $5`, [...w.values, w.test]);
+  const by = (name: string, order: string, dated = false) => query<Group>(
+    `SELECT ${name} AS name, ${MONEY} FROM guest_purchases p LEFT JOIN devices d ON d.id = p.device_id
+      WHERE ${f.sql} AND p.test = $5 GROUP BY 1 ORDER BY ${order} LIMIT 1000`, dated ? [...f.values, f.test, zone] : [...f.values, f.test]);
+  const [totals, previous, others, series, plans, places, hours] = await Promise.all([
+    sum(f), before && sum(before),
+    queryOne<{ n: number }>(`SELECT COUNT(*)::int AS n FROM guest_purchases p WHERE ${f.sql} AND p.test <> $5`, [...f.values, f.test]),
+    by(bucket, '1', true),
+    by(`p.plan->>'name'`, 'gross_cents DESC, 1'),
+    // The router's name today, or the one it had when it sold, if it is gone.
+    by(`COALESCE(d.name, p.place)`, 'gross_cents DESC, 1'),
+    by(`EXTRACT(HOUR FROM ${LOCAL})::int::text`, '1', true),
+  ]);
+  return { totals: { ...totals!, others: others!.n }, previous, series, plans, places, hours };
+}
+
 const paymentOf = (id: number): Promise<Payment | null> => queryOne<Payment>(`${SELECT} WHERE p.id = $1`, [id]);
 
 /** What one guest bought, for their registration. */
@@ -93,19 +151,35 @@ export const paymentsOf = (registrationId: number): Promise<Payment[]> =>
   query<Payment>(`${SELECT} WHERE p.registration_id = $1 AND p.status <> 'failed' ORDER BY p.id DESC LIMIT 200`, [registrationId]);
 
 interface Paid { id: number; public_id: string; external_id: string; amount_cents: number; gateway_id: number }
+const PAID = 'id, public_id, external_id, amount_cents, gateway_id';
 
-async function checkRefund(p: Paid): Promise<void> {
+async function accountOf(p: Paid): Promise<GatewayAccount> {
   const account = await gatewayAccount(p.gateway_id);
   if (!account) throw new PaymentError('A conta que recebeu este Pix foi removida do painel.');
+  return account;
+}
+
+async function checkFee(p: Paid): Promise<void> {
+  const fee = await feeCents(await accountOf(p), p.external_id, { reference: p.public_id, cents: p.amount_cents });
+  if (fee !== null) await query(`UPDATE guest_purchases SET fee_cents = $2 WHERE id = $1`, [p.id, fee]);
+}
+
+async function checkRefund(p: Paid): Promise<void> {
+  const account = await accountOf(p);
   const cents = await refundedCents(account, p.external_id, { reference: p.public_id, cents: p.amount_cents });
-  await query(`UPDATE guest_purchases SET refunded_cents = $2 WHERE id = $1`, [p.id, cents]);
+  const changed = await query(`UPDATE guest_purchases SET refunded_cents = $2 WHERE id = $1 AND refunded_cents <> $2 RETURNING id`, [p.id, cents]);
+  // The gateway may give its fee back too.
+  if (changed.length > 0) await checkFee(p);
 }
 
 /** Ask the gateway about one sale now. Null when there is no such sale. */
 export async function checkPayment(id: number): Promise<Payment | null> {
-  const p = await queryOne<Paid & { status: string }>(`SELECT id, public_id, external_id, amount_cents, gateway_id, status FROM guest_purchases WHERE id = $1`, [id]);
+  const p = await queryOne<Paid & { status: string }>(`SELECT ${PAID}, status FROM guest_purchases WHERE id = $1`, [id]);
   if (!p) return null;
-  if (p.status === 'paid') await checkRefund(p);
+  if (p.status === 'paid') {
+    await checkRefund(p);
+    await checkFee(p);
+  }
   else if (p.status === 'pending') await refresh(id);
   return paymentOf(id);
 }
@@ -114,7 +188,8 @@ let checking = false;
 
 /**
  * Money is given back on the gateway's own site, so this asks: every six hours
- * while the buyer may still give up (7 days, CDC art. 49), and a day more.
+ * while the buyer may still give up (7 days, CDC art. 49), and a day more;
+ * then once a week, for the 180 days in which Mercado Pago can still give back.
  */
 export async function checkRefunds(): Promise<void> {
   if (checking) return;
@@ -123,11 +198,29 @@ export async function checkRefunds(): Promise<void> {
     const rows = await query<Paid>(
       `UPDATE guest_purchases SET refund_checked_at = NOW() WHERE id IN (
          SELECT id FROM guest_purchases WHERE status = 'paid' AND external_id IS NOT NULL AND gateway_id IS NOT NULL AND refunded_cents < amount_cents
-            AND paid_at BETWEEN NOW() - INTERVAL '8 days' AND NOW() - INTERVAL '1 hour'
-            AND (refund_checked_at IS NULL OR refund_checked_at < NOW() - INTERVAL '6 hours')
-          ORDER BY refund_checked_at NULLS FIRST LIMIT 20) RETURNING id, public_id, external_id, amount_cents, gateway_id`);
+            AND paid_at BETWEEN NOW() - INTERVAL '180 days' AND NOW() - INTERVAL '1 hour'
+            AND (refund_checked_at IS NULL OR refund_checked_at < NOW() - CASE WHEN paid_at > NOW() - INTERVAL '8 days' THEN INTERVAL '6 hours' ELSE INTERVAL '7 days' END)
+          ORDER BY refund_checked_at NULLS FIRST LIMIT 20) RETURNING ${PAID}`);
     for (const p of rows) await checkRefund(p).catch((e) => console.warn(`[guest-pix] refund, sale ${p.id}: ${logSafe((e as Error).message)}`));
   } finally {
     checking = false;
+  }
+}
+
+let asking = false;
+
+/** The fee of each new sale: right after it is paid, then less and less often, for about a week. */
+export async function checkFees(): Promise<void> {
+  if (asking) return;
+  asking = true;
+  try {
+    const rows = await query<Paid>(
+      `UPDATE guest_purchases SET fee_checked_at = NOW(), fee_tries = fee_tries + 1 WHERE id IN (
+         SELECT id FROM guest_purchases WHERE status = 'paid' AND fee_cents IS NULL AND external_id IS NOT NULL AND gateway_id IS NOT NULL AND fee_tries < 16
+            AND (fee_checked_at IS NULL OR fee_checked_at < NOW() - INTERVAL '2 minutes' * POWER(2, LEAST(fee_tries, 9)))
+          ORDER BY fee_checked_at NULLS FIRST LIMIT 20) RETURNING ${PAID}`);
+    for (const p of rows) await checkFee(p).catch((e) => console.warn(`[guest-pix] fee, sale ${p.id}: ${logSafe((e as Error).message)}`));
+  } finally {
+    asking = false;
   }
 }
