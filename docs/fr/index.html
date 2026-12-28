@@ -20,7 +20,7 @@
 <meta property="og:image" content="https://leomarsa.github.io/itiger-router-controller/pagina/og-fr.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f97316">
-<link rel="stylesheet" href="../pagina/estilo.css?v=6">
+<link rel="stylesheet" href="../pagina/estilo.css?v=7">
 </head>
 <body>
 
@@ -31,7 +31,7 @@
    <ul class="links">
     <li class="has"><a href="#modules">Modules</a><button type="button" class="drop" aria-expanded="false" aria-controls="lista" aria-label="Afficher la liste des modules"></button>
      <ul class="panel" id="lista">
-       <li><a href="#hotspot"><b>Hotspot et vente de Wi-Fi</b>Page des visiteurs, forfaits et paiements</a></li>
+       <li><a href="#hotspot"><b>Hotspot et vente de Wi-Fi</b>Page des visiteurs, Pix et finances</a></li>
        <li><a href="#geo"><b>Panneau GEO</b>Tous les équipements sur la carte, en direct</a></li>
        <li><a href="#acesso"><b>Accès à distance</b>Winbox, WebFig et SSH sans IP publique</a></li>
        <li><a href="#saude"><b>Santé des équipements</b>CPU, mémoire et température dans le temps</a></li>
@@ -43,7 +43,7 @@
        <li><a href="#local"><b>Lieu et contact</b>Où il se trouve et qui contacter</a></li>
        <li><a href="#organizacao"><b>Organisation</b>Votre entreprise et qui gère le réseau</a></li>
        <li><a href="#versoes"><b>Versions et nouveautés</b>Ce qui change à chaque mise à jour</a></li>
-       <li class="every"><a href="#tous"><b>Voir la liste complète</b>69 modules et fonctions</a></li>
+       <li class="every"><a href="#tous"><b>Voir la liste complète</b>71 modules et fonctions</a></li>
      </ul></li>
     <li><a href="#fonctionnement">Fonctionnement</a></li>
     <li><a href="#questions">Questions</a></li>
@@ -70,7 +70,7 @@
   <div class="lead"><p>Accédez à vos routeurs, supervisez-les et protégez-les, même derrière un CGNAT, et gérez un Wi-Fi visiteurs qui vend l’accès tout seul. Le système tourne sur votre serveur, en code ouvert et sans abonnement. Le panneau est en anglais et en portugais.</p>
   <div class="acts">
     <a class="btn full" href="#installer">Installer gratuitement</a>
-    <a class="btn line" href="#tous">Voir les 69 modules et fonctions</a>
+    <a class="btn line" href="#tous">Voir les 71 modules et fonctions</a>
    </div></div>
  </div>
  <div class="now" hidden>
@@ -78,6 +78,7 @@
  </div>
  <div class="stage" role="group" aria-label="Écrans des modules">
    <img data-src="../pagina/tela-en-online.webp" data-name="Utilisateurs en ligne" alt="Utilisateurs en ligne" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-financeiro.webp" data-name="Finances WiFi" alt="Finances WiFi" width="1640" height="1265">
    <img data-src="../pagina/tela-en-pagamentos.webp" data-name="Paiements du hotspot" alt="Paiements du hotspot" width="1640" height="1265">
    <img data-src="../pagina/tela-en-geo.webp" data-name="Panneau GEO" alt="Panneau GEO" width="1640" height="1265">
    <img data-src="../pagina/tela-en-acesso.webp" data-name="Accès à distance" alt="Accès à distance" width="1640" height="1265">
@@ -110,11 +111,15 @@
   <ol class="buy">
    <li><div class="phone"><img loading="lazy" src="../pagina/fone-planos.webp" width="780" height="1600" alt="Écran de téléphone en portugais : forfaits d’une heure, un jour et une semaine, avec les prix"></div><h3>Choisir un forfait</h3><p>La page s’ouvre avec votre logo, vos couleurs et vos prix. Elle est en portugais pour l’instant.</p></li>
    <li><div class="phone"><img loading="lazy" src="../pagina/fone-pix.webp" width="780" height="1600" alt="Écran de téléphone en portugais : code Pix et bouton qui ouvre internet pour payer"></div><h3>Payer par Pix</h3><p>Un bouton copie le code et ouvre quelques minutes d’internet pour utiliser l’appli bancaire.</p></li>
-   <li><div class="phone"><img loading="lazy" src="../pagina/fone-pronto.webp" width="780" height="1600" alt="Écran de téléphone en portugais : paiement confirmé, code d’accès et bouton de connexion"></div><h3>Se connecter</h3><p>Le code s’affiche à l’écran et arrive aussi par WhatsApp.</p></li>
+   <li><div class="phone"><img loading="lazy" src="../pagina/fone-pronto.webp" width="780" height="1600" alt="Écran de téléphone en portugais : paiement confirmé, code d’accès et bouton de connexion"></div><h3>Se connecter</h3><p>Le code s’affiche à l’écran et arrive par WhatsApp, qui prévient aussi 15 minutes avant la fin de l’accès.</p></li>
   </ol>
   <div class="desk">
-   <div><h3>Et vous suivez tout depuis le panneau</h3><ul><li><b>Routeur configuré par le panneau</b>Bridge, DHCP, NAT, isolement et limite de débit sur un MikroTik vierge.</li><li><b>Qui est en ligne</b>Sur quel routeur, depuis quand et pour quel volume, avec un bouton de déconnexion.</li><li><b>Un temps équitable</b>Des forfaits comptés seulement pendant la connexion, ou dès l’activation.</li><li><b>Ventes et remboursements</b>Totaux, filtres par période et routeur, et tableur à télécharger.</li><li><b>Inscription et vie privée</b>Acceptation enregistrée, données chiffrées et suppression à l’échéance choisie.</li></ul></div>
-   <a class="shot" href="../pagina/tela-en-pagamentos.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-pagamentos.webp" width="1640" height="1265" alt="Paiements du hotspot, en anglais : total reçu, ventes payées, remboursements et liste des ventes"></a>
+   <div><h3>Les finances de votre Wi-Fi, déjà prêtes</h3><ul><li><b>Chiffre d’affaires et net</b>Frais de Mercado Pago et remboursements déjà déduits, vente par vente.</li><li><b>Des graphiques utiles</b>Par jour, semaine ou mois, par forfait, par routeur et par heure.</li><li><b>Des demandes de paiement aux ventes</b>Combien sont payées, combien expirent et en combien de temps le visiteur paie.</li><li><b>Comparaison et tableur</b>Chaque période face à la précédente, avec les données à télécharger.</li></ul></div>
+   <a class="shot" href="../pagina/tela-en-financeiro.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-financeiro.webp" width="1640" height="1265" alt="Finances WiFi, en anglais, avec des données d’exemple : chiffre d’affaires, net, ventes, frais, remboursements et graphique par jour"></a>
+  </div>
+  <div class="desk flip">
+   <div><h3>Et le contrôle de qui l’utilise</h3><ul><li><b>Routeur configuré par le panneau</b>Bridge, DHCP, NAT, isolement et limite de débit sur un MikroTik vierge.</li><li><b>Qui est en ligne</b>Sur quel routeur, depuis quand et pour quel volume, avec un bouton de déconnexion.</li><li><b>Un temps équitable</b>Des forfaits comptés seulement pendant la connexion, ou dès l’activation.</li><li><b>Inscription et vie privée</b>Acceptation enregistrée, données chiffrées et suppression à l’échéance choisie.</li></ul></div>
+   <a class="shot" href="../pagina/tela-en-online.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-online.webp" width="1640" height="1265" alt="Utilisateurs en ligne, en anglais, avec des données d’exemple : accès, routeur, temps et volume de chaque visiteur"></a>
   </div>
  </div>
 </section>
@@ -175,8 +180,8 @@
 
 <section class="all band" id="tous">
  <div class="wrap">
-  <div class="title"><h2>Tous les modules et fonctions</h2><p class="soft">Il y en a 69 au total. Le tigre signale les 31 créés ou améliorés par Leomar Soares. Les 38 autres viennent de <a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">mikrotik-manager</a>, le projet d’origine.</p></div>
-  <div class="pick" role="group" aria-label="Filtrer la liste" hidden><button type="button" data-show="" aria-pressed="true">Tous (69)</button><button type="button" data-show="ours" aria-pressed="false">De Leomar Soares (31)</button><button type="button" data-show="base" aria-pressed="false">Projet d’origine (38)</button></div>
+  <div class="title"><h2>Tous les modules et fonctions</h2><p class="soft">Il y en a 71 au total. Le tigre signale les 33 créés ou améliorés par Leomar Soares. Les 38 autres viennent de <a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">mikrotik-manager</a>, le projet d’origine.</p></div>
+  <div class="pick" role="group" aria-label="Filtrer la liste" hidden><button type="button" data-show="" aria-pressed="true">Tous (71)</button><button type="button" data-show="ours" aria-pressed="false">De Leomar Soares (33)</button><button type="button" data-show="base" aria-pressed="false">Projet d’origine (38)</button></div>
   <div class="groups">
   <section><h3>Hotspot et vente de Wi-Fi</h3>
    <ul>
@@ -186,7 +191,9 @@
     <li class="ours"><b>Forfaits</b><em>Nouveau</em><span>Prix, durée, débit et nombre d’appareils</span></li>
     <li class="ours"><b>Vente par Pix</b><em>Nouveau</em><span>Par Mercado Pago, directement sur votre compte</span></li>
     <li class="ours"><b>Code par WhatsApp</b><em>Nouveau</em><span>Le visiteur reçoit son code après le paiement</span></li>
-    <li class="ours"><b>Paiements</b><em>Nouveau</em><span>Ventes, remboursements, totaux et tableur</span></li>
+    <li class="ours"><b>Avis de fin d’accès</b><em>Nouveau</em><span>WhatsApp environ 15 minutes avant la fin</span></li>
+    <li class="ours"><b>Finances WiFi</b><em>Nouveau</em><span>Chiffre d’affaires, net, frais et graphiques des ventes</span></li>
+    <li class="ours"><b>Paiements</b><em>Nouveau</em><span>Conversion, état de chaque demande et tableur</span></li>
     <li class="ours"><b>Utilisateurs en ligne</b><em>Nouveau</em><span>Qui est sur chaque routeur, avec bouton de déconnexion</span></li>
     <li class="ours"><b>Historique d’utilisation</b><em>Nouveau</em><span>Temps, consommation et solde de chaque visiteur</span></li>
     <li class="ours"><b>Codes d’accès et isolement</b><em>Amélioré</em><span>Vraies échéances et visiteurs hors de votre réseau</span></li>
@@ -415,6 +422,6 @@
  </div>
 </footer>
 
-<script src="../pagina/pagina.js?v=6"></script>
+<script src="../pagina/pagina.js?v=7"></script>
 </body>
 </html>

@@ -27,9 +27,9 @@ Contribuição de **[Leomar Soares](https://github.com/leomarsa)** ao projeto or
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/pagina/tela-pagamentos.webp" width="100%" alt="Pagamentos do hotspot: total recebido, vendas pagas, devoluções e a lista de vendas" />
+      <img src="docs/pagina/tela-financeiro.webp" width="100%" alt="Financeiro WiFi: faturamento, líquido, vendas, taxas, devoluções e gráfico por dia" />
       <h3>Hotspot com venda por Pix</h3>
-      <p>O visitante escolhe o plano, paga pelo Mercado Pago e a internet é liberada na hora, com o código também no WhatsApp. O painel configura a RB, guarda os cadastros conforme a LGPD e mostra vendas, usuários online e histórico de uso. <a href="docs/guest-portal.md">Como funciona</a></p>
+      <p>O visitante escolhe o plano, paga pelo Mercado Pago e a internet é liberada na hora, com o código também no WhatsApp e um aviso antes de o tempo acabar. O <b>Financeiro WiFi</b> mostra faturamento, líquido, taxas e a conversão das cobranças. O painel ainda configura a RB, guarda os cadastros conforme a LGPD e mostra quem está online e o histórico de uso. <a href="docs/guest-portal.md">Como funciona</a></p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/pagina/tela-login.webp" width="100%" alt="Tela de login com usuário, senha e uma conta simples para confirmar que não é um robô" />
@@ -113,7 +113,7 @@ Contribuição de **[Leomar Soares](https://github.com/leomarsa)** ao projeto or
 
 Um sino na barra do topo mostra quantos equipamentos têm RouterOS ou RouterBOOT novo.
 
-**[Ver a lista completa, com os 69 módulos e recursos](https://leomarsa.github.io/itiger-router-controller/#todos)**
+**[Ver a lista completa, com os 71 módulos e recursos](https://leomarsa.github.io/itiger-router-controller/#todos)**
 
 ## Base do sistema
 

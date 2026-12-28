@@ -20,7 +20,7 @@
 <meta property="og:image" content="https://leomarsa.github.io/itiger-router-controller/pagina/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f97316">
-<link rel="stylesheet" href="pagina/estilo.css?v=6">
+<link rel="stylesheet" href="pagina/estilo.css?v=7">
 </head>
 <body>
 
@@ -31,7 +31,7 @@
    <ul class="links">
     <li class="has"><a href="#modulos">Módulos</a><button type="button" class="drop" aria-expanded="false" aria-controls="lista" aria-label="Mostrar a lista de módulos"></button>
      <ul class="panel" id="lista">
-       <li><a href="#hotspot"><b>Hotspot e venda de Wi-Fi</b>Página do visitante, planos e Pix</a></li>
+       <li><a href="#hotspot"><b>Hotspot e venda de Wi-Fi</b>Página do visitante, Pix e financeiro</a></li>
        <li><a href="#geo"><b>Painel GEO</b>Todos os equipamentos no mapa, ao vivo</a></li>
        <li><a href="#acesso"><b>Acesso remoto</b>Winbox, WebFig e SSH sem IP público</a></li>
        <li><a href="#saude"><b>Saúde dos equipamentos</b>CPU, memória e temperatura ao longo do tempo</a></li>
@@ -43,7 +43,7 @@
        <li><a href="#local"><b>Local e contato</b>Onde está e com quem falar</a></li>
        <li><a href="#organizacao"><b>Organização</b>Sua empresa e quem cuida da rede</a></li>
        <li><a href="#versoes"><b>Versões e novidades</b>O que mudou em cada atualização</a></li>
-       <li class="every"><a href="#todos"><b>Ver a lista completa</b>69 módulos e recursos</a></li>
+       <li class="every"><a href="#todos"><b>Ver a lista completa</b>71 módulos e recursos</a></li>
      </ul></li>
     <li><a href="#como-funciona">Como funciona</a></li>
     <li><a href="#duvidas">Dúvidas</a></li>
@@ -70,7 +70,7 @@
   <div class="lead"><p>Acesse, monitore e proteja os seus roteadores, mesmo atrás de CGNAT, e venda Wi-Fi com pagamento por Pix. O sistema roda no seu servidor, com código aberto e sem mensalidade.</p>
   <div class="acts">
     <a class="btn full" href="#instalar">Instalar grátis</a>
-    <a class="btn line" href="#todos">Ver os 69 módulos e recursos</a>
+    <a class="btn line" href="#todos">Ver os 71 módulos e recursos</a>
    </div></div>
  </div>
  <div class="now" hidden>
@@ -78,6 +78,7 @@
  </div>
  <div class="stage" role="group" aria-label="Telas dos módulos">
    <img data-src="pagina/tela-online.webp" data-name="Usuários online" alt="Usuários online" width="1640" height="1265">
+   <img data-src="pagina/tela-financeiro.webp" data-name="Financeiro WiFi" alt="Financeiro WiFi" width="1640" height="1265">
    <img data-src="pagina/tela-pagamentos.webp" data-name="Pagamentos do hotspot" alt="Pagamentos do hotspot" width="1640" height="1265">
    <img data-src="pagina/tela-geo.webp" data-name="Painel GEO" alt="Painel GEO" width="1640" height="1265">
    <img data-src="pagina/tela-acesso.webp" data-name="Acesso remoto" alt="Acesso remoto" width="1640" height="1265">
@@ -110,11 +111,15 @@
   <ol class="buy">
    <li><div class="phone"><img loading="lazy" src="pagina/fone-planos.webp" width="780" height="1600" alt="Tela do celular: planos de uma hora, um dia e uma semana, com preços"></div><h3>Escolhe o plano</h3><p>A página abre com o seu logo, as suas cores e os seus preços.</p></li>
    <li><div class="phone"><img loading="lazy" src="pagina/fone-pix.webp" width="780" height="1600" alt="Tela do celular: Pix copia e cola e botão que libera a internet para pagar"></div><h3>Paga com Pix</h3><p>Um botão copia o código e libera alguns minutos para abrir o app do banco.</p></li>
-   <li><div class="phone"><img loading="lazy" src="pagina/fone-pronto.webp" width="780" height="1600" alt="Tela do celular: pagamento confirmado, código de acesso e botão para entrar"></div><h3>Já está na internet</h3><p>O código aparece na tela e também chega pelo WhatsApp.</p></li>
+   <li><div class="phone"><img loading="lazy" src="pagina/fone-pronto.webp" width="780" height="1600" alt="Tela do celular: pagamento confirmado, código de acesso e botão para entrar"></div><h3>Já está na internet</h3><p>O código aparece na tela e no WhatsApp, que também avisa 15 minutos antes de o acesso acabar.</p></li>
   </ol>
   <div class="desk">
-   <div><h3>E você acompanha tudo pelo painel</h3><ul><li><b>RB configurada pelo painel</b>Bridge, DHCP, NAT, isolamento e limite de velocidade em um MikroTik zerado.</li><li><b>Quem está online</b>Em qual roteador, há quanto tempo e quanto usou, com botão para desconectar.</li><li><b>Tempo justo</b>Planos por uso, que param quando o visitante sai, ou corridos desde a ativação.</li><li><b>Vendas e devoluções</b>Totais, filtros por período e roteador e planilha para baixar.</li><li><b>Cadastro com LGPD</b>Aceite registrado, dados criptografados e exclusão no prazo que você define.</li></ul></div>
-   <a class="shot" href="pagina/tela-pagamentos.webp" data-zoom><img loading="lazy" src="pagina/tela-pagamentos.webp" width="1640" height="1265" alt="Pagamentos do hotspot: total recebido, vendas pagas, devoluções e a lista de vendas"></a>
+   <div><h3>O financeiro do seu Wi-Fi, pronto</h3><ul><li><b>Faturamento e líquido</b>Taxas do Mercado Pago e devoluções já descontadas, venda por venda.</li><li><b>Gráficos que respondem</b>Por dia, semana ou mês, por plano, por roteador e por horário.</li><li><b>Cobranças que viram venda</b>Quantas foram pagas, quantas venceram e em quanto tempo o visitante paga.</li><li><b>Comparação e planilha</b>Cada período ao lado do anterior, com os dados prontos para baixar.</li></ul></div>
+   <a class="shot" href="pagina/tela-financeiro.webp" data-zoom><img loading="lazy" src="pagina/tela-financeiro.webp" width="1640" height="1265" alt="Financeiro WiFi, com dados de exemplo: faturamento, líquido, vendas, taxas, devoluções e gráfico por dia"></a>
+  </div>
+  <div class="desk flip">
+   <div><h3>E o controle de quem usa</h3><ul><li><b>RB configurada pelo painel</b>Bridge, DHCP, NAT, isolamento e limite de velocidade em um MikroTik zerado.</li><li><b>Quem está online</b>Em qual roteador, há quanto tempo e quanto usou, com botão para desconectar.</li><li><b>Tempo justo</b>Planos por uso, que param quando o visitante sai, ou corridos desde a ativação.</li><li><b>Cadastro com LGPD</b>Aceite registrado, dados criptografados e exclusão no prazo que você define.</li></ul></div>
+   <a class="shot" href="pagina/tela-online.webp" data-zoom><img loading="lazy" src="pagina/tela-online.webp" width="1640" height="1265" alt="Usuários online, com dados de exemplo: acesso, roteador, tempo e consumo de cada visitante"></a>
   </div>
  </div>
 </section>
@@ -175,8 +180,8 @@
 
 <section class="all band" id="todos">
  <div class="wrap">
-  <div class="title"><h2>Todos os módulos e recursos</h2><p class="soft">São 69 no total. O tigre marca os 31 criados ou aprimorados por Leomar Soares. Os outros 38 vêm do <a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">mikrotik-manager</a>, o projeto original.</p></div>
-  <div class="pick" role="group" aria-label="Filtrar a lista" hidden><button type="button" data-show="" aria-pressed="true">Todos (69)</button><button type="button" data-show="ours" aria-pressed="false">De Leomar Soares (31)</button><button type="button" data-show="base" aria-pressed="false">Do projeto original (38)</button></div>
+  <div class="title"><h2>Todos os módulos e recursos</h2><p class="soft">São 71 no total. O tigre marca os 33 criados ou aprimorados por Leomar Soares. Os outros 38 vêm do <a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">mikrotik-manager</a>, o projeto original.</p></div>
+  <div class="pick" role="group" aria-label="Filtrar a lista" hidden><button type="button" data-show="" aria-pressed="true">Todos (71)</button><button type="button" data-show="ours" aria-pressed="false">De Leomar Soares (33)</button><button type="button" data-show="base" aria-pressed="false">Do projeto original (38)</button></div>
   <div class="groups">
   <section><h3>Hotspot e venda de Wi-Fi</h3>
    <ul>
@@ -186,7 +191,9 @@
     <li class="ours"><b>Planos</b><em>Novo</em><span>Preço, duração, velocidade e número de aparelhos</span></li>
     <li class="ours"><b>Venda por Pix</b><em>Novo</em><span>Pelo Mercado Pago, direto na sua conta</span></li>
     <li class="ours"><b>Código por WhatsApp</b><em>Novo</em><span>O visitante recebe o código depois de pagar</span></li>
-    <li class="ours"><b>Pagamentos</b><em>Novo</em><span>Vendas, devoluções, totais e planilha</span></li>
+    <li class="ours"><b>Aviso de encerramento</b><em>Novo</em><span>WhatsApp cerca de 15 minutos antes de o acesso acabar</span></li>
+    <li class="ours"><b>Financeiro WiFi</b><em>Novo</em><span>Faturamento, líquido, taxas e gráficos das vendas</span></li>
+    <li class="ours"><b>Pagamentos</b><em>Novo</em><span>Conversão, situação de cada cobrança e planilha</span></li>
     <li class="ours"><b>Usuários online</b><em>Novo</em><span>Quem está em cada roteador, com botão para desconectar</span></li>
     <li class="ours"><b>Histórico de uso</b><em>Novo</em><span>Tempo, consumo e saldo de cada visitante</span></li>
     <li class="ours"><b>Vouchers e isolamento</b><em>Aprimorado</em><span>Prazo de verdade e visitantes fora da sua rede</span></li>
@@ -415,6 +422,6 @@
  </div>
 </footer>
 
-<script src="pagina/pagina.js?v=6"></script>
+<script src="pagina/pagina.js?v=7"></script>
 </body>
 </html>

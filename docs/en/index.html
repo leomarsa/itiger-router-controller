@@ -20,7 +20,7 @@
 <meta property="og:image" content="https://leomarsa.github.io/itiger-router-controller/pagina/og-en.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f97316">
-<link rel="stylesheet" href="../pagina/estilo.css?v=6">
+<link rel="stylesheet" href="../pagina/estilo.css?v=7">
 </head>
 <body>
 
@@ -31,7 +31,7 @@
    <ul class="links">
     <li class="has"><a href="#modules">Modules</a><button type="button" class="drop" aria-expanded="false" aria-controls="lista" aria-label="Show the list of modules"></button>
      <ul class="panel" id="lista">
-       <li><a href="#hotspot"><b>Hotspot and Wi-Fi sales</b>Guest page, plans and payments</a></li>
+       <li><a href="#hotspot"><b>Hotspot and Wi-Fi sales</b>Guest page, Pix and finance</a></li>
        <li><a href="#geo"><b>GEO panel</b>Every device on the map, live</a></li>
        <li><a href="#acesso"><b>Remote access</b>Winbox, WebFig and SSH without a public IP</a></li>
        <li><a href="#saude"><b>Device health</b>CPU, memory and temperature over time</a></li>
@@ -43,7 +43,7 @@
        <li><a href="#local"><b>Location and contact</b>Where it is and who to talk to</a></li>
        <li><a href="#organizacao"><b>Organization</b>Your company and who runs the network</a></li>
        <li><a href="#versoes"><b>Versions and news</b>What changed in each update</a></li>
-       <li class="every"><a href="#all"><b>See the full list</b>69 modules and features</a></li>
+       <li class="every"><a href="#all"><b>See the full list</b>71 modules and features</a></li>
      </ul></li>
     <li><a href="#how-it-works">How it works</a></li>
     <li><a href="#questions">Questions</a></li>
@@ -70,7 +70,7 @@
   <div class="lead"><p>Reach, monitor and protect your routers, even behind CGNAT, and run a guest Wi-Fi that sells access by itself. The system runs on your server, is open source and has no monthly fee.</p>
   <div class="acts">
     <a class="btn full" href="#install">Install for free</a>
-    <a class="btn line" href="#all">See all 69 modules and features</a>
+    <a class="btn line" href="#all">See all 71 modules and features</a>
    </div></div>
  </div>
  <div class="now" hidden>
@@ -78,6 +78,7 @@
  </div>
  <div class="stage" role="group" aria-label="Module screens">
    <img data-src="../pagina/tela-en-online.webp" data-name="Users online" alt="Users online" width="1640" height="1265">
+   <img data-src="../pagina/tela-en-financeiro.webp" data-name="WiFi finance" alt="WiFi finance" width="1640" height="1265">
    <img data-src="../pagina/tela-en-pagamentos.webp" data-name="Hotspot payments" alt="Hotspot payments" width="1640" height="1265">
    <img data-src="../pagina/tela-en-geo.webp" data-name="GEO panel" alt="GEO panel" width="1640" height="1265">
    <img data-src="../pagina/tela-en-acesso.webp" data-name="Remote access" alt="Remote access" width="1640" height="1265">
@@ -110,11 +111,15 @@
   <ol class="buy">
    <li><div class="phone"><img loading="lazy" src="../pagina/fone-planos.webp" width="780" height="1600" alt="Phone screen in Portuguese: one-hour, one-day and one-week plans with prices"></div><h3>Pick a plan</h3><p>The page opens with your logo, your colors and your prices. It is in Portuguese for now.</p></li>
    <li><div class="phone"><img loading="lazy" src="../pagina/fone-pix.webp" width="780" height="1600" alt="Phone screen in Portuguese: Pix code and a button that opens the internet to pay"></div><h3>Pay with Pix</h3><p>One button copies the code and opens a few minutes of internet to use the banking app.</p></li>
-   <li><div class="phone"><img loading="lazy" src="../pagina/fone-pronto.webp" width="780" height="1600" alt="Phone screen in Portuguese: payment confirmed, access code and a button to get online"></div><h3>Get online</h3><p>The code shows on screen and also arrives by WhatsApp.</p></li>
+   <li><div class="phone"><img loading="lazy" src="../pagina/fone-pronto.webp" width="780" height="1600" alt="Phone screen in Portuguese: payment confirmed, access code and a button to get online"></div><h3>Get online</h3><p>The code shows on screen and on WhatsApp, which also warns 15 minutes before access ends.</p></li>
   </ol>
   <div class="desk">
-   <div><h3>And you follow it all from the panel</h3><ul><li><b>Router set up by the panel</b>Bridge, DHCP, NAT, isolation and speed limit on a blank MikroTik.</li><li><b>Who is online</b>On which router, for how long and how much they used, with a disconnect button.</li><li><b>Fair timing</b>Plans that count only while the guest is connected, or run from activation.</li><li><b>Sales and refunds</b>Totals, filters by period and router, and a spreadsheet to download.</li><li><b>Registration with privacy</b>Accepted terms on record, encrypted data and deletion on your schedule.</li></ul></div>
-   <a class="shot" href="../pagina/tela-en-pagamentos.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-pagamentos.webp" width="1640" height="1265" alt="Hotspot payments: total received, paid sales, refunds and the list of sales"></a>
+   <div><h3>Your Wi-Fi finances, done for you</h3><ul><li><b>Revenue and net</b>Mercado Pago fees and refunds already taken out, sale by sale.</li><li><b>Charts with answers</b>By day, week or month, by plan, by router and by time of day.</li><li><b>Charges that become sales</b>How many were paid, how many expired and how long guests take to pay.</li><li><b>Comparison and spreadsheet</b>Each period next to the previous one, with the data ready to download.</li></ul></div>
+   <a class="shot" href="../pagina/tela-en-financeiro.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-financeiro.webp" width="1640" height="1265" alt="WiFi finance with sample data: revenue, net, sales, fees, refunds and a chart by day"></a>
+  </div>
+  <div class="desk flip">
+   <div><h3>And control over who is using it</h3><ul><li><b>Router set up by the panel</b>Bridge, DHCP, NAT, isolation and speed limit on a blank MikroTik.</li><li><b>Who is online</b>On which router, for how long and how much they used, with a disconnect button.</li><li><b>Fair timing</b>Plans that count only while the guest is connected, or run from activation.</li><li><b>Registration with privacy</b>Accepted terms on record, encrypted data and deletion on your schedule.</li></ul></div>
+   <a class="shot" href="../pagina/tela-en-online.webp" data-zoom><img loading="lazy" src="../pagina/tela-en-online.webp" width="1640" height="1265" alt="Users online with sample data: access, router, time and traffic of each guest"></a>
   </div>
  </div>
 </section>
@@ -175,8 +180,8 @@
 
 <section class="all band" id="all">
  <div class="wrap">
-  <div class="title"><h2>All modules and features</h2><p class="soft">There are 69 in total. The tiger marks the 31 created or improved by Leomar Soares. The other 38 come from <a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">mikrotik-manager</a>, the original project.</p></div>
-  <div class="pick" role="group" aria-label="Filter the list" hidden><button type="button" data-show="" aria-pressed="true">All (69)</button><button type="button" data-show="ours" aria-pressed="false">By Leomar Soares (31)</button><button type="button" data-show="base" aria-pressed="false">Original project (38)</button></div>
+  <div class="title"><h2>All modules and features</h2><p class="soft">There are 71 in total. The tiger marks the 33 created or improved by Leomar Soares. The other 38 come from <a href="https://github.com/2GT-Media-Group-LLC/mikrotik-manager">mikrotik-manager</a>, the original project.</p></div>
+  <div class="pick" role="group" aria-label="Filter the list" hidden><button type="button" data-show="" aria-pressed="true">All (71)</button><button type="button" data-show="ours" aria-pressed="false">By Leomar Soares (33)</button><button type="button" data-show="base" aria-pressed="false">Original project (38)</button></div>
   <div class="groups">
   <section><h3>Hotspot and Wi-Fi sales</h3>
    <ul>
@@ -186,7 +191,9 @@
     <li class="ours"><b>Plans</b><em>New</em><span>Price, duration, speed and number of devices</span></li>
     <li class="ours"><b>Pix sales</b><em>New</em><span>Through Mercado Pago, straight to your account</span></li>
     <li class="ours"><b>Code by WhatsApp</b><em>New</em><span>Guests get their code after paying</span></li>
-    <li class="ours"><b>Payments</b><em>New</em><span>Sales, refunds, totals and a spreadsheet</span></li>
+    <li class="ours"><b>Ending soon notice</b><em>New</em><span>WhatsApp about 15 minutes before access ends</span></li>
+    <li class="ours"><b>WiFi finance</b><em>New</em><span>Revenue, net, fees and sales charts</span></li>
+    <li class="ours"><b>Payments</b><em>New</em><span>Conversion, the state of each charge and a spreadsheet</span></li>
     <li class="ours"><b>Users online</b><em>New</em><span>Who is on each router, with a disconnect button</span></li>
     <li class="ours"><b>Usage history</b><em>New</em><span>Time, traffic and what is left for each guest</span></li>
     <li class="ours"><b>Vouchers and isolation</b><em>Improved</em><span>Real deadlines, and guests kept off your network</span></li>
@@ -415,6 +422,6 @@
  </div>
 </footer>
 
-<script src="../pagina/pagina.js?v=6"></script>
+<script src="../pagina/pagina.js?v=7"></script>
 </body>
 </html>
