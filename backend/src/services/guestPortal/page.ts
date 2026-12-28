@@ -144,7 +144,7 @@ const ERRORS: [RegExp, string][] = [
 export const loginError = (raw: unknown): string =>
   (typeof raw !== 'string' || !raw.trim() ? '' : ERRORS.find(([re]) => re.test(raw))?.[1] ?? 'Não foi possível entrar. Tente de novo.');
 
-const money = (cents: number): string => `R$\u00a0${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}`;
+export const money = (cents: number): string => `R$\u00a0${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}`;
 type Shown = Pick<Plan, 'name' | 'minutes' | 'down_mbps' | 'up_mbps' | 'max_devices'> & { use_within_minutes?: number | null };
 export const offered = (p: Shown): string =>
   [duration(p.minutes), p.down_mbps && `${p.down_mbps}/${p.up_mbps} Mbps`, p.max_devices === 1 ? '1 aparelho' : `${p.max_devices} aparelhos`].filter(Boolean).join(' · ');
@@ -224,7 +224,7 @@ ${online ? `<div class="on" id="livre" role="status" data-falta="${Math.max(1, M
 <p class="small soft">A internet fica liberada por ${c.pix_minutes} minutos para você abrir o app do seu banco e escolher Pix copia e cola.</p></div>
 <button type="button" id="copiar">Só copiar o código</button>
 <details><summary>Pagar com outro celular, pelo QR Code</summary><div class="qr">${qr}</div></details>
-<p id="espera" role="status">Aguardando o pagamento. Esta página avisa sozinha.</p>`,
+${p.charge_message === 'sent' ? '<p class="small soft">Também enviamos o Pix para o WhatsApp do seu cadastro.</p>' : ''}<p id="espera" role="status">Aguardando o pagamento. Esta página avisa sozinha.</p>`,
     releasing: `<h1>Pagamento confirmado</h1>${plan}<p id="espera" role="status">Estamos liberando o seu acesso. Leva alguns segundos.</p>`,
     ready: `<h1>Pagamento confirmado</h1>${plan}<p>Este é o seu código. Guarde: ele serve para entrar de novo${p.plan.max_devices > 1 ? ` e em até ${p.plan.max_devices} aparelhos` : ''}.</p><p class="code">${esc(p.code)}</p>${p.whatsapp === 'sent' ? '<p class="small soft">Também enviamos o código para o WhatsApp do seu cadastro.</p>' : ''}${bad}${entered ? '<div class="on" role="status"><b>Você está na internet.</b> Pode fechar esta página e navegar.</div><button type="button" class="plain" id="entrar">Não abriu? Entrar de novo</button>' : '<button type="button" class="main" id="entrar">Entrar na internet</button>'}`,
     over: `<h1>Este Pix venceu</h1>${plan}<p>Nada foi cobrado. Se você pagou agora há pouco, espere um minuto e abra esta página de novo.</p><a class="button main" href="${esc(back)}">Escolher o plano de novo</a>`,

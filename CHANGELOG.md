@@ -6,6 +6,11 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.34.0 - 2026-12-28
+
+### Novidades
+- **Dados do Pix por WhatsApp**: ao gerar a cobrança, o visitante recebe o plano, o valor e a validade, e em outra mensagem só o código copia e cola. Só sai para quem está conectado ao hotspot, com limite por número. Nas páginas já abertas, marque a opção na Página do visitante, revise os textos e salve.
+
 ## 2.33.0 - 2026-12-27
 
 ### Novidades

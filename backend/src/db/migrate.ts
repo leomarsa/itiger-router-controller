@@ -2495,6 +2495,10 @@ CREATE TABLE IF NOT EXISTS guest_purchases (
 ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(10);
 ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS whatsapp_tries SMALLINT NOT NULL DEFAULT 0;
 ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS whatsapp_at TIMESTAMPTZ;
+-- The Pix to pay, sent by WhatsApp: null (not sent there), waiting, sent or failed; charge_message_at is the next try.
+ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS charge_message VARCHAR(10);
+ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS charge_message_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_guest_purchases_charge_message ON guest_purchases (charge_message_at) WHERE charge_message = 'waiting';
 -- The one warning that it is about to end: null (none), waiting, sent or failed; warning_at is the next try.
 ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS warning VARCHAR(10);
 ALTER TABLE guest_purchases ADD COLUMN IF NOT EXISTS warning_at TIMESTAMPTZ;

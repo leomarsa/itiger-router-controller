@@ -361,6 +361,77 @@ suite('selling by Pix', () => {
     expect(sent.length).toBe(1);
   });
 
+  describe('the Pix to pay, by WhatsApp', () => {
+    const settled = async () => { await new Promise((r) => { setTimeout(r, 300); }); await sendVouchers(); };
+    const here = () => router.rows(`${HS}/host`).push({ '.id': '*H', 'mac-address': MAC, address: '10.5.50.7' });
+    const kept = async () => (await db.query<{ charge_message: string | null }>(`SELECT charge_message FROM guest_purchases ORDER BY id`)).map((r) => r.charge_message);
+
+    it('goes once: what to pay, and the code alone', async () => {
+      await connectWhatsApp();
+      here();
+      const page = await open({ support_whatsapp: '65 99999-0000' });
+      expect((await request(guests).get(`${page}/privacidade`)).text).toContain('enviamos os dados para pagar por WhatsApp');
+      const r = await buy(page, GUEST);
+      await settled();
+      expect(sent).toEqual([
+        { number: '5565999991234', text: ['(Venda de teste, sem dinheiro de verdade)', '', '💠 *Pagamento por Pix*', 'iTiger · Acesso à Internet', '',
+          'Plano: 1 dia · 20/10 Mbps · 2 aparelhos', 'Valor: *R$\u00a08,90*', 'Válido por 30 minutos', '',
+          'Copie o código da próxima mensagem e cole no app do seu banco, em Pix copia e cola.', '', 'Atendimento: (65) 99999-0000'].join('\n') },
+        { number: '5565999991234', text: '00020126580014br.gov.bcb.pix-ORD1' },
+      ]);
+      expect((await request(guests).get(r.body.page)).text).toContain('Também enviamos o Pix');
+      await buy(page, {}, cookieOf(r));
+      await settled();
+      expect(sent).toHaveLength(2);
+    });
+
+    it('is not for a phone the router does not see, nor where the texts do not mention it', async () => {
+      await connectWhatsApp();
+      const page = await open();
+      await buy(page, GUEST);
+      await buy(page, { ...GUEST, mac: undefined });
+      here();
+      await db.query(`UPDATE guest_portals SET config = config - 'pix_charge_whatsapp'`);
+      expect((await api('get', '/')).body.config.pix_charge_whatsapp).toBe(false);
+      await buy(page, GUEST);
+      await settled();
+      expect(sent).toEqual([]);
+      expect(await kept()).toEqual([null, null, null]);
+    });
+
+    it('stops at a few for the same number', async () => {
+      const { countHit } = require('../../middleware/rateLimitRedis');
+      await connectWhatsApp();
+      here();
+      const page = await open();
+      countHit.mockImplementation(async (key: string) => ({ count: key.startsWith('rl:guest-charge:') ? 4 : 1, ttlMs: 1 }));
+      await buy(page, GUEST);
+      await settled();
+      countHit.mockImplementation(async () => ({ count: 1, ttlMs: 1 }));
+      expect(sent).toEqual([]);
+    });
+
+    it('waits for WhatsApp, but not past the time to pay or the payment', async () => {
+      const { EvolutionError } = jest.requireActual('../../services/whatsapp/evolutionClient');
+      await connectWhatsApp();
+      here();
+      whatsappFails = new EvolutionError('x', 'setup');
+      const page = await open();
+      await buy(page, GUEST);
+      await settled();
+      expect(await kept()).toEqual(['waiting']);
+      whatsappFails = null;
+      const again = async (set: string) => { await db.query(`UPDATE guest_purchases SET charge_message_at = NOW(), ${set}`); await sendVouchers(); return sent.length; };
+      expect(await again(`expires_at = NOW() + INTERVAL '4 minutes'`)).toBe(0);
+      expect(await again(`expires_at = NOW() + INTERVAL '20 minutes', status = 'paid'`)).toBe(0);
+      expect(await again(`status = 'pending'`)).toBe(2);
+      expect(sent[0]!.text).toContain('Válido por 20 minutos');
+      whatsappFails = new EvolutionError('x', 'temporary');
+      await again(`charge_message = 'waiting'`);
+      expect(await kept()).toEqual(['failed']);
+    });
+  });
+
   describe('the warning before the end', () => {
     const endsIn = (minutes: number) => db.query(`UPDATE hotspot_vouchers SET first_used_at = NOW() - INTERVAL '1 hour', expires_at = NOW() + make_interval(secs => $1)`, [minutes * 60]);
     const warned = async () => { await db.query(`UPDATE guest_purchases SET warning_at = NOW()`); await sendVouchers(); return sent.filter((s) => s.text.includes('terminando')).map((s) => s.text); };

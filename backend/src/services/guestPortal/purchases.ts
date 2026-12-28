@@ -1,5 +1,6 @@
-import { randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { query, queryOne } from '../../config/database';
+import { countHit } from '../../middleware/rateLimitRedis';
 import { logSafe } from '../../utils/logSafe';
 import { generateCode } from '../../utils/voucherCodes';
 import { listPlans, type Plan } from '../hotspotPlans';
@@ -29,6 +30,8 @@ export interface Purchase {
   external_id: string | null; pix_code: string | null; link: string; mac: string | null; code: string | null;
   created_at: Date; expires_at: Date; paid_at: Date | null; delivered_at: Date | null;
   whatsapp: 'waiting' | 'sent' | 'failed' | null;
+  /** The Pix to pay, by WhatsApp. */
+  charge_message: 'waiting' | 'sent' | 'failed' | null;
   /** The message that it is about to end. */
   warning: 'waiting' | 'sent' | 'failed' | null;
 }
@@ -55,6 +58,27 @@ export const openPurchaseOf = (registrationId: number): Promise<Purchase | null>
       AND NOT EXISTS (SELECT 1 FROM guest_accesses a WHERE a.registration_id = p.registration_id AND a.username = p.code AND a.left_seconds = 0)
     ORDER BY p.status = 'paid' DESC, p.id DESC LIMIT 1`, [registrationId]);
 
+/** Pix messages one phone number can get in an hour and in a day, whoever asks for them. */
+const CHARGES_PER_HOUR = 3;
+const CHARGES_PER_DAY = 8;
+
+/**
+ * Send the Pix to the phone of the registration. The number was only typed, and
+ * the page may be open to the internet: a stranger must not be able to use it to
+ * write to anyone, so the router has to see the buyer's phone on the hotspot.
+ */
+async function sendCharge(portal: Portal, id: number, phone: string, mac: string | null): Promise<void> {
+  if (!mac) return;
+  const { device } = await routerOf(portal);
+  let here = false;
+  await onRouter(device, async (c) => { here = await c.seesHotspotHost(mac); });
+  if (!here) return;
+  const key = `rl:guest-charge:${createHash('sha256').update(phone.replace(/\D/g, '')).digest('hex')}`;
+  if ((await countHit(`${key}:h`, 3600)).count > CHARGES_PER_HOUR || (await countHit(`${key}:d`, 86_400)).count > CHARGES_PER_DAY) return;
+  await query(`UPDATE guest_purchases SET charge_message = 'waiting', charge_message_at = NOW() WHERE id = $1 AND charge_message IS NULL`, [id]);
+  await sendVouchers();
+}
+
 export async function buy(portal: Portal, registrationId: number, guest: GuestData, planId: unknown, mac: string | null, link: string): Promise<string> {
   const plan = (await plansOf(portal)).find((p) => p.id === planId);
   if (!plan) throw new PortalError('Este plano não está mais à venda. Atualize a página.', 409);
@@ -75,6 +99,8 @@ export async function buy(portal: Portal, registrationId: number, guest: GuestDa
   try {
     const charge = await createCharge(account, { reference: publicId, cents: plan.price_cents, email: guest.email!, name: guest.name });
     await query(`UPDATE guest_purchases SET external_id = $2, pix_code = $3 WHERE id = $1`, [row.id, charge.id, charge.code]);
+    // Not waited for: the page shows the Pix.
+    if (portal.config.pix_charge_whatsapp) void sendCharge(portal, row.id, guest.phone, mac).catch((e) => console.warn(`[guest-pix] sale ${row.id}: ${logSafe((e as Error).message)}`));
   } catch (e) {
     await query(`UPDATE guest_purchases SET status = 'failed' WHERE id = $1`, [row.id]);
     if (!(e instanceof PaymentError)) throw e;

@@ -3,15 +3,15 @@ import { logSafe } from '../../utils/logSafe';
 import { normalizeNumber } from '../whatsapp/config';
 import { EvolutionError, requireOpen, sendText, type EvolutionServer } from '../whatsapp/evolutionClient';
 import { whatsAppService } from '../whatsapp/WhatsAppService';
-import { deadline, duration } from './page';
+import { deadline, duration, money } from './page';
 import type { Purchase } from './purchases';
 import { guestData } from './registrations';
 import { supportWhatsapp, type PortalConfig } from './config';
 
 /**
- * The code a guest bought, sent to the phone of the registration, and later one
- * warning that it is about to end. The page shows the code too, and nobody's
- * internet waits for this.
+ * What a buyer gets at the phone of the registration: the Pix to pay, the code
+ * once it is paid, and later one warning that it is about to end. The page
+ * shows the Pix and the code too, and nobody's internet waits for this.
  *
  * It doesn't go through the alerts' queue, which keeps each number and text
  * for months: here only whether it was sent stays, on the purchase.
@@ -31,7 +31,7 @@ export const SHORTEST_WARNED_MIN = 30;
 
 type Sender = Pick<PortalConfig, 'brand' | 'contact' | 'support_whatsapp'>;
 
-/** Both messages look alike: title, who sends it, what it says, and where to ask for help. */
+/** The messages look alike: title, who sends it, what it says, and where to ask for help. */
 function message(c: Sender, test: boolean, title: string, blocks: string[][]): string {
   // The brand is typed by people; an asterisk there would break the bold.
   const brand = c.brand.replace(/[*_~`]/g, '').trim();
@@ -42,12 +42,22 @@ function message(c: Sender, test: boolean, title: string, blocks: string[][]): s
   ].map((lines) => lines.join('\n')).join('\n\n');
 }
 
+const planLine = ({ minutes, down_mbps: down, up_mbps: up, max_devices: devices }: Purchase['plan']): string =>
+  `Plano: ${[duration(minutes), down && `${down}/${up} Mbps`, devices > 1 && `${devices} aparelhos`].filter(Boolean).join(' · ')}`;
+
+/** Goes right before a message with only the Pix code. */
+export function chargeText(c: Sender, p: Pick<Purchase, 'plan' | 'amount_cents' | 'test'>, minutesLeft: number): string {
+  return message(c, p.test, '💠 *Pagamento por Pix*', [
+    [planLine(p.plan), `Valor: *${money(p.amount_cents)}*`, `Válido por ${minutesLeft} minutos`],
+    ['Copie o código da próxima mensagem e cole no app do seu banco, em Pix copia e cola.'],
+  ]);
+}
+
 export function voucherText(c: Sender, p: Pick<Purchase, 'plan' | 'code' | 'test'>): string {
-  const { minutes, down_mbps: down, up_mbps: up, max_devices: devices, use_within_minutes: within } = p.plan;
-  const plan = [duration(minutes), down && `${down}/${up} Mbps`, devices > 1 && `${devices} aparelhos`].filter(Boolean).join(' · ');
+  const within = p.plan.use_within_minutes;
   return message(c, p.test, '✅ *Pagamento confirmado*', [
     [`Seu código: *${p.code}*`],
-    [`Plano: ${plan}`, within ? `Use em até ${deadline(within)} após o primeiro acesso.` : 'O tempo corre desde o primeiro acesso.'],
+    [planLine(p.plan), within ? `Use em até ${deadline(within)} após o primeiro acesso.` : 'O tempo corre desde o primeiro acesso.'],
   ]);
 }
 
@@ -120,35 +130,82 @@ async function warn(server: EvolutionServer, e: Ending): Promise<boolean> {
   }
 }
 
+interface UnpaidCharge { id: number; pix_code: string; amount_cents: number; minutes_left: number; plan: Purchase['plan']; test: boolean; data_encrypted: string; config: PortalConfig }
+
+/** The next Pix to send, while there is still time to pay it. */
+const unpaid = (): Promise<UnpaidCharge | null> => queryOne<UnpaidCharge>(
+  `SELECT p.id, p.pix_code, p.amount_cents, p.plan, p.test, r.data_encrypted, g.config, ROUND(EXTRACT(EPOCH FROM p.expires_at - NOW()) / 60)::int AS minutes_left
+     FROM guest_purchases p JOIN guest_portals g ON g.id = p.portal_id AND (g.config->>'pix_charge_whatsapp')::boolean JOIN guest_registrations r ON r.id = p.registration_id
+    WHERE p.charge_message = 'waiting' AND p.charge_message_at <= NOW() AND p.status = 'pending' AND p.pix_code IS NOT NULL
+      AND p.expires_at > NOW() + INTERVAL '5 minutes' ORDER BY p.id LIMIT 1`);
+
+/** `stop`: nothing can be sent now, so the rest waits for the next round. */
+type Step = 'idle' | 'done' | 'stop';
+
+/** What to pay, and the Pix code in a message of its own, so that copying it takes nothing else. */
+async function sendCharge(server: EvolutionServer, gapMs: number): Promise<Step> {
+  const c = await unpaid();
+  if (!c) return 'idle';
+  if ((await query(`UPDATE guest_purchases SET charge_message = 'sent' WHERE id = $1 AND charge_message = 'waiting' RETURNING id`, [c.id])).length === 0) return 'done';
+  let begun = false;
+  try {
+    await requireOpen(server);
+    const phone = normalizeNumber(guestData(c).phone);
+    await sendText(server, phone, chargeText(c.config, c, c.minutes_left));
+    begun = true;
+    await pause(gapMs);
+    await sendText(server, phone, c.pix_code);
+    return 'done';
+  } catch (err) {
+    console.warn(`[guest-pix] WhatsApp charge, sale ${c.id}: ${logSafe((err as Error).message)}`);
+    const setup = err instanceof EvolutionError && err.kind === 'setup';
+    await query(`UPDATE guest_purchases SET charge_message = $2, charge_message_at = NOW() + INTERVAL '1 minute' WHERE id = $1`, [c.id, setup && !begun ? 'waiting' : 'failed']);
+    return setup ? 'stop' : 'done';
+  }
+}
+
+async function sendCode(server: EvolutionServer): Promise<Step> {
+  const due = await next();
+  if (!due) return 'idle';
+  // Registration deleted at the guest's request: there is no number any more.
+  if (!due.data_encrypted || !due.config) { await finish(due.id, 'failed'); return 'done'; }
+  try {
+    await requireOpen(server);
+    await sendText(server, normalizeNumber(guestData({ data_encrypted: due.data_encrypted }).phone), voucherText(due.config, due));
+    await finish(due.id, 'sent');
+  } catch (e) {
+    console.warn(`[guest-pix] WhatsApp, sale ${due.id}: ${logSafe((e as Error).message)}`);
+    const setup = e instanceof EvolutionError && e.kind === 'setup';
+    const wait = setup ? SETUP_RETRY_MIN : e instanceof EvolutionError && e.kind === 'temporary' ? RETRY_MIN.at(due.whatsapp_tries) : undefined;
+    if (wait === undefined) await finish(due.id, 'failed');
+    else {
+      await query(`UPDATE guest_purchases SET whatsapp_tries = whatsapp_tries + $2, whatsapp_at = NOW() + make_interval(mins => $3) WHERE id = $1`,
+        [due.id, setup ? 0 : 1, wait]);
+    }
+    if (setup) return 'stop';
+  }
+  return 'done';
+}
+
+async function sendWarning(server: EvolutionServer): Promise<Step> {
+  const e = await ending();
+  if (!e) return 'idle';
+  return await warn(server, e) ? 'done' : 'stop';
+}
+
 async function sendDue(gapMs: number): Promise<void> {
   // A code that arrives a day late only confuses.
   await query(`UPDATE guest_purchases SET whatsapp = 'failed' WHERE whatsapp = 'waiting' AND delivered_at < NOW() - INTERVAL '1 day'`);
-  if (!await queryOne(`SELECT 1 FROM guest_purchases WHERE whatsapp = 'waiting' AND whatsapp_at <= NOW()`) && !await ending()) return;
+  if (!await queryOne(`SELECT 1 FROM guest_purchases WHERE whatsapp = 'waiting' AND whatsapp_at <= NOW()`) && !await unpaid() && !await ending()) return;
   const channel = await whatsAppService.channel();
   if (!channel?.enabled) return;
-  for (let due = await next(); due; due = await next()) {
-    // Registration deleted at the guest's request: there is no number any more.
-    if (!due.data_encrypted || !due.config) { await finish(due.id, 'failed'); continue; }
-    try {
-      await requireOpen(channel.config);
-      await sendText(channel.config, normalizeNumber(guestData({ data_encrypted: due.data_encrypted }).phone), voucherText(due.config, due));
-      await finish(due.id, 'sent');
-    } catch (e) {
-      console.warn(`[guest-pix] WhatsApp, sale ${due.id}: ${logSafe((e as Error).message)}`);
-      const setup = e instanceof EvolutionError && e.kind === 'setup';
-      const wait = setup ? SETUP_RETRY_MIN : e instanceof EvolutionError && e.kind === 'temporary' ? RETRY_MIN.at(due.whatsapp_tries) : undefined;
-      if (wait === undefined) await finish(due.id, 'failed');
-      else {
-        await query(`UPDATE guest_purchases SET whatsapp_tries = whatsapp_tries + $2, whatsapp_at = NOW() + make_interval(mins => $3) WHERE id = $1`,
-          [due.id, setup ? 0 : 1, wait]);
-      }
-      if (setup) return;
-    }
+  for (;;) {
+    // Whoever is waiting to pay comes first, then the codes.
+    let step: Step = await sendCharge(channel.config, gapMs);
+    if (step === 'idle') step = await sendCode(channel.config);
+    if (step === 'idle') step = await sendWarning(channel.config);
+    if (step !== 'done') return;
     // WhatsApp blocks accounts that send in bursts.
-    await pause(gapMs);
-  }
-  for (let e = await ending(); e; e = await ending()) {
-    if (!await warn(channel.config, e)) return;
     await pause(gapMs);
   }
 }

@@ -5023,6 +5023,11 @@ export class DeviceCollector {
     return name;
   }
 
+  /** Whether this phone is on the hotspot, logged in or not. */
+  async seesHotspotHost(mac: string): Promise<boolean> {
+    return (await this.client.execute('/ip/hotspot/host/print', { '.proplist': 'mac-address' })).some((h) => h['mac-address'] === mac);
+  }
+
   /** Log in a phone that is already on the hotspot. Returns whether it is online with that user. */
   async loginHotspotHost(mac: string, user: string, password: string): Promise<boolean> {
     const hosts = await this.client.execute('/ip/hotspot/host/print', { '.proplist': 'mac-address,address,to-address' });

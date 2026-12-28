@@ -1890,7 +1890,7 @@ export type PortalTemplate = 'pousada' | 'comercio' | 'evento' | 'minimalista';
 export interface PortalConfig {
   template: PortalTemplate; brand: string; title: string; subtitle: string; highlight: string; footer: string; color: string;
   voucher: boolean; free: boolean; free_minutes: number; free_every_hours: number; ask_address: boolean; address_purpose: string;
-  pix: boolean; gateway_id: number | null; pix_minutes: number; pix_times: number; pix_whatsapp: boolean; pix_warn: boolean; seller_address: string; support_whatsapp: string;
+  pix: boolean; gateway_id: number | null; pix_minutes: number; pix_times: number; pix_charge_whatsapp: boolean; pix_whatsapp: boolean; pix_warn: boolean; seller_address: string; support_whatsapp: string;
   controller: string; document: string; contact: string; retention_months: number; keep_usage: boolean; privacy: string; terms: string;
 }
 export interface PortalState {
