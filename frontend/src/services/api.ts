@@ -259,6 +259,11 @@ export interface PaymentTotals { matching: number; paid: number; paid_cents: num
 /** `net_cents` leaves out only the fees the gateway already told; `no_fee` counts the sales still without one. */
 export interface FinanceMoney { sales: number; gross_cents: number; fee_cents: number; refunded_cents: number; net_cents: number; no_fee: number }
 export type FinanceGroup = FinanceMoney & { name: string };
+export interface ChargeState { name: PaymentState; count: number; cents: number; refunded_cents: number }
+/** What became of the charges of a period. `wait_seconds`: the time half of those who paid took, at most. */
+export interface Charges { states: ChargeState[]; wait_seconds: number | null }
+export interface ChargeStep { name: string; paid: number; unpaid: number; paid_cents: number }
+export interface PaymentOverview extends Charges { previous: Charges | null; series: ChargeStep[]; others: number }
 export type FinanceBucket = 'day' | 'week' | 'month';
 export interface FinanceFilter { from: string | null; to: string | null; previous_from: string | null; previous_to: string | null; device_id: number | null; test: boolean; bucket: FinanceBucket; time_zone: string }
 export interface Finance { totals: FinanceMoney & { others: number }; previous: FinanceMoney | null; series: FinanceGroup[]; plans: FinanceGroup[]; places: FinanceGroup[]; hours: FinanceGroup[] }
@@ -267,6 +272,7 @@ export const paymentsApi = {
   search: (filter: PaymentFilter & Partial<PageAsked> & { all?: boolean }) =>
     api.post<{ rows: HotspotPayment[]; page: number; totals: PaymentTotals }>('/hotspot-payments/search', filter),
   finance: (filter: FinanceFilter) => api.post<Finance>('/hotspot-payments/finance', filter),
+  overview: (filter: FinanceFilter) => api.post<PaymentOverview>('/hotspot-payments/overview', filter),
   check: (id: number) => api.post<HotspotPayment>(`/hotspot-payments/${id}/check`),
 };
 /** Guest Wi-Fi → Plans. */
@@ -1925,7 +1931,7 @@ export interface HotspotUsage {
 }
 export interface UsagePage {
   rows: HotspotUsage[]; page: number;
-  totals: { accesses: number; online: number; online_seconds: number; downloaded: number; uploaded: number };
+  totals: { accesses: number; online: number; online_seconds: number; downloaded: number; uploaded: number; states: Record<UsageState, number> };
   /** The routers this account administers, and whether each keeps the amount of data. */
   routers: { id: number; name: string; keeps: boolean }[];
 }

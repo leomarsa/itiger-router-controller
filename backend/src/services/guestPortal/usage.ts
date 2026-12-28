@@ -30,7 +30,10 @@ export interface Usage {
   downloaded: number | null; uploaded: number | null;
   total_bytes: number | null; left_bytes: number | null;
 }
-export interface UsageTotals { accesses: number; online: number; online_seconds: number; downloaded: number; uploaded: number }
+export interface UsageTotals { accesses: number; online: number; online_seconds: number; downloaded: number; uploaded: number;
+  /** How many there are of each, whichever one is being looked at. */
+  states: Record<UsageState, number>;
+}
 
 // ─── What each login is worth ────────────────────────────────────────────────
 
@@ -123,14 +126,17 @@ export async function listUsage(devices: number[], body: Record<string, unknown>
   const values = [
     device ? [device] : devices, null, since, state || null, hash, hash ? '' : typed.replace(/[\\%_]/g, '\\$&'),
   ];
-  const where = `($3::timestamptz IS NULL OR COALESCE(u.last_seen_at, u.created_at) >= $3) AND ($4::text IS NULL OR u.state = $4)
+  const where = `($3::timestamptz IS NULL OR COALESCE(u.last_seen_at, u.created_at) >= $3)
     AND ($5::text IS NULL OR EXISTS (SELECT 1 FROM guest_registrations r WHERE r.id = u.registration_id AND r.cpf_hash = $5))
     AND ($6 = '' OR u.username ILIKE $6 || '%' OR EXISTS (SELECT 1 FROM guest_connections c WHERE c.access_id = ANY(u.ids) AND c.mac ILIKE $6 || '%'))`;
+  const only = '($4::text IS NULL OR u.state = $4)';
   const totals = await queryOne<UsageTotals>(
-    `${ROWS} SELECT COUNT(*)::int AS accesses, COUNT(*) FILTER (WHERE u.state = 'online')::int AS online,
-        COALESCE(SUM(u.online_seconds), 0) AS online_seconds, COALESCE(SUM(u.downloaded), 0) AS downloaded, COALESCE(SUM(u.uploaded), 0) AS uploaded
+    `${ROWS} SELECT COUNT(*) FILTER (WHERE ${only})::int AS accesses, COUNT(*) FILTER (WHERE ${only} AND u.state = 'online')::int AS online,
+        COALESCE(SUM(u.online_seconds) FILTER (WHERE ${only}), 0) AS online_seconds,
+        COALESCE(SUM(u.downloaded) FILTER (WHERE ${only}), 0) AS downloaded, COALESCE(SUM(u.uploaded) FILTER (WHERE ${only}), 0) AS uploaded,
+        json_build_object(${USAGE_STATES.map((s) => `'${s}', COUNT(*) FILTER (WHERE u.state = '${s}')`).join(', ')}) AS states
       FROM accesses u WHERE ${where}`, values);
   const { page, limit, offset } = pageAt(body, totals!.accesses);
-  const rows = await query<Row>(`${ROWS} SELECT ${COLUMNS} WHERE ${where} ORDER BY u.id DESC LIMIT ${limit} OFFSET ${offset}`, values);
+  const rows = await query<Row>(`${ROWS} SELECT ${COLUMNS} WHERE ${where} AND ${only} ORDER BY u.id DESC LIMIT ${limit} OFFSET ${offset}`, values);
   return { rows: rows.map(named), page, totals: totals!, byCpf: hash !== null };
 }

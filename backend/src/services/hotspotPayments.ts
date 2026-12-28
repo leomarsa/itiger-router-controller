@@ -110,25 +110,31 @@ const MONEY = `COUNT(*)::int AS sales, COALESCE(SUM(p.amount_cents), 0)::float8 
   COALESCE(SUM(p.amount_cents - p.refunded_cents - COALESCE(p.fee_cents, 0)), 0)::float8 AS net_cents,
   COUNT(*) FILTER (WHERE p.fee_cents IS NULL)::int AS no_fee`;
 const LOCAL = 'p.paid_at AT TIME ZONE $6';
-const BUCKETS = {
-  day: `to_char(${LOCAL}, 'YYYY-MM-DD')`,
-  week: `to_char(date_trunc('week', ${LOCAL}), 'YYYY-MM-DD')`,
-  month: `to_char(${LOCAL}, 'YYYY-MM')`,
+const STEPS = {
+  day: (at: string) => `to_char(${at}, 'YYYY-MM-DD')`,
+  week: (at: string) => `to_char(date_trunc('week', ${at}), 'YYYY-MM-DD')`,
+  month: (at: string) => `to_char(${at}, 'YYYY-MM')`,
 } as const;
+
+/** The steps of the chart that was asked for, and the time zone its days are of. */
+function stepsOf(body: Record<string, unknown>): { step: (at: string) => string; zone: string } {
+  const step = typeof body.bucket === 'string' && Object.hasOwn(STEPS, body.bucket) ? STEPS[body.bucket as keyof typeof STEPS] : null;
+  const zone = body.time_zone;
+  try {
+    if (!step || typeof zone !== 'string') throw new RangeError();
+    new Intl.DateTimeFormat('en', { timeZone: zone });
+    return { step, zone };
+  } catch {
+    throw new PaymentFilterError('Filtro inválido. Atualize a página.');
+  }
+}
 
 /** Paid sales added up, in total and by time, plan and router. A refund counts on the day of its sale. */
 export async function finance(body: Record<string, unknown>): Promise<Finance> {
   const only = { device_id: body.device_id, test: body.test, by_payment: true };
   const f = where({ ...only, from: body.from, to: body.to });
   const before = body.previous_from ? where({ ...only, from: body.previous_from, to: body.previous_to }) : null;
-  const bucket = typeof body.bucket === 'string' && Object.hasOwn(BUCKETS, body.bucket) ? BUCKETS[body.bucket as keyof typeof BUCKETS] : null;
-  const zone = body.time_zone;
-  try {
-    if (!bucket || typeof zone !== 'string') throw new RangeError();
-    new Intl.DateTimeFormat('en', { timeZone: zone });
-  } catch {
-    throw new PaymentFilterError('Filtro inválido. Atualize a página.');
-  }
+  const { step, zone } = stepsOf(body);
   const sum = (w: typeof f) => queryOne<Money>(`SELECT ${MONEY} FROM guest_purchases p WHERE ${w.sql} AND p.test = $5`, [...w.values, w.test]);
   const by = (name: string, order: string, dated = false) => query<Group>(
     `SELECT ${name} AS name, ${MONEY} FROM guest_purchases p LEFT JOIN devices d ON d.id = p.device_id
@@ -136,13 +142,53 @@ export async function finance(body: Record<string, unknown>): Promise<Finance> {
   const [totals, previous, others, series, plans, places, hours] = await Promise.all([
     sum(f), before && sum(before),
     queryOne<{ n: number }>(`SELECT COUNT(*)::int AS n FROM guest_purchases p WHERE ${f.sql} AND p.test <> $5`, [...f.values, f.test]),
-    by(bucket, '1', true),
+    by(step(LOCAL), '1', true),
     by(`p.plan->>'name'`, 'gross_cents DESC, 1'),
     // The router's name today, or the one it had when it sold, if it is gone.
     by(`COALESCE(d.name, p.place)`, 'gross_cents DESC, 1'),
     by(`EXTRACT(HOUR FROM ${LOCAL})::int::text`, '1', true),
   ]);
   return { totals: { ...totals!, others: others!.n }, previous, series, plans, places, hours };
+}
+
+/** Charges in one state. */
+interface StateSum { name: PaymentState; count: number; cents: number; refunded_cents: number }
+interface Charges {
+  states: StateSum[];
+  /** How long half of those who paid took, at most; null while nobody did. */
+  wait_seconds: number | null;
+}
+export interface Overview extends Charges {
+  previous: Charges | null;
+  /** Of the day they were made, only where there was any. */
+  series: { name: string; paid: number; unpaid: number; paid_cents: number }[];
+  others: number;
+}
+
+/** What became of the charges made in a period: paid, waiting, expired. A charge is of the day it was made. */
+export async function overview(body: Record<string, unknown>): Promise<Overview> {
+  const only = { device_id: body.device_id, test: body.test };
+  const f = where({ ...only, from: body.from, to: body.to });
+  const before = body.previous_from ? where({ ...only, from: body.previous_from, to: body.previous_to }) : null;
+  const { step, zone } = stepsOf(body);
+  const charges = async (w: typeof f): Promise<Charges> => {
+    const [states, wait] = await Promise.all([
+      query<StateSum>(`SELECT ${STATE} AS name, COUNT(*)::int AS count, SUM(p.amount_cents)::float8 AS cents, SUM(p.refunded_cents)::float8 AS refunded_cents
+        FROM guest_purchases p WHERE ${w.sql} AND p.test = $5 GROUP BY 1 ORDER BY 1`, [...w.values, w.test]),
+      queryOne<{ seconds: number | null }>(`SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM p.paid_at - p.created_at)::float8) AS seconds
+        FROM guest_purchases p WHERE ${w.sql} AND p.test = $5 AND p.status = 'paid'`, [...w.values, w.test]),
+    ]);
+    return { states, wait_seconds: wait!.seconds };
+  };
+  const [now, previous, series, others] = await Promise.all([
+    charges(f), before && charges(before),
+    query<Overview['series'][number]>(
+      `SELECT ${step('p.created_at AT TIME ZONE $6')} AS name, COUNT(*) FILTER (WHERE p.status = 'paid')::int AS paid, COUNT(*) FILTER (WHERE p.status <> 'paid')::int AS unpaid,
+              COALESCE(SUM(p.amount_cents) FILTER (WHERE p.status = 'paid'), 0)::float8 AS paid_cents
+         FROM guest_purchases p WHERE ${f.sql} AND p.test = $5 GROUP BY 1 ORDER BY 1 LIMIT 1000`, [...f.values, f.test, zone]),
+    queryOne<{ n: number }>(`SELECT COUNT(*)::int AS n FROM guest_purchases p WHERE ${f.sql} AND p.test <> $5`, [...f.values, f.test]),
+  ]);
+  return { ...now, previous, series, others: others!.n };
 }
 
 const paymentOf = (id: number): Promise<Payment | null> => queryOne<Payment>(`${SELECT} WHERE p.id = $1`, [id]);

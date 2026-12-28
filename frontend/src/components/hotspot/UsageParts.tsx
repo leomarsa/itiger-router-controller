@@ -12,7 +12,7 @@ const COLORS: Record<UsageState, string> = {
   ended: 'bg-gray-100 text-gray-700 dark:bg-slate-700 dark:text-slate-300',
 };
 const KINDS: Record<HotspotUsage['kind'], string> = { pix: 'Pix', free: 'Grátis', voucher: 'Voucher' };
-const NOTE = 'block text-xs text-gray-500 dark:text-slate-400';
+const NOTE = 'block text-xs text-ink-3';
 
 export const UsageBadge = ({ state }: { state: UsageState }) => (
   <span className={clsx('inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap', COLORS[state])}>{USAGE_LABELS[state]}</span>
@@ -34,7 +34,7 @@ export function LeftOf({ usage: u }: { usage: HotspotUsage }) {
         : !left ? <>Sem prazo registrado</>
         : (
           <>
-            <span className="font-medium text-gray-900 dark:text-white">{u.total_seconds ? `${span(left.seconds)} de ${span(u.total_seconds)}` : span(left.seconds)}</span>
+            <span className="font-medium text-ink">{u.total_seconds ? `${span(left.seconds)} de ${span(u.total_seconds)}` : span(left.seconds)}</span>
             {left.share !== null && (
               <span aria-hidden className="block h-1.5 my-1 rounded-full bg-gray-200 dark:bg-slate-700 overflow-hidden">
                 <span className={clsx('block h-full rounded-full', left.share < 0.1 ? 'bg-amber-500' : 'bg-blue-500')} style={{ width: `${left.share * 100}%` }} />

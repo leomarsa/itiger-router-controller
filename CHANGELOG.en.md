@@ -6,6 +6,16 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.32.0 - 2026-12-27
+
+### What's new
+- **Payments** with a panel of its own: received, how many charges become a sale, the amount not paid and the time to pay, compared with the previous period. A chart of the charges paid and not paid, by day, week or month, and the state of them all. Tapping a state filters the list, which updates by itself.
+
+### Improvements
+- **WiFi finance**: the period, the router and the kind of sale stay chosen when switching between Summary, Revenue and Payments. Payments also takes dates of your choice.
+- **Usage history**: the state of the accesses is on a card that filters the list too.
+- **Plans**: each plan shows how much it sold in the last 30 days.
+
 ## 2.31.1 - 2026-12-27
 
 ### Improvements

@@ -37,8 +37,8 @@ export default function GuestWifiPage() {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-white">Wi-Fi de visitantes</h1>
-          <p className="text-sm text-gray-500 dark:text-slate-400 mt-0.5">Quem está online e os roteadores com hotspot, em um só lugar.</p>
+          <h1 className="text-xl font-bold text-ink">Wi-Fi de visitantes</h1>
+          <p className="text-sm text-ink-3 mt-0.5">Quem está online e os roteadores com hotspot, em um só lugar.</p>
         </div>
         {!open && (
           <button className="btn-secondary flex items-center gap-2 self-start" disabled={isFetching} onClick={() => void refetch()}>
@@ -55,7 +55,7 @@ export default function GuestWifiPage() {
       ) : error && !data ? (
         <div className="card p-5"><Failure>{errorText(error, 'Não foi possível ver os hotspots agora.')}</Failure></div>
       ) : !data ? (
-        <p className="card p-10 text-center text-sm text-gray-500 dark:text-slate-400"><RefreshCw className="w-4 h-4 animate-spin inline mr-2" />Procurando hotspots nos roteadores…</p>
+        <p className="card p-10 text-center text-sm text-ink-3"><RefreshCw className="w-4 h-4 animate-spin inline mr-2" />Procurando hotspots nos roteadores…</p>
       ) : tab === 'online' && data.routers.some((r) => r.state !== 'none') ? (
         <OnlineGuests data={data} router={data.routers.some((r) => r.id === routerId) ? routerId : null} onRouter={(id) => go('online', id)} onOpenRouter={(id) => go('routers', id)} />
       ) : (

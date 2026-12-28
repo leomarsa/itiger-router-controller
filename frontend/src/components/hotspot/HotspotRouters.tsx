@@ -13,7 +13,7 @@ export default function HotspotRouters({ data, onOpen, onGuests }: {
   return (
     <div className="space-y-5">
       {data.routers.length === 0 ? (
-        <p className="card p-8 text-center text-sm text-gray-500 dark:text-slate-400">Nenhum equipamento liberado para o Wi-Fi de visitantes ainda.</p>
+        <p className="card p-8 text-center text-sm text-ink-3">Nenhum equipamento liberado para o Wi-Fi de visitantes ainda.</p>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.routers.map((r) => {
@@ -25,15 +25,15 @@ export default function HotspotRouters({ data, onOpen, onGuests }: {
                 <div className="flex items-start gap-3">
                   <RouterIcon className="w-5 h-5 flex-shrink-0 mt-0.5 text-gray-400" aria-hidden />
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-sm font-semibold text-gray-900 dark:text-white break-words">{r.name}</h2>
-                    <p className="text-xs text-gray-500 dark:text-slate-400 break-words">{[r.site_name, ...r.servers.map((s) => s.interface)].filter(Boolean).join(' · ')}</p>
+                    <h2 className="text-sm font-semibold text-ink break-words">{r.name}</h2>
+                    <p className="text-xs text-ink-3 break-words">{[r.site_name, ...r.servers.map((s) => s.interface)].filter(Boolean).join(' · ')}</p>
                   </div>
-                  <span className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-slate-300 whitespace-nowrap"><span className={clsx('w-2 h-2 rounded-full', dot)} aria-hidden />{state}</span>
+                  <span className="flex items-center gap-1.5 text-xs text-ink-2 whitespace-nowrap"><span className={clsx('w-2 h-2 rounded-full', dot)} aria-hidden />{state}</span>
                 </div>
                 {r.state === 'online' && (
                   <div>
-                    <p className="text-sm text-gray-700 dark:text-slate-300">
-                      <strong className="text-2xl font-bold text-gray-900 dark:text-white mr-1.5 tabular-nums">{guests}</strong>
+                    <p className="text-sm text-ink-2">
+                      <strong className="text-2xl font-bold text-ink mr-1.5 tabular-nums">{guests}</strong>
                       {r.max_active ? `online, de até ${r.max_active} pela licença` : 'online'}
                     </p>
                     {r.max_active && (
@@ -52,7 +52,7 @@ export default function HotspotRouters({ data, onOpen, onGuests }: {
           })}
         </ul>
       )}
-      <p className="text-sm text-gray-500 dark:text-slate-400">
+      <p className="text-sm text-ink-3">
         Só aparecem aqui os equipamentos com a opção Hotspot ligada. Para liberar outro, abra <Link className="text-blue-600 dark:text-blue-400 hover:underline" to="/devices">Equipamentos</Link>, edite o equipamento e marque Hotspot.
       </p>
     </div>

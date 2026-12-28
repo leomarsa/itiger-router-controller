@@ -1,5 +1,5 @@
 import { LOCALE } from '../i18n/language';
-import type { FinanceBucket, FinanceGroup, FinanceMoney } from '../services/api';
+import type { FinanceBucket, FinanceMoney } from '../services/api';
 
 export type FinancePeriod = 'today' | '7' | '30' | 'month' | 'last' | 'year' | 'all' | 'custom';
 export const FINANCE_PERIODS: Record<FinancePeriod, string> = {
@@ -57,16 +57,16 @@ export const dayName = (d: Date): string => key(d, 'day');
 const dateOf = (name: string) => { const [y, m, d] = name.split('-').map(Number); return new Date(y!, m! - 1, d ?? 1); };
 export const NOTHING: FinanceMoney = { sales: 0, gross_cents: 0, fee_cents: 0, refunded_cents: 0, net_cents: 0, no_fee: 0 };
 
-/** Every step of the period in order, those without a sale included. */
-export function timeline(series: FinanceGroup[], span: Span, bucket: FinanceBucket): FinanceGroup[] {
+/** Every step of the period in order, those with `nothing` included. */
+export function timeline<T extends object>(series: (T & { name: string })[], span: Span, bucket: FinanceBucket, nothing: T): (T & { name: string })[] {
   const start = span.from ?? (series[0] && dateOf(series[0].name));
   if (!start) return [];
   const found = new Map(series.map((g) => [g.name, g]));
-  const steps: FinanceGroup[] = [];
+  const steps: (T & { name: string })[] = [];
   let at = bucket === 'month' ? new Date(start.getFullYear(), start.getMonth(), 1) : bucket === 'week' ? day(start, -((start.getDay() + 6) % 7)) : day(start);
   while (at < span.to && steps.length < 1000) {
     const name = key(at, bucket);
-    steps.push(found.get(name) ?? { name, ...NOTHING });
+    steps.push(found.get(name) ?? { ...nothing, name });
     at = bucket === 'month' ? new Date(at.getFullYear(), at.getMonth() + 1, 1) : day(at, bucket === 'week' ? 7 : 1);
   }
   return steps;

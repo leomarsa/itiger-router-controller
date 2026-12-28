@@ -292,7 +292,7 @@ suite('guest portal', () => {
       { code: 'DADO-2345', kind: 'voucher', state: 'online', name: 'Marina C.', total_seconds: 3600, left_seconds: 1800, total_bytes: 10_000, left_bytes: 6000, downloaded: 2000, uploaded: 1000, connections: 1 },
       { code: login, kind: 'free', state: 'online', total_seconds: 1800, left_seconds: null, downloaded: 5000, uploaded: 200 }]);
     expect(all.rows[1].online_seconds).toBeGreaterThanOrEqual(300);
-    expect(all).toMatchObject({ page: 1, totals: { accesses: 2, online: 2, downloaded: 7000, uploaded: 1200 }, routers: [{ id: deviceId, keeps: true }] });
+    expect(all).toMatchObject({ page: 1, totals: { accesses: 2, online: 2, downloaded: 7000, uploaded: 1200, states: { online: 2, active: 0, unused: 0, ended: 0 } }, routers: [{ id: deviceId, keeps: true }] });
     expect(JSON.stringify(all)).not.toMatch(/12345678909|data_encrypted|65999991234/);
 
     // Out and back within the minute: the count starts again, and nothing is lost.
@@ -300,6 +300,7 @@ suite('guest portal', () => {
     router.tables[`${HS}/active`] = [active[0]!];
     await access.watchConnections();
     expect((await usage({ text: login })).rows).toMatchObject([{ connections: 2, downloaded: 5040, uploaded: 210 }]);
+    expect((await usage({ state: 'active' })).totals).toMatchObject({ accesses: 1, online: 0, states: { online: 1, active: 1 } });
     expect((await usage({ state: 'active' })).rows).toMatchObject([{ code: 'DADO-2345', left_seconds: 3000 }]);
 
     // Deleted or ended by hand, and later off the router: the history stays.

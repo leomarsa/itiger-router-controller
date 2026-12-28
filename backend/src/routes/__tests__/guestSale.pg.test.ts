@@ -512,10 +512,27 @@ suite('selling by Pix', () => {
     expect(await page({ page: 99, size: 50 })).toEqual([1, 46, 46, 1]);
     expect(await page({ page: -1, size: 7 })).toEqual([1, 20, 46, 1]);
     expect((await search({ all: true, page: 2 })).rows).toHaveLength(46);
+    // What became of them. A charge is of the day it was made there, and one from before is compared.
+    const overview = async (body: object = {}) => request(app).post('/pay/overview').send({ test: true, bucket: 'day', time_zone: 'America/Cuiaba', ...body });
+    await db.query(`UPDATE guest_purchases SET created_at = '2026-02-01T02:00:00Z', paid_at = '2026-02-01T02:01:30Z' WHERE status = 'paid'`);
+    await db.query(`UPDATE guest_purchases SET created_at = '2026-02-02T12:00:00Z', expires_at = '2026-02-02T12:30:00Z' WHERE public_id IN ('p1', 'p2')`);
+    await db.query(`DELETE FROM guest_purchases WHERE created_at > '2026-03-01'`);
+    const refunded = { name: 'refunded', count: 1, cents: 890, refunded_cents: 890 };
+    const expired = { name: 'expired', count: 2, cents: 1780, refunded_cents: 0 };
+    expect((await overview()).body).toEqual({ states: [expired, refunded], wait_seconds: 90, previous: null, others: 0,
+      series: [{ name: '2026-01-31', paid: 1, unpaid: 0, paid_cents: 890 }, { name: '2026-02-02', paid: 0, unpaid: 2, paid_cents: 0 }] });
+    expect((await overview({ from: '2026-02-02T00:00:00Z', previous_from: '2026-01-31T00:00:00Z', previous_to: '2026-02-02T00:00:00Z' })).body)
+      .toMatchObject({ states: [expired], wait_seconds: null, previous: { states: [refunded], wait_seconds: 90 } });
+    expect((await overview({ test: false })).body).toEqual({ states: [], wait_seconds: null, previous: null, series: [], others: 3 });
+    expect((await overview({ bucket: 'x' })).status).toBe(400);
+    expect((await search()).rows).toHaveLength(3);
+    await db.query(`INSERT INTO guest_purchases (public_id, provider, test, place, plan, amount_cents, link, expires_at, status)
+      SELECT 'q' || n, provider, test, place, plan, amount_cents, link, NOW() + INTERVAL '1 hour', 'pending' FROM guest_purchases, generate_series(1, 43) n WHERE public_id = 'p1'`);
     const seen = [1, 2, 3].map((n) => search({ page: n }));
     expect(new Set((await Promise.all(seen)).flatMap((r) => r.rows.map((p: { id: number }) => p.id))).size).toBe(46);
     currentUser = { userId: 2, username: 'bia', role: 'viewer' };
     expect((await request(app).post('/pay/search').send({})).status).toBe(403);
+    expect((await request(app).post('/pay/overview').send({})).status).toBe(403);
   });
 
   it('adds up gross, fee, refunds and net, by day, router and plan', async () => {

@@ -10,6 +10,7 @@ import HotspotFinance from '../components/hotspot/HotspotFinance';
 import HotspotPayments from '../components/hotspot/HotspotPayments';
 import HotspotPlans from '../components/hotspot/HotspotPlans';
 import HotspotUsage from '../components/hotspot/HotspotUsage';
+import { useSalesFilter } from '../components/hotspot/SalesFilter';
 import Tabs from '../components/hotspot/Tabs';
 
 type Tab = 'summary' | 'revenue' | 'payments' | 'plans' | 'usage' | 'registrations';
@@ -23,6 +24,7 @@ export default function WifiFinancePage() {
   const isAdminIn = useAdminIn();
   const isFleetAdmin = useIsFleetAdmin();
   const navigate = useNavigate();
+  const sales = useSalesFilter();
   const [params, setParams] = useSearchParams();
   const wanted = params.get('tab');
   const routerId = Number(params.get('router')) || null;
@@ -44,23 +46,23 @@ export default function WifiFinancePage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-gray-900 dark:text-white">Financeiro WiFi</h1>
-        <p className="text-sm text-gray-500 dark:text-slate-400 mt-0.5">As vendas de acesso à internet, os planos e os visitantes.</p>
+        <h1 className="text-xl font-bold text-ink">Financeiro WiFi</h1>
+        <p className="text-sm text-ink-3 mt-0.5">As vendas de acesso à internet, os planos e os visitantes.</p>
       </div>
       {tab && <Tabs value={tab} onChange={(t) => go(t)} tabs={tabs} />}
       {!tab ? (
         !devices.isLoading && <p className="card p-5 text-sm text-ink-2">Só quem administra um roteador com hotspot vê esta página.</p>
       ) : tab === 'summary' || tab === 'revenue' ? (
-        <HotspotFinance routers={hosts} view={tab} />
+        <HotspotFinance routers={hosts} sales={sales} view={tab} />
       ) : tab === 'payments' ? (
-        <HotspotPayments routers={hosts} />
+        <HotspotPayments routers={hosts} sales={sales} />
       ) : tab === 'plans' ? (
         <HotspotPlans routers={hosts} />
       ) : tab === 'usage' ? (
         <HotspotUsage onPage={(id) => navigate(`/wireless/guest?tab=routers&router=${id}`)} />
       ) : chosen && (
         <>
-          <div className="flex flex-wrap items-center gap-3 text-sm text-gray-700 dark:text-slate-300">
+          <div className="flex flex-wrap items-center gap-3 text-sm text-ink-2">
             <span>Cadastros feitos na página do roteador</span>
             <DevicePicker className="w-full sm:w-80" devices={administered} aria-label="Roteador" value={chosen.id} onChange={(id) => { if (id !== null) go('registrations', id); }} />
           </div>

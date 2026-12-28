@@ -13,8 +13,8 @@ import { RecordDialog } from '../guestPortal/PortalRegistrations';
 import { Dialog, errorText, Failure } from '../guestPortal/parts';
 
 const KINDS: Record<HotspotGuest['kind'], string> = { voucher: 'Voucher', free: 'Grátis', login: 'Login do roteador' };
-const TH = 'px-4 py-2.5 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase whitespace-nowrap';
-const TD = 'px-4 py-2.5 text-sm text-gray-700 dark:text-slate-300 whitespace-nowrap align-top';
+const TH = 'px-4 py-2.5 text-left text-xs font-semibold text-ink-3 uppercase whitespace-nowrap';
+const TD = 'px-4 py-2.5 text-sm text-ink-2 whitespace-nowrap align-top';
 const LINK = 'text-blue-600 dark:text-blue-400 hover:underline';
 
 interface Row { guest: HotspotGuest; router: HotspotRouter }
@@ -39,14 +39,14 @@ export default function OnlineGuests({ data, router, onRouter, onOpenRouter }: {
   return (
     <div className="space-y-4">
       {silent.length > 0 && (
-        <p className="card p-4 flex items-start gap-2 text-sm text-gray-700 dark:text-slate-300">
+        <p className="card p-4 flex items-start gap-2 text-sm text-ink-2">
           <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-500" />
           <span className="min-w-0 break-words">{`Sem resposta agora, então os visitantes não aparecem na lista: ${silent.map((r) => r.name).join(', ')}.`}</span>
         </p>
       )}
       <div className="card overflow-hidden">
-        <div className="p-4 flex flex-wrap items-end gap-3 border-b border-gray-200 dark:border-slate-700">
-          <h2 className="text-sm font-semibold text-gray-900 dark:text-white mr-auto self-center" role="status">
+        <div className="p-4 flex flex-wrap items-end gap-3 border-b border-line">
+          <h2 className="text-sm font-semibold text-ink mr-auto self-center" role="status">
             {rows.length === 1 ? '1 usuário online' : `${rows.length} usuários online`}
           </h2>
           <div className="max-sm:w-full">
@@ -66,25 +66,25 @@ export default function OnlineGuests({ data, router, onRouter, onOpenRouter }: {
         </div>
 
         {rows.length === 0 ? (
-          <p className="p-8 text-center text-sm text-gray-500 dark:text-slate-400">
+          <p className="p-8 text-center text-sm text-ink-3">
             {text || router !== null ? 'Ninguém online com esse filtro.' : 'Ninguém está usando o Wi-Fi de visitantes agora.'}
           </p>
         ) : (
           <>
             <div className="relative overflow-x-auto max-md:hidden">
               <table className="w-full">
-                <thead className="bg-gray-50 dark:bg-slate-800/40 border-b border-gray-200 dark:border-slate-700">
+                <thead className="bg-surface-2 border-b border-line">
                   <tr>
                     <th className={TH}>Usuário</th><th className={TH}>Roteador</th><th className={TH}>Aparelho</th>
                     <th className={TH}>Tempo</th><th className={TH}>Consumo</th><th className={TH}><span className="sr-only">Ações</span></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-slate-700/50">
+                <tbody className="divide-y divide-line-soft">
                   {view.rows.map((row) => (
                     <tr key={`${row.router.id} ${row.guest.id}`}>
                       <td className={TD}><Who row={row} /></td>
                       <td className={TD}><Where row={row} onOpen={onOpenRouter} /></td>
-                      <td className={clsx(TD, 'tabular-nums')}>{row.guest.ip || '—'}<span className="block text-xs text-gray-500 dark:text-slate-400">{row.guest.mac}</span></td>
+                      <td className={clsx(TD, 'tabular-nums')}>{row.guest.ip || '—'}<span className="block text-xs text-ink-3">{row.guest.mac}</span></td>
                       <td className={TD}><Time guest={row.guest} /></td>
                       <td className={clsx(TD, 'tabular-nums')}><Traffic guest={row.guest} /></td>
                       <td className={clsx(TD, 'text-right space-x-3')}><Actions row={row} onLeave={setLeaving} onRecord={setRecord} /></td>
@@ -93,12 +93,12 @@ export default function OnlineGuests({ data, router, onRouter, onOpenRouter }: {
                 </tbody>
               </table>
             </div>
-            <ul className="md:hidden divide-y divide-gray-100 dark:divide-slate-700/50">
+            <ul className="md:hidden divide-y divide-line-soft">
               {view.rows.map((row) => (
-                <li key={`${row.router.id} ${row.guest.id}`} className="p-4 space-y-2 text-sm text-gray-700 dark:text-slate-300">
+                <li key={`${row.router.id} ${row.guest.id}`} className="p-4 space-y-2 text-sm text-ink-2">
                   <div className="flex items-start justify-between gap-3"><div className="min-w-0"><Who row={row} /></div><div className="text-right min-w-0"><Where row={row} onOpen={onOpenRouter} /></div></div>
                   <div className="flex items-start justify-between gap-3 tabular-nums"><div><Time guest={row.guest} /></div><div className="text-right"><Traffic guest={row.guest} /></div></div>
-                  <div className="text-xs text-gray-500 dark:text-slate-400">{`${row.guest.ip} · ${row.guest.mac}`}</div>
+                  <div className="text-xs text-ink-3">{`${row.guest.ip} · ${row.guest.mac}`}</div>
                   <div className="flex gap-5 empty:hidden"><Actions row={row} onLeave={setLeaving} onRecord={setRecord} /></div>
                 </li>
               ))}
@@ -115,15 +115,15 @@ export default function OnlineGuests({ data, router, onRouter, onOpenRouter }: {
 
 const Who = ({ row: { guest } }: { row: Row }) => (
   <>
-    <span className="font-mono font-medium text-gray-900 dark:text-white break-all">{guest.user || '—'}</span>
-    <span className="block text-xs text-gray-500 dark:text-slate-400">{KINDS[guest.kind]}</span>
+    <span className="font-mono font-medium text-ink break-all">{guest.user || '—'}</span>
+    <span className="block text-xs text-ink-3">{KINDS[guest.kind]}</span>
   </>
 );
 
 const Where = ({ row: { router }, onOpen }: { row: Row; onOpen: (id: number) => void }) => (
   <>
     <button className={clsx(LINK, 'text-left max-w-full break-words whitespace-normal')} onClick={() => onOpen(router.id)}>{router.name}</button>
-    {router.site_name && <span className="block text-xs text-gray-500 dark:text-slate-400">{router.site_name}</span>}
+    {router.site_name && <span className="block text-xs text-ink-3">{router.site_name}</span>}
   </>
 );
 
@@ -132,7 +132,7 @@ function Time({ guest }: { guest: HotspotGuest }) {
   return (
     <>
       <span title={formatDateTime(guest.since)}>{`Online há ${timeTo(guest.since)}`}</span>
-      <span className="block text-xs text-gray-500 dark:text-slate-400" title={guest.ends_at ? formatDateTime(guest.ends_at) : undefined}>
+      <span className="block text-xs text-ink-3" title={guest.ends_at ? formatDateTime(guest.ends_at) : undefined}>
         {guest.ends_at ? `Termina em ${timeTo(guest.ends_at)}` : 'Sem hora para terminar'}
       </span>
     </>
@@ -140,7 +140,7 @@ function Time({ guest }: { guest: HotspotGuest }) {
 }
 
 const Traffic = ({ guest }: { guest: HotspotGuest }) => (
-  <>{`Baixou ${dataLabel(guest.downloaded)}`}<span className="block text-xs text-gray-500 dark:text-slate-400">{`Enviou ${dataLabel(guest.uploaded)}`}</span></>
+  <>{`Baixou ${dataLabel(guest.downloaded)}`}<span className="block text-xs text-ink-3">{`Enviou ${dataLabel(guest.uploaded)}`}</span></>
 );
 
 function Actions({ row, onLeave, onRecord }: { row: Row; onLeave: (row: Row) => void; onRecord: (row: Row) => void }) {
@@ -165,8 +165,8 @@ function LeaveDialog({ row: { guest, router }, onClose }: { row: Row; onClose: (
     },
   });
   const choice = (block: boolean, title: string, note: string, className: string) => (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-gray-200 dark:border-slate-700 p-4">
-      <p className="text-sm text-gray-700 dark:text-slate-300 flex-1">{note}</p>
+    <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-line p-4">
+      <p className="text-sm text-ink-2 flex-1">{note}</p>
       <button className={clsx(className, 'whitespace-nowrap')} disabled={leave.isPending} onClick={() => leave.mutate(block)}>
         {leave.isPending && leave.variables === block ? 'Aguarde…' : title}
       </button>
@@ -174,7 +174,7 @@ function LeaveDialog({ row: { guest, router }, onClose }: { row: Row; onClose: (
   );
   return (
     <Dialog title={`Desconectar ${guest.user}`} onClose={onClose}>
-      <p className="text-sm text-gray-700 dark:text-slate-300">{`Está no roteador ${router.name}, com o IP ${guest.ip}.`}</p>
+      <p className="text-sm text-ink-2">{`Está no roteador ${router.name}, com o IP ${guest.ip}.`}</p>
       {choice(false, 'Só desconectar', 'Sai da internet agora, mas pode entrar de novo com o mesmo acesso enquanto ele valer.', 'btn-secondary')}
       {choice(true, 'Encerrar o acesso', 'Sai agora, e o acesso deixa de valer em todos os aparelhos que o usam.', 'btn-danger')}
       {leave.error && <Failure>{errorText(leave.error, 'Não foi possível desconectar.')}</Failure>}

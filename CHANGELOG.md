@@ -6,6 +6,16 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.32.0 - 2026-12-27
+
+### Novidades
+- **Pagamentos** com painel próprio: recebido, conversão das cobranças em venda, valor não pago e tempo até pagar, comparados com o período anterior. Gráfico das cobranças pagas e não pagas, por dia, semana ou mês, e a situação de todas. Tocar em uma situação filtra a lista, que se atualiza sozinha.
+
+### Melhorias
+- **Financeiro WiFi**: o período, o roteador e o tipo de venda ficam escolhidos ao trocar entre Resumo, Faturamento e Pagamentos. Pagamentos também aceita as datas à sua escolha.
+- **Histórico de uso**: a situação dos acessos aparece em um quadro, que também filtra a lista.
+- **Planos**: cada plano mostra quanto vendeu nos últimos 30 dias.
+
 ## 2.31.1 - 2026-12-27
 
 ### Melhorias

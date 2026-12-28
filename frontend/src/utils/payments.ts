@@ -1,4 +1,4 @@
-import type { HotspotPayment } from '../services/api';
+import type { Charges, HotspotPayment } from '../services/api';
 
 export type Period = 'today' | '7' | '30' | 'month' | 'all';
 export const PERIODS: Record<Period, string> = { today: 'Hoje', 7: 'Últimos 7 dias', 30: 'Últimos 30 dias', month: 'Este mês', all: 'Desde o início' };
@@ -8,6 +8,27 @@ export function periodStart(period: Period, now = new Date()): string | null {
   if (period === 'all') return null;
   const day = period === 'month' ? 1 : now.getDate() - (period === 'today' ? 0 : Number(period) - 1);
   return new Date(now.getFullYear(), now.getMonth(), day).toISOString();
+}
+
+export const NO_CHARGE = { paid: 0, unpaid: 0, paid_cents: 0 };
+
+/** The charges added up. One still waiting counts neither for nor against the rate, nor one that never got a Pix. */
+export function chargesOf({ states }: Pick<Charges, 'states'>): { received: number; paid: number; expired: number; lost: number; closed: number; /** In percent; null with nothing closed. */ rate: number | null } {
+  const sum = (names: string[], of: 'count' | 'cents' | 'refunded_cents') => states.reduce((n, s) => (names.includes(s.name) ? n + s[of] : n), 0);
+  const sold = ['paid', 'refunded'];
+  const paid = sum(sold, 'count');
+  const expired = sum(['expired'], 'count');
+  const closed = paid + expired;
+  return { received: sum(sold, 'cents') - sum(sold, 'refunded_cents'), paid, expired, lost: sum(['expired'], 'cents'), closed, rate: closed ? Math.round((paid / closed) * 100) : null };
+}
+
+/** "45 s", "2 min 10 s", "1 h 5 min": how long somebody took to pay. */
+export function waitLabel(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s} s`;
+  if (s < 3600) return s % 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s / 60} min`;
+  const minutes = Math.round(s / 60);
+  return minutes % 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes / 60} h`;
 }
 
 /** A cell as a spreadsheet in Brazil reads it, and never as a formula. */

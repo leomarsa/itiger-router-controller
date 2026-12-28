@@ -107,7 +107,9 @@ depois do pagamento; enquanto ela não chega, a tela diz quantas faltam. Taxa de
 
 A aba **Pagamentos**, só para o administrador geral, mostra cada cobrança com data, plano, roteador, valor e situação, e os
 totais do período. A busca aceita o número que aparece na página da compra, o código no gateway e o código de acesso.
-**Baixar planilha** gera um arquivo com o que está filtrado. As vendas de teste ficam separadas das de verdade.
+No alto, ela mostra o recebido, a
+conversão (das cobranças pagas ou vencidas, quantas foram pagas), o valor que venceu sem pagamento, o tempo que metade de quem
+paga leva, no máximo, e as cobranças por dia. Tocar em uma situação filtra a lista. **Baixar planilha** gera um arquivo com o que está filtrado. As vendas de teste ficam separadas das de verdade.
 
 O valor recebido desta aba não desconta a taxa do gateway. A devolução é feita no site do gateway: o painel a reconhece sozinho por
 180 dias depois do pagamento, ou na hora com **Conferir no gateway**. A devolução não corta o acesso.

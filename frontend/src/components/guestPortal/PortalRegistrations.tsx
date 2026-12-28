@@ -18,8 +18,8 @@ const KINDS: Record<string, string> = { voucher: 'Voucher', free: 'Grátis', pix
 const REQUESTS: Record<GuestDataRequest['kind'], string> = {
   acesso: 'Ver os dados', correcao: 'Corrigir os dados', exclusao: 'Apagar os dados', outro: 'Outro assunto',
 };
-const TH = 'px-4 py-2.5 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase';
-const TD = 'px-4 py-2.5 text-sm text-gray-700 dark:text-slate-300 whitespace-nowrap';
+const TH = 'px-4 py-2.5 text-left text-xs font-semibold text-ink-3 uppercase';
+const TD = 'px-4 py-2.5 text-sm text-ink-2 whitespace-nowrap';
 
 export default function PortalRegistrations({ deviceId }: { deviceId: number }) {
   const id = useId();
@@ -42,10 +42,10 @@ export default function PortalRegistrations({ deviceId }: { deviceId: number }) 
     <div className="space-y-5">
       <Requests deviceId={deviceId} onFind={find} />
       <div className="card overflow-hidden">
-        <form className="p-4 flex flex-wrap items-end gap-2 border-b border-gray-200 dark:border-slate-700" onSubmit={(e) => { e.preventDefault(); setCpf(typed.replace(/\D/g, '')); }}>
+        <form className="p-4 flex flex-wrap items-end gap-2 border-b border-line" onSubmit={(e) => { e.preventDefault(); setCpf(typed.replace(/\D/g, '')); }}>
           <div className="mr-auto">
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Visitantes cadastrados</h3>
-            <p className="text-xs text-gray-500 dark:text-slate-400">Cada consulta fica registrada na auditoria, com o seu usuário.</p>
+            <h3 className="text-sm font-semibold text-ink">Visitantes cadastrados</h3>
+            <p className="text-xs text-ink-3">Cada consulta fica registrada na auditoria, com o seu usuário.</p>
           </div>
           <div>
             <label className="label" htmlFor={`${id}-cpf`}>Buscar por CPF</label>
@@ -55,15 +55,15 @@ export default function PortalRegistrations({ deviceId }: { deviceId: number }) 
           {cpf && <button type="button" className="btn-secondary" onClick={() => find('')}>Mostrar todos</button>}
         </form>
         {list.error ? <div className="p-5"><Failure>{errorText(list.error, 'Não foi possível abrir os cadastros.')}</Failure></div>
-          : list.isLoading ? <p className="p-6 text-center text-sm text-gray-500 dark:text-slate-400">Carregando…</p>
-          : rows.length === 0 ? <p className="p-6 text-center text-sm text-gray-500 dark:text-slate-400">{cpf ? 'Nenhum cadastro com esse CPF.' : 'Nenhum visitante cadastrado ainda.'}</p>
+          : list.isLoading ? <p className="p-6 text-center text-sm text-ink-3">Carregando…</p>
+          : rows.length === 0 ? <p className="p-6 text-center text-sm text-ink-3">{cpf ? 'Nenhum cadastro com esse CPF.' : 'Nenhum visitante cadastrado ainda.'}</p>
           : (
             <div className="relative overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-gray-50 dark:bg-slate-800/40 border-b border-gray-200 dark:border-slate-700">
+                <thead className="bg-surface-2 border-b border-line">
                   <tr><th className={TH}>Visitante</th><th className={TH}>CPF</th><th className={TH}>Acesso</th><th className={TH}>Último acesso</th><th className={TH}><span className="sr-only">Ações</span></th></tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-slate-700/50">
+                <tbody className="divide-y divide-line-soft">
                   {rows.map((r) => (
                     <tr key={r.id}>
                       <td className={clsx(TD, 'font-medium')}>
@@ -129,20 +129,20 @@ export function RecordDialog({ deviceId, id, onClose }: { deviceId: number; id: 
               ['Versão dos textos', data.text ? formatDateTime(data.text.created_at) : '—'],
               ['Último acesso', formatDateTime(data.last_access_at)],
             ] as [string, string][]).map(([k, v]) => (
-              <div key={k}><dt className="text-xs text-gray-500 dark:text-slate-400">{k}</dt><dd className="text-gray-900 dark:text-white break-words">{v}</dd></div>
+              <div key={k}><dt className="text-xs text-ink-3">{k}</dt><dd className="text-ink break-words">{v}</dd></div>
             ))}
           </dl>
           {data.usage.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1">Uso dos acessos</h3>
-              <ul className="rounded-lg border border-gray-200 dark:border-slate-700 divide-y divide-gray-100 dark:divide-slate-700/50 max-h-80 overflow-y-auto text-sm text-gray-700 dark:text-slate-300">
+              <h3 className="text-sm font-semibold text-ink mb-1">Uso dos acessos</h3>
+              <ul className="rounded-lg border border-line divide-y divide-line-soft max-h-80 overflow-y-auto text-sm text-ink-2">
                 {data.usage.map((u) => (
                   <li key={u.id} className="px-4 py-3 space-y-2">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="font-medium text-gray-900 dark:text-white">{accessName(u)}</span><UsageBadge state={u.state} /><span className="font-mono text-xs sm:ml-auto">{u.code}</span></div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="font-medium text-ink">{accessName(u)}</span><UsageBadge state={u.state} /><span className="font-mono text-xs sm:ml-auto">{u.code}</span></div>
                     <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                      <div><dt className="text-xs text-gray-500 dark:text-slate-400">Tempo online</dt><dd><OnlineTime usage={u} /></dd></div>
-                      <div><dt className="text-xs text-gray-500 dark:text-slate-400">Consumo</dt><dd><DataOf down={u.downloaded} up={u.uploaded} /></dd></div>
-                      <div className="max-sm:col-span-2"><dt className="text-xs text-gray-500 dark:text-slate-400">Quanto falta</dt><dd><LeftOf usage={u} /></dd></div>
+                      <div><dt className="text-xs text-ink-3">Tempo online</dt><dd><OnlineTime usage={u} /></dd></div>
+                      <div><dt className="text-xs text-ink-3">Consumo</dt><dd><DataOf down={u.downloaded} up={u.uploaded} /></dd></div>
+                      <div className="max-sm:col-span-2"><dt className="text-xs text-ink-3">Quanto falta</dt><dd><LeftOf usage={u} /></dd></div>
                     </dl>
                   </li>
                 ))}
@@ -151,26 +151,26 @@ export function RecordDialog({ deviceId, id, onClose }: { deviceId: number; id: 
           )}
           {data.purchases.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1">Compras</h3>
-              <ul className="rounded-lg border border-gray-200 dark:border-slate-700 divide-y divide-gray-100 dark:divide-slate-700/50 max-h-64 overflow-y-auto text-sm text-gray-700 dark:text-slate-300">
+              <h3 className="text-sm font-semibold text-ink mb-1">Compras</h3>
+              <ul className="rounded-lg border border-line divide-y divide-line-soft max-h-64 overflow-y-auto text-sm text-ink-2">
                 {data.purchases.map((p) => (
                   <li key={p.id} className="px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="font-medium text-gray-900 dark:text-white">{p.plan}</span><PaymentBadge payment={p} />
+                    <span className="font-medium text-ink">{p.plan}</span><PaymentBadge payment={p} />
                     <span className="ml-auto tabular-nums font-medium">{money(p.amount_cents)}</span>
-                    <span className="basis-full text-xs text-gray-500 dark:text-slate-400">{[formatDateTime(p.paid_at ?? p.created_at), p.code].filter(Boolean).join(' · ')}</span>
+                    <span className="basis-full text-xs text-ink-3">{[formatDateTime(p.paid_at ?? p.created_at), p.code].filter(Boolean).join(' · ')}</span>
                   </li>
                 ))}
               </ul>
             </div>
           )}
           <div>
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1">Conexões</h3>
-            <p className="text-xs text-gray-500 dark:text-slate-400 mb-2">Data, duração, consumo, aparelho e endereço na rede. Os sites visitados não são registrados.</p>
-            {data.connections.length === 0 ? <p className="text-sm text-gray-500 dark:text-slate-400">Nenhuma conexão registrada.</p> : (
-              <div className="overflow-auto max-h-64 rounded-lg border border-gray-200 dark:border-slate-700">
+            <h3 className="text-sm font-semibold text-ink mb-1">Conexões</h3>
+            <p className="text-xs text-ink-3 mb-2">Data, duração, consumo, aparelho e endereço na rede. Os sites visitados não são registrados.</p>
+            {data.connections.length === 0 ? <p className="text-sm text-ink-3">Nenhuma conexão registrada.</p> : (
+              <div className="overflow-auto max-h-64 rounded-lg border border-line">
                 <table className="w-full">
                   <thead className="bg-gray-50 dark:bg-slate-800"><tr><th className={TH}>Início</th><th className={TH}>Fim</th><th className={TH}>Duração</th><th className={TH}>Consumo</th><th className={TH}>IP</th><th className={TH}>Aparelho</th></tr></thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-slate-700/50">
+                  <tbody className="divide-y divide-line-soft">
                     {data.connections.map((c) => (
                       <tr key={`${c.started_at} ${c.mac}`}><td className={TD}>{formatDateTime(c.started_at)}</td><td className={TD}>{c.ended_at ? formatDateTime(c.ended_at) : 'Online'}</td><td className={TD}>{span((new Date(c.last_seen_at).getTime() - new Date(c.started_at).getTime()) / 1000)}</td><td className={TD}><DataOf down={c.downloaded} up={c.uploaded} /></td><td className={TD}>{c.ip}</td><td className={TD}>{c.mac}</td></tr>
                     ))}
@@ -235,7 +235,7 @@ function Requests({ deviceId, onFind }: { deviceId: number; onFind: (cpf: string
   return (
     <Section title="Pedidos sobre dados pessoais" note="Vêm da página Meus dados. A lei dá 15 dias para responder. Antes de entregar ou apagar, confirme que o pedido é da própria pessoa.">
       {error && <Failure>{errorText(error, 'Não foi possível abrir os pedidos.')}</Failure>}
-      {data && waiting.length === 0 && <p className="text-sm text-gray-500 dark:text-slate-400">Nenhum pedido esperando resposta.</p>}
+      {data && waiting.length === 0 && <p className="text-sm text-ink-3">Nenhum pedido esperando resposta.</p>}
       {[...waiting, ...(closed ? answered : [])].map((r) => <Request key={r.id} deviceId={deviceId} request={r} onFind={onFind} />)}
       {answered.length > 0 && (
         <button className="text-sm text-blue-600 dark:text-blue-400 hover:underline" onClick={() => setClosed(!closed)}>
@@ -257,24 +257,24 @@ function Request({ deviceId, request: r, onFind }: { deviceId: number; request: 
   });
   const left = daysLeft(r.due_at);
   return (
-    <article className="rounded-lg border border-gray-200 dark:border-slate-700 p-4 space-y-2 text-sm text-gray-700 dark:text-slate-300">
+    <article className="rounded-lg border border-line p-4 space-y-2 text-sm text-ink-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <strong className="text-gray-900 dark:text-white">{REQUESTS[r.kind]}</strong>
-        <span className="text-xs text-gray-500 dark:text-slate-400">{`Protocolo ${r.protocol}, ${formatDateTime(r.created_at)}`}</span>
+        <strong className="text-ink">{REQUESTS[r.kind]}</strong>
+        <span className="text-xs text-ink-3">{`Protocolo ${r.protocol}, ${formatDateTime(r.created_at)}`}</span>
         {!r.closed_at && (
-          <span className={clsx('sm:ml-auto text-xs font-medium', left < 0 ? 'text-red-600 dark:text-red-400' : left <= 5 ? 'text-amber-700 dark:text-amber-400' : 'text-gray-600 dark:text-slate-300')}>
+          <span className={clsx('sm:ml-auto text-xs font-medium', left < 0 ? 'text-red-600 dark:text-red-400' : left <= 5 ? 'text-amber-700 dark:text-amber-400' : 'text-ink-2')}>
             {left < 0 ? 'Prazo vencido' : left === 0 ? 'Vence hoje' : left === 1 ? 'Falta 1 dia' : `Faltam ${left} dias`}
           </span>
         )}
       </div>
       <p className="break-words">{`${r.data.name}, CPF ${formatCpf(r.data.cpf)}. Responder em: ${r.data.contact}`}</p>
       {r.data.message && <p className="whitespace-pre-line break-words">{r.data.message}</p>}
-      {r.closed_at ? <p className="text-xs text-gray-500 dark:text-slate-400 break-words">{`Respondido por ${r.closed_by ?? ''} em ${formatDateTime(r.closed_at)}: ${r.answer ?? ''}`}</p> : (
+      {r.closed_at ? <p className="text-xs text-ink-3 break-words">{`Respondido por ${r.closed_by ?? ''} em ${formatDateTime(r.closed_at)}: ${r.answer ?? ''}`}</p> : (
         <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); close.mutate(); }}>
           <button type="button" className="text-blue-600 dark:text-blue-400 hover:underline" onClick={() => onFind(r.data.cpf)}>Achar o cadastro desta pessoa</button>
           <label className="label" htmlFor={`${id}-answer`}>O que você fez e respondeu ao visitante</label>
           <textarea id={`${id}-answer`} className="input w-full" rows={2} maxLength={1000} value={answer} onChange={(e) => setAnswer(e.target.value)} />
-          <p className="text-xs text-gray-500 dark:text-slate-400">O sistema não manda esta resposta: fale com a pessoa pelo contato acima.</p>
+          <p className="text-xs text-ink-3">O sistema não manda esta resposta: fale com a pessoa pelo contato acima.</p>
           {close.error && <Failure>{errorText(close.error, 'Não foi possível salvar.')}</Failure>}
           <button className="btn-secondary" disabled={close.isPending || answer.trim().length < 3}>Marcar como respondido</button>
         </form>

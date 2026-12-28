@@ -20,10 +20,10 @@ describe('finance', () => {
   it('shows the days, weeks and months without a sale too', () => {
     const sold = { ...NOTHING, name: '2026-03-30', sales: 1 };
     const week = spanOf('7', none, now)!;
-    expect(timeline([sold], week, 'day').map((g) => [g.name, g.sales])).toEqual([['2026-03-25', 0], ['2026-03-26', 0], ['2026-03-27', 0], ['2026-03-28', 0], ['2026-03-29', 0], ['2026-03-30', 1], ['2026-03-31', 0]]);
-    expect(timeline([sold], week, 'week').map((g) => [g.name, g.sales])).toEqual([['2026-03-23', 0], ['2026-03-30', 1]]);
-    expect(timeline([{ ...sold, name: '2025-12' }], spanOf('all', none, now)!, 'month').map((g) => g.name)).toEqual(['2025-12', '2026-01', '2026-02', '2026-03']);
-    expect(timeline([], spanOf('all', none, now)!, 'month')).toEqual([]);
+    expect(timeline([sold], week, 'day', NOTHING).map((g) => [g.name, g.sales])).toEqual([['2026-03-25', 0], ['2026-03-26', 0], ['2026-03-27', 0], ['2026-03-28', 0], ['2026-03-29', 0], ['2026-03-30', 1], ['2026-03-31', 0]]);
+    expect(timeline([sold], week, 'week', NOTHING).map((g) => [g.name, g.sales])).toEqual([['2026-03-23', 0], ['2026-03-30', 1]]);
+    expect(timeline([{ ...sold, name: '2025-12' }], spanOf('all', none, now)!, 'month', NOTHING).map((g) => g.name)).toEqual(['2025-12', '2026-01', '2026-02', '2026-03']);
+    expect(timeline([], spanOf('all', none, now)!, 'month', NOTHING)).toEqual([]);
     expect(bucketsFor(week)).toEqual(['day']);
   });
   it('says how much it changed only against something', () => {
