@@ -6,6 +6,11 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.34.2 - 2026-12-28
+
+### Improvements
+- **Guest page**: redone top on the registration and payment screens. The logo and the name are no longer squeezed, even with a wide logo, and the chosen plan, with its price, has a card of its own.
+
 ## 2.34.1 - 2026-12-28
 
 ### Improvements

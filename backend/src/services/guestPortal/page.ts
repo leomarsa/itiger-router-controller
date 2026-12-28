@@ -46,7 +46,7 @@ const LOOKS: Record<Template, Look> = {
   pousada: {
     dark: false, fonts: ['lora', 'figtree-400', 'figtree-600'], body: 'Figtree', head: '600 30px/1.15 Lora,Georgia,serif', strong: 600,
     bg: '#fff', ink: '#17302a', soft: '#48615a', line: '#7f9a92', field: '#fff', radius: 10, accent: '#2f6557', onAccent: '#fff', link: '#2f6557', bad: '#b42318',
-    css: '.hero{height:270px;position:relative;background:#cfe4ea}.hero>svg{position:absolute;inset:0;width:100%;height:100%}.hero .brand{position:absolute;left:20px;top:20px;padding:8px 14px 8px 8px;border-radius:12px;background:#fff;color:#17302a}.brand{font:600 19px/1.2 Lora,Georgia,serif}.step2 .top{background:#cfe4ea;color:#17302a}',
+    css: '.hero{height:270px;position:relative;background:#cfe4ea}.hero>svg{position:absolute;inset:0;width:100%;height:100%}.hero .brand{position:absolute;left:20px;top:20px;max-width:calc(100% - 40px);padding:8px 14px 8px 8px;border-radius:12px;background:#fff;color:#17302a}.brand{font:600 19px/1.2 Lora,Georgia,serif}.page:not(.step1) .top{background:#cfe4ea;color:#17302a}',
   },
   comercio: {
     dark: false, fonts: ['bricolage-500', 'bricolage-800'], body: 'Bricolage Grotesque', head: '800 32px/1.06 Bricolage Grotesque,system-ui,sans-serif', strong: 800,
@@ -56,7 +56,7 @@ const LOOKS: Record<Template, Look> = {
   evento: {
     dark: true, fonts: ['condensed-700', 'condensed-800', 'barlow-400', 'barlow-600'], body: 'Barlow', head: '700 34px/1.04 Barlow Condensed,sans-serif', strong: 600,
     bg: '#170b16', ink: '#fff', soft: '#d9c7d6', line: '#8b6a86', field: '#241322', radius: 6, accent: '#ffb21a', onAccent: '#170b16', link: '#ffb21a', bad: '#ff9d8f',
-    css: '.hero{min-height:300px;position:relative;background:#3a1230;overflow:hidden}.hero>svg{position:absolute;inset:0;width:100%;height:100%}.hero .brand{position:absolute;left:22px;top:22px}.big{position:absolute;left:22px;right:22px;top:82px;margin:0;font:800 56px/.88 Barlow Condensed,Impact,sans-serif;text-transform:uppercase;overflow-wrap:anywhere}.brand{font:700 25px/1 Barlow Condensed,sans-serif}.step2 .top{background:#3a1230}.step2 h1{font:800 42px/.96 Barlow Condensed,sans-serif;text-transform:uppercase}.main{font:700 22px Barlow Condensed,sans-serif}',
+    css: '.hero{min-height:300px;position:relative;background:#3a1230;overflow:hidden}.hero>svg{position:absolute;inset:0;width:100%;height:100%}.hero .brand{position:absolute;left:22px;top:22px;max-width:calc(100% - 44px)}.big{position:absolute;left:22px;right:22px;top:82px;margin:0;font:800 56px/.88 Barlow Condensed,Impact,sans-serif;text-transform:uppercase;overflow-wrap:anywhere}.brand{font:700 25px/1 Barlow Condensed,sans-serif}.step2 .top{background:#3a1230}.step2 h1{font:800 42px/.96 Barlow Condensed,sans-serif;text-transform:uppercase}.main{font:700 22px Barlow Condensed,sans-serif}',
   },
   minimalista: {
     dark: true, fonts: ['geist-400', 'geist-600'], body: 'Geist', head: '400 36px/1.08 Geist,system-ui,sans-serif', strong: 600,
@@ -94,7 +94,7 @@ function css(c: PortalConfig, fontUrl: (key: string) => string): string {
   }).join('');
   return `${faces}*{box-sizing:border-box}html{color-scheme:${k.dark ? 'dark' : 'light'}}body{margin:0;background:${k.bg};color:${k.ink};font:16px/1.45 "${k.body}",system-ui,sans-serif}
 .page{max-width:460px;min-height:100vh;min-height:100dvh;margin:0 auto;display:flex;flex-direction:column}[hidden]{display:none!important}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;font-size:14px}.brand{display:flex;align-items:center;gap:11px;overflow-wrap:anywhere}.brand img{height:42px;width:auto;max-width:150px;object-fit:contain;display:block}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;font-size:14px}.brand{display:flex;align-items:center;gap:14px;min-width:0;max-width:100%}.brand span{min-width:0;overflow-wrap:break-word}.brand img{flex:none;height:42px;width:auto;max-width:150px;object-fit:contain;display:block}
 .in{flex:1;display:flex;flex-direction:column;gap:14px;padding:22px 22px 20px}h1{margin:0;font:${k.head};overflow-wrap:anywhere}p{margin:0}.soft{color:${k.soft}}.small{font-size:14px}.push{margin-top:auto}
 label{display:block;margin-bottom:5px;font-size:14px;font-weight:${k.strong}}input,textarea,select{width:100%;min-height:48px;padding:0 13px;border:1.5px solid ${k.line};border-radius:${k.radius}px;background:${k.field};color:${k.ink};font:inherit}textarea{padding:10px 13px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two>div{min-width:0}.check{display:flex;gap:10px;margin:0;font-weight:400;font-size:14px;line-height:1.4}.check input{width:22px;min-height:22px;height:22px;flex:none;margin:0;accent-color:${k.dark ? k.link : accent}}
@@ -118,7 +118,7 @@ function frame(c: PortalConfig, o: PageOptions, title: string, body: string, scr
 <title>${esc(title)}</title><style nonce="${o.nonce}">${css(c, o.fontUrl)}</style></head><body>${body}${script ? '<script src="/estatico/visitante.js" defer></script>' : ''}</body></html>`;
 }
 
-const brand = (c: PortalConfig, o: PageOptions): string => `<span class="brand"><img src="${o.logo ?? TIGER}" alt="">${esc(c.brand)}</span>`;
+const brand = (c: PortalConfig, o: PageOptions): string => `<span class="brand"><img src="${o.logo ?? TIGER}" alt="">${c.brand ? `<span>${esc(c.brand)}</span>` : ''}</span>`;
 
 function hero(c: PortalConfig, o: PageOptions): string {
   const b = brand(c, o);
@@ -184,14 +184,14 @@ export function guestPage(c: PortalConfig, o: PageOptions, s: GuestState): strin
 <main class="in"><h1>${esc(c.title)}</h1>${c.subtitle ? `<p class="soft">${esc(c.subtitle)}</p>` : ''}
 <p class="bad box" id="erro1" role="alert"${s.error ? '' : ' hidden'}>${esc(s.error)}</p>
 ${s.sale ? `<a class="button main" href="${o.base}/compra/${esc(s.sale.public_id)}">${s.sale.status === 'paid' ? 'Continuar com o plano' : 'Terminar de pagar o plano'} ${esc(s.sale.plan.name)}</a>` : ''}
-${plans.length > 0 ? `<p class="soft">Escolha um plano e pague com Pix.</p>${plans.map((p) => `<button type="button" class="plan" data-plan="${p.id}" data-resumo="${esc(`${p.name}, ${money(p.price_cents)}`)}"><span><b>${together(p.name)}</b><span class="small soft">${together(offered(p))}</span><span class="small soft">${esc(countsShort(p))}</span></span><b>${money(p.price_cents)}</b></button>`).join('')}` : ''}
+${plans.length > 0 ? `<p class="soft">Escolha um plano e pague com Pix.</p>${plans.map((p) => `<button type="button" class="plan" data-plan="${p.id}" data-resumo="${esc(p.name)}" data-preco="${money(p.price_cents)}"><span><b>${together(p.name)}</b><span class="small soft">${together(offered(p))}</span><span class="small soft">${esc(countsShort(p))}</span></span><b>${money(p.price_cents)}</b></button>`).join('')}` : ''}
 ${typed ? `${code}<button type="button" class="${plans.length > 0 ? '' : 'main'}" id="com-codigo">Entrar com o código</button>` : ''}
 ${c.free ? `<button type="button" class="${only ? 'main' : ''}" id="gratis">Usar ${duration(c.free_minutes)} grátis</button>` : ''}
 ${s.registered ? '<button type="button" class="plain" id="outra-pessoa">Outra pessoa vai usar este aparelho</button>' : ''}
 <div class="push small soft">${c.footer ? `<p>${esc(c.footer)}</p>` : ''}${help ? `<p>Precisa de ajuda? WhatsApp <a href="${help.url}">${help.number}</a></p>` : ''}<p><a href="${o.base}/privacidade">Privacidade</a> · <a href="${o.base}/termos">Termos de uso</a> · <a href="${o.base}/meus-dados">Meus dados</a></p></div>
 <noscript><p class="bad box">Ative o JavaScript do navegador para entrar.</p></noscript></main></div>
-<form class="page step2" id="passo2" novalidate${second ? '' : ' hidden'}><header class="top">${brand(c, o)}<span id="resumo">${only ? 'Acesso grátis' : 'Com código'}</span></header>
-<main class="in"><h1>Seus dados</h1>
+<form class="page step2" id="passo2" novalidate${second ? '' : ' hidden'}><header class="top">${brand(c, o)}</header>
+<main class="in"><h1>Seus dados</h1><div class="sum"><span><b id="resumo">${only ? 'Acesso grátis' : 'Entrar com o código'}</b></span><b id="resumo-preco"></b></div>
 <div><label for="nome">Nome completo</label><input id="nome" autocomplete="name" maxlength="120"></div>
 <div class="two"><div><label for="cpf">CPF</label><input id="cpf" inputmode="numeric" autocomplete="off" maxlength="14"><p class="bad" id="cpf-aviso" role="status"></p></div><div><label for="celular">Celular</label><input id="celular" type="tel" autocomplete="tel-national" maxlength="20"></div></div>
 ${c.pix ? '<div id="email-campo" hidden><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" maxlength="120"><p class="small soft">O Mercado Pago pede um e-mail para gerar o Pix.</p></div>' : ''}
@@ -208,11 +208,11 @@ export type SaleState = 'pending' | 'releasing' | 'ready' | 'over';
 export const saleState = (p: Pick<Purchase, 'status' | 'delivered_at' | 'pix_code'>): SaleState =>
   (p.status === 'paid' ? (p.delivered_at ? 'ready' : 'releasing') : p.status === 'pending' && p.pix_code ? 'pending' : 'over');
 
-/** One sale: pay it, wait for it, or go in with it. */
 /** What happens when the minutes to pay are over, said on the page and by WhatsApp. */
 export const afterPayTime = (c: Pick<PortalConfig, 'pix_whatsapp'>): string =>
   `Depois disso, a internet é bloqueada de novo. O voucher só é ${c.pix_whatsapp ? 'enviado por WhatsApp' : 'liberado, na página da compra,'} após a confirmação do pagamento.`;
 
+/** One sale: pay it, wait for it, or go in with it. */
 export function salePage(c: PortalConfig, o: PageOptions, p: Purchase, qr: string, online: Date | null = null, entered = false): string {
   const state = saleState(p);
   const back = `${o.base}?${new URLSearchParams({ mac: p.mac ?? '', link: p.link })}`;
@@ -221,7 +221,7 @@ export function salePage(c: PortalConfig, o: PageOptions, p: Purchase, qr: strin
   const seller = `<div class="push small soft"><p>Vendido por ${esc(c.controller)}, ${c.document.length === 11 ? 'CPF' : 'CNPJ'} ${esc(formatDocument(c.document))}. ${esc(c.seller_address)}. Atendimento: ${help ? `WhatsApp <a href="${help.url}">${help.number}</a> ou ` : ''}${esc(c.contact)}.</p><p>Você pode desistir da compra em até 7 dias (Código de Defesa do Consumidor, art. 49). Peça pelo atendimento e informe o número ${esc(p.public_id.slice(0, 8))}.</p><p><a href="${o.base}/termos">Termos de uso</a> · <a href="${o.base}/privacidade">Privacidade</a></p></div>`;
   const bad = '<p class="bad box" id="erro" role="alert" hidden></p>';
   const inside = {
-    pending: `<h1>Pague com Pix</h1>${plan}
+    pending: `<h1>Pague com Pix</h1>${plan}<p class="small soft" id="vence" data-em="${p.expires_at.toISOString()}"></p>
 <label for="pix">Pix copia e cola</label><textarea id="pix" rows="3" readonly>${esc(p.pix_code)}</textarea>${bad}
 ${online ? `<div class="on" id="livre" role="status" data-falta="${Math.max(1, Math.round((online.getTime() - Date.now()) / 1000))}"><b>Internet liberada</b> <span id="livre-ate"></span><br>Abra o app do seu banco, escolha Pix copia e cola e pague. ${afterPayTime(c)}</div>` : ''}
 <div id="pedir"${online ? ' hidden' : ''}><div class="on"><b>Acesso temporário de ${c.pix_minutes} minutos</b><br>É o tempo para abrir o app do seu banco e pagar. ${afterPayTime(c)}</div><button type="button" class="main" id="navegar">Copiar o código e liberar a internet</button>
@@ -233,7 +233,7 @@ ${p.charge_message === 'sent' ? '<p class="small soft">Também enviamos o Pix pa
     ready: `<h1>Pagamento confirmado</h1>${plan}<p>Este é o seu código. Guarde: ele serve para entrar de novo${p.plan.max_devices > 1 ? ` e em até ${p.plan.max_devices} aparelhos` : ''}.</p><p class="code">${esc(p.code)}</p>${p.whatsapp === 'sent' ? '<p class="small soft">Também enviamos o código para o WhatsApp do seu cadastro.</p>' : ''}${bad}${entered ? '<div class="on" role="status"><b>Você está na internet.</b> Pode fechar esta página e navegar.</div><button type="button" class="plain" id="entrar">Não abriu? Entrar de novo</button>' : '<button type="button" class="main" id="entrar">Entrar na internet</button>'}`,
     over: `<h1>Este Pix venceu</h1>${plan}<p>Nada foi cobrado. Se você pagou agora há pouco, espere um minuto e abra esta página de novo.</p><a class="button main" href="${esc(back)}">Escolher o plano de novo</a>`,
   }[state];
-  return frame(c, o, 'Sua compra', `<div class="page" id="compra" data-base="${esc(`${o.base}/compra/${p.public_id}`)}" data-estado="${state}"><header class="top">${brand(c, o)}${state === 'pending' ? `<span id="vence" data-em="${p.expires_at.toISOString()}"></span>` : ''}</header>
+  return frame(c, o, 'Sua compra', `<div class="page" id="compra" data-base="${esc(`${o.base}/compra/${p.public_id}`)}" data-estado="${state}"><header class="top">${brand(c, o)}</header>
 ${p.test ? '<p class="test">Venda de teste, sem dinheiro de verdade</p>' : ''}<main class="in">${inside}${seller}</main></div>`, true);
 }
 
@@ -306,7 +306,7 @@ export const SCRIPT = `(function () {
         send(sale.dataset.base + path, {}).then(function (d) { location.href = d.go; }).catch(function (err) { show($('erro'), err.message); button.disabled = false; });
       });
     };
-    if ($('vence')) $('vence').textContent = 'Vale\u00a0até\u00a0' + new Date($('vence').dataset.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    if ($('vence')) $('vence').textContent = 'Este Pix vale até as ' + new Date($('vence').dataset.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     var copy = function () {
       var button = $('copiar'), box = $('pix');
       var done = function () { button.textContent = 'Código copiado'; setTimeout(function () { button.textContent = 'Só copiar o código'; }, 3000); };
@@ -345,12 +345,13 @@ export const SCRIPT = `(function () {
     if (kind === 'pix') body.plan = plan;
     send(base + (kind === 'pix' ? '/comprar' : '/entrar'), body).then(function (d) { location.href = d.go || d.page; }).catch(function (err) { show(box, err.message); button.disabled = false; });
   }
-  function choose(which, button, words) {
+  function choose(which, button, words, price) {
     kind = which;
     if (kind === 'voucher' && !value('codigo')) { show($('erro1'), 'Digite o código que você recebeu.'); $('codigo').focus(); return; }
     if (registered && (kind !== 'pix' || email)) { enter({}, $('erro1'), button); return; }
     show($('erro1'), '');
-    $('resumo').textContent = words || (kind === 'free' ? 'Acesso grátis' : 'Com código');
+    $('resumo').textContent = words || (kind === 'free' ? 'Acesso grátis' : 'Entrar com o código');
+    $('resumo-preco').textContent = price || '';
     if ($('email-campo')) $('email-campo').hidden = kind !== 'pix';
     one.hidden = true; two.hidden = false; window.scrollTo(0, 0); $('nome').focus();
   }
@@ -358,7 +359,7 @@ export const SCRIPT = `(function () {
   if ($('codigo')) $('codigo').addEventListener('keydown', function (e) { if (e.key === 'Enter') choose('voucher', $('com-codigo')); });
   if ($('gratis')) $('gratis').addEventListener('click', function () { choose('free', this); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-plan]'), function (b) {
-    b.addEventListener('click', function () { plan = Number(b.dataset.plan); choose('pix', b, b.dataset.resumo); });
+    b.addEventListener('click', function () { plan = Number(b.dataset.plan); choose('pix', b, b.dataset.resumo, b.dataset.preco); });
   });
   if ($('outra-pessoa')) $('outra-pessoa').addEventListener('click', function () { registered = false; this.hidden = true; });
   $('voltar').addEventListener('click', function () { two.hidden = true; one.hidden = false; });

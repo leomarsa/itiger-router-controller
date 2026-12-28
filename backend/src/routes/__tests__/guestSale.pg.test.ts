@@ -178,7 +178,8 @@ suite('selling by Pix', () => {
     const page = await open();
     const front = (await request(guests).get(page)).text;
     expect(front).toContain(`data-plan="${plan}"`);
-    expect(front).toMatch(/R\$.8,90/);
+    expect(front).toMatch(/data-resumo="Um dia" data-preco="R\$.8,90"/);
+    expect(front).toMatch(/id="passo2"[\s\S]*<\/header>[\s\S]*id="resumo"/);
     const r = await buy(page, GUEST);
     expect(r.status).toBe(201);
     const [order] = [...orders.values()];

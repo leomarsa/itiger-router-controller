@@ -6,6 +6,11 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.34.2 - 2026-12-28
+
+### Melhorias
+- **Página do visitante**: topo refeito nas telas de cadastro e de pagamento. A logo e o nome não se espremem mais, mesmo com uma logo larga, e o plano escolhido, com o preço, fica em um quadro próprio.
+
 ## 2.34.1 - 2026-12-28
 
 ### Melhorias
