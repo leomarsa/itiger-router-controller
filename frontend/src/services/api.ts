@@ -248,7 +248,8 @@ export type PaymentState = 'pending' | 'paid' | 'refunded' | 'expired' | 'failed
 export interface HotspotPayment {
   id: number; number: string; state: PaymentState; test: boolean; provider: GatewayProvider; gateway: string | null; external_id: string | null;
   place: string; device_id: number | null; registration_id: number | null;
-  plan: string; amount_cents: number; refunded_cents: number; fee_cents: number | null; code: string | null; whatsapp: 'waiting' | 'sent' | 'failed' | null;
+  plan: string; amount_cents: number; refunded_cents: number; fee_cents: number | null; code: string | null;
+  charge_message: 'waiting' | 'sent' | 'failed' | 'off' | 'unseen' | 'limit' | null; whatsapp: 'waiting' | 'sent' | 'failed' | null; warning: 'waiting' | 'sent' | 'failed' | null;
   created_at: string; paid_at: string | null; delivered_at: string | null;
 }
 export interface PaymentFilter { from?: string | null; state?: PaymentState | ''; device_id?: number | null; text?: string; test?: boolean; /** Paid sales only, by the day they were paid. */ by_payment?: boolean; to?: string | null }

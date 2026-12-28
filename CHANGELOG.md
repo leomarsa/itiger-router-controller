@@ -6,6 +6,12 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.34.3 - 2026-12-28
+
+### Melhorias
+- **Pagamentos**: cada venda mostra se o Pix, o código e o aviso do fim foram enviados por WhatsApp e, quando o Pix não foi, o motivo.
+- **Pix por WhatsApp**: a mensagem depende de menos consultas ao roteador, um novo toque no botão tenta de novo quando ela não saiu, e o limite por número passou para 5 por hora.
+
 ## 2.34.2 - 2026-12-28
 
 ### Melhorias

@@ -22,7 +22,9 @@ export interface Payment {
   plan: string; amount_cents: number; refunded_cents: number;
   /** What the gateway kept; null while it hasn't said. */
   fee_cents: number | null;
-  code: string | null; whatsapp: string | null;
+  code: string | null;
+  /** By WhatsApp: the Pix to pay, the code, and the warning before the end. */
+  charge_message: string | null; whatsapp: string | null; warning: string | null;
   created_at: Date; paid_at: Date | null; delivered_at: Date | null;
 }
 export interface PaymentTotals {
@@ -40,7 +42,7 @@ export class PaymentFilterError extends Error {}
 const STATE = `CASE WHEN p.status = 'paid' AND p.refunded_cents >= p.amount_cents THEN 'refunded'
                     WHEN p.status = 'pending' AND p.expires_at < NOW() THEN 'expired' ELSE p.status END`;
 const SELECT = `SELECT p.id, LEFT(p.public_id, 8) AS number, ${STATE} AS state, p.test, p.provider, g.name AS gateway, p.external_id, p.place, p.device_id,
-    p.registration_id, p.plan->>'name' AS plan, p.amount_cents, p.refunded_cents, p.fee_cents, p.code, p.whatsapp, p.created_at, p.paid_at, p.delivered_at
+    p.registration_id, p.plan->>'name' AS plan, p.amount_cents, p.refunded_cents, p.fee_cents, p.code, p.charge_message, p.whatsapp, p.warning, p.created_at, p.paid_at, p.delivered_at
   FROM guest_purchases p LEFT JOIN payment_gateways g ON g.id = p.gateway_id`;
 
 /** Rows in one file: some years of a busy place. */

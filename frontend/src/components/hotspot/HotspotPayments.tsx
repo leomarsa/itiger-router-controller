@@ -133,6 +133,10 @@ const Open = ({ payment, onOpen }: { payment: HotspotPayment; onOpen: (p: Hotspo
 );
 
 const WHATSAPP = { waiting: 'Aguardando envio', sent: 'Enviado', failed: 'Não foi possível enviar' };
+const CHARGE_MESSAGE = {
+  ...WHATSAPP, off: 'Não enviado: a opção está desligada na Página do visitante',
+  unseen: 'Não enviado: o roteador não encontrou o celular no hotspot', limit: 'Não enviado: este número já recebeu muitas mensagens',
+};
 
 function PaymentDialog({ payment, onClose, onRecord }: { payment: HotspotPayment; onClose: () => void; onRecord: () => void }) {
   const qc = useQueryClient();
@@ -151,7 +155,8 @@ function PaymentDialog({ payment, onClose, onRecord }: { payment: HotspotPayment
         {([
           ['Plano', p.plan], ['Roteador', p.place], ['Criado em', formatDateTime(p.created_at)], ['Pago em', p.paid_at && formatDateTime(p.paid_at)],
           ['Devolvido', p.refunded_cents > 0 && money(p.refunded_cents)], ['Taxa do gateway', p.fee_cents !== null && money(p.fee_cents)], ['Líquido', net !== null && money(net)],
-          ['Código de acesso', access], ['WhatsApp', p.whatsapp && WHATSAPP[p.whatsapp]],
+          ['Código de acesso', access], ['Pix por WhatsApp', p.charge_message && CHARGE_MESSAGE[p.charge_message]],
+          ['Código por WhatsApp', p.whatsapp && WHATSAPP[p.whatsapp]], ['Aviso do fim por WhatsApp', p.warning && (p.warning === 'waiting' ? 'Sai perto do fim do acesso' : WHATSAPP[p.warning])],
           ['Conta', p.gateway], ['Código no gateway', p.external_id],
         ] as [string, string | null | false][]).filter(([, v]) => v).map(([k, v]) => (
           <div key={k}><dt className="text-xs text-ink-3">{k}</dt><dd className="text-ink break-all">{v}</dd></div>

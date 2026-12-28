@@ -1058,5 +1058,12 @@
   "Atualiza sozinho. {0} pagamentos aguardando.": "Updates by itself. {0} payments waiting.",
   " p.p.": " pp",
   "Metade paga antes disso": "Half pay sooner than this",
-  "{0} de {1} cobranças": "{0} of {1} charges"
+  "{0} de {1} cobranças": "{0} of {1} charges",
+  "Não enviado: a opção está desligada na Página do visitante": "Not sent: the option is off in the guest page",
+  "Não enviado: o roteador não encontrou o celular no hotspot": "Not sent: the router did not find the phone on the hotspot",
+  "Não enviado: este número já recebeu muitas mensagens": "Not sent: this number already got many messages",
+  "Pix por WhatsApp": "Pix by WhatsApp",
+  "Código por WhatsApp": "Code by WhatsApp",
+  "Aviso do fim por WhatsApp": "Warning before the end by WhatsApp",
+  "Sai perto do fim do acesso": "Goes out near the end of the access"
 }

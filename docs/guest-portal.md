@@ -62,9 +62,14 @@ a velocidade e o número de aparelhos do plano. Se o roteador estiver fora do ar
 Com **Enviar os dados do Pix por WhatsApp quando o visitante liberar a internet para pagar** marcado, o toque em
 **Copiar o código e liberar a internet** também envia, uma vez por compra, para o celular do cadastro
 o plano, o valor e a validade, e em outra mensagem só o código copia e cola, fácil de copiar. Só sai para quem o roteador
-vê conectado ao hotspot, e cada número recebe no máximo 3 por hora e 8 por dia, para ninguém usar a página para
+vê conectado ao hotspot, e cada número recebe no máximo 5 por hora e 15 por dia, para ninguém usar a página para
 incomodar outras pessoas. O e-mail que o comprador recebe é do Mercado Pago, não do painel. Nas páginas criadas antes da
 versão 2.34.0 a opção vem desligada: marque, revise os textos e salve.
+
+Se a mensagem não chegar, abra a venda em **Financeiro WiFi**, na aba **Pagamentos**: ela diz se o Pix foi enviado ou por que não foi.
+
+Em alguns celulares Android, copiar um código Pix abre sozinha a tela de pagamento da Carteira do Google. Ela não é desta
+página: basta fechá-la e pagar pelo app do banco.
 
 A tela e a mensagem avisam que o acesso temporário dura só os minutos para pagar, que depois a internet é bloqueada de
 novo e que o voucher só sai após o pagamento. Quem paga quando esses minutos já acabaram, ou estão no último, recebe o

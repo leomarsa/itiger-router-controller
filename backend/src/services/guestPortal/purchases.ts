@@ -30,8 +30,8 @@ export interface Purchase {
   external_id: string | null; pix_code: string | null; link: string; mac: string | null; code: string | null;
   created_at: Date; expires_at: Date; paid_at: Date | null; delivered_at: Date | null;
   whatsapp: 'waiting' | 'sent' | 'failed' | null;
-  /** The Pix to pay, by WhatsApp. */
-  charge_message: 'waiting' | 'sent' | 'failed' | null;
+  /** The Pix to pay, by WhatsApp; `off`, `unseen` and `limit` say why it didn't go. */
+  charge_message: 'waiting' | 'sent' | 'failed' | 'off' | 'unseen' | 'limit' | null;
   /** The message that it is about to end. */
   warning: 'waiting' | 'sent' | 'failed' | null;
 }
@@ -59,27 +59,34 @@ export const openPurchaseOf = (registrationId: number): Promise<Purchase | null>
     ORDER BY p.status = 'paid' DESC, p.id DESC LIMIT 1`, [registrationId]);
 
 /** Pix messages one phone number can get in an hour and in a day, whoever asks for them. */
-const CHARGES_PER_HOUR = 3;
-const CHARGES_PER_DAY = 8;
+const CHARGES_PER_HOUR = 5;
+const CHARGES_PER_DAY = 15;
 
 /**
  * Send the Pix to the phone of the registration. The number was only typed, and
  * the page may be open to the internet: a stranger must not be able to use it to
  * write to anyone, so the router has to see the buyer's phone on the hotspot.
+ * `online`: it just did. Why nothing was sent stays on the sale, for the panel.
  */
-async function sendCharge(portal: Portal, p: Purchase): Promise<void> {
+async function sendCharge(portal: Portal, p: Purchase, online: boolean): Promise<void> {
   const { mac } = p;
-  if (!portal.config.pix_charge_whatsapp || !mac || p.charge_message) return;
+  if (p.charge_message === 'waiting' || p.charge_message === 'sent') return;
+  const note = (state: Purchase['charge_message']) => query(
+    `UPDATE guest_purchases SET charge_message = $2, charge_message_at = NOW() WHERE id = $1 AND charge_message IS DISTINCT FROM 'waiting' AND charge_message IS DISTINCT FROM 'sent'`, [p.id, state]);
+  if (!portal.config.pix_charge_whatsapp) { await note('off'); return; }
   const guest = await queryOne<{ data_encrypted: string }>(`SELECT data_encrypted FROM guest_registrations WHERE id = $1`, [p.registration_id]);
   if (!guest) return;
   const { phone } = guestData(guest);
-  const { device } = await routerOf(portal);
-  let here = false;
-  await onRouter(device, async (c) => { here = await c.seesHotspotHost(mac); });
-  if (!here) return;
+  let here = online;
+  if (!here && mac) {
+    const { device } = await routerOf(portal);
+    await onRouter(device, async (c) => { here = await c.seesHotspotHost(mac); })
+      .catch((e) => console.warn(`[guest-pix] ${logSafe(device.name)}: ${logSafe((e as Error).message)}`));
+  }
+  if (!here) { await note('unseen'); return; }
   const key = `rl:guest-charge:${createHash('sha256').update(phone.replace(/\D/g, '')).digest('hex')}`;
-  if ((await countHit(`${key}:h`, 3600)).count > CHARGES_PER_HOUR || (await countHit(`${key}:d`, 86_400)).count > CHARGES_PER_DAY) return;
-  await query(`UPDATE guest_purchases SET charge_message = 'waiting', charge_message_at = NOW() WHERE id = $1 AND charge_message IS NULL`, [p.id]);
+  if ((await countHit(`${key}:h`, 3600)).count > CHARGES_PER_HOUR || (await countHit(`${key}:d`, 86_400)).count > CHARGES_PER_DAY) { await note('limit'); return; }
+  await note('waiting');
   await sendVouchers();
 }
 
@@ -188,7 +195,7 @@ export async function timeToPay(portal: Portal, p: Purchase, page: string): Prom
   if (used && used.n >= times) throw new PortalError('Você já usou a internet para pagar hoje. Pague usando os dados móveis ou outro aparelho.', 409);
   const login = await startPayTime(portal, p);
   // Now that the phone is about to have internet; not waited for, the page shows the Pix too.
-  void sendCharge(portal, p).catch((e) => console.warn(`[guest-pix] sale ${p.id}: ${logSafe((e as Error).message)}`));
+  void sendCharge(portal, p, login.online).catch((e) => console.warn(`[guest-pix] sale ${p.id}: ${logSafe((e as Error).message)}`));
   return login.online ? page : loginUrl(p.link, portal.router, login.username, login.password, page);
 }
 

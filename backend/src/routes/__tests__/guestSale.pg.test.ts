@@ -437,7 +437,13 @@ suite('selling by Pix', () => {
       await tap(page);
       await settled();
       expect(sent).toEqual([]);
-      expect(await kept()).toEqual([null, null, null]);
+      expect(await kept()).toEqual(['unseen', 'unseen', 'off']);
+      // Turned on later: the next tap sends it.
+      await db.query(`UPDATE guest_portals SET config = config || '{"pix_charge_whatsapp": true}'`);
+      const last = (await db.query<{ public_id: string }>(`SELECT public_id FROM guest_purchases ORDER BY id DESC LIMIT 1`))[0]!.public_id;
+      await go(`${page}/compra/${last}`, 'navegar');
+      await settled();
+      expect(sent).toHaveLength(2);
     });
 
     it('stops at a few for the same number', async () => {
@@ -445,11 +451,12 @@ suite('selling by Pix', () => {
       await connectWhatsApp();
       here();
       const page = await open();
-      countHit.mockImplementation(async (key: string) => ({ count: key.startsWith('rl:guest-charge:') ? 4 : 1, ttlMs: 1 }));
+      countHit.mockImplementation(async (key: string) => ({ count: key.startsWith('rl:guest-charge:') ? 6 : 1, ttlMs: 1 }));
       await tap(page);
       await settled();
       countHit.mockImplementation(async () => ({ count: 1, ttlMs: 1 }));
       expect(sent).toEqual([]);
+      expect(await kept()).toEqual(['limit']);
     });
 
     it('waits for WhatsApp, but not past the time to pay or the payment', async () => {
