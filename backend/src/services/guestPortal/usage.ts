@@ -1,5 +1,6 @@
 import { query, queryOne } from '../../config/database';
 import type { DeviceCollector } from '../mikrotik/DeviceCollector';
+import { pageAt } from '../../utils/paging';
 import { rosDurationSeconds } from '../../utils/rosDuration';
 import { PortalError } from './config';
 import { cpfHash, guestData, shortName } from './registrations';
@@ -107,12 +108,10 @@ const named = ({ data_encrypted, ...row }: Row): Usage => ({ ...row, name: short
 export const usageOf = async (deviceId: number, registrationId: number): Promise<Usage[]> =>
   (await query<Row>(`${ROWS} SELECT ${COLUMNS} ORDER BY u.id DESC LIMIT 200`, [[deviceId], registrationId])).map(named);
 
-const PAGE = 50;
-
 /** One page of accesses on these devices, the newest first, with the totals of the filter. */
-export async function listUsage(devices: number[], body: Record<string, unknown>): Promise<{ rows: Usage[]; more: boolean; totals: UsageTotals; byCpf: boolean }> {
+export async function listUsage(devices: number[], body: Record<string, unknown>): Promise<{ rows: Usage[]; page: number; totals: UsageTotals; byCpf: boolean }> {
   const bad = () => new PortalError('Filtro inválido. Atualize a página.');
-  const { from, device_id: device, state, text, before } = body;
+  const { from, device_id: device, state, text } = body;
   const since = from === null || from === undefined ? null : new Date(typeof from === 'string' ? from : NaN);
   if (since && Number.isNaN(since.getTime())) throw bad();
   if (device !== null && device !== undefined && !devices.includes(device as number)) throw bad();
@@ -127,13 +126,11 @@ export async function listUsage(devices: number[], body: Record<string, unknown>
   const where = `($3::timestamptz IS NULL OR COALESCE(u.last_seen_at, u.created_at) >= $3) AND ($4::text IS NULL OR u.state = $4)
     AND ($5::text IS NULL OR EXISTS (SELECT 1 FROM guest_registrations r WHERE r.id = u.registration_id AND r.cpf_hash = $5))
     AND ($6 = '' OR u.username ILIKE $6 || '%' OR EXISTS (SELECT 1 FROM guest_connections c WHERE c.access_id = ANY(u.ids) AND c.mac ILIKE $6 || '%'))`;
-  const [rows, totals] = await Promise.all([
-    query<Row>(`${ROWS} SELECT ${COLUMNS} WHERE ${where} AND ($7::int IS NULL OR u.id < $7) ORDER BY u.id DESC LIMIT ${PAGE + 1}`,
-      [...values, Number.isInteger(before) ? before : null]),
-    queryOne<UsageTotals>(
-      `${ROWS} SELECT COUNT(*)::int AS accesses, COUNT(*) FILTER (WHERE u.state = 'online')::int AS online,
-          COALESCE(SUM(u.online_seconds), 0) AS online_seconds, COALESCE(SUM(u.downloaded), 0) AS downloaded, COALESCE(SUM(u.uploaded), 0) AS uploaded
-        FROM accesses u WHERE ${where}`, values),
-  ]);
-  return { rows: rows.slice(0, PAGE).map(named), more: rows.length > PAGE, totals: totals!, byCpf: hash !== null };
+  const totals = await queryOne<UsageTotals>(
+    `${ROWS} SELECT COUNT(*)::int AS accesses, COUNT(*) FILTER (WHERE u.state = 'online')::int AS online,
+        COALESCE(SUM(u.online_seconds), 0) AS online_seconds, COALESCE(SUM(u.downloaded), 0) AS downloaded, COALESCE(SUM(u.uploaded), 0) AS uploaded
+      FROM accesses u WHERE ${where}`, values);
+  const { page, limit, offset } = pageAt(body, totals!.accesses);
+  const rows = await query<Row>(`${ROWS} SELECT ${COLUMNS} WHERE ${where} ORDER BY u.id DESC LIMIT ${limit} OFFSET ${offset}`, values);
+  return { rows: rows.map(named), page, totals: totals!, byCpf: hash !== null };
 }

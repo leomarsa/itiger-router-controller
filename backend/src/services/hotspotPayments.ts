@@ -1,5 +1,6 @@
 import { query, queryOne } from '../config/database';
 import { logSafe } from '../utils/logSafe';
+import { pageAt } from '../utils/paging';
 import { refresh } from './guestPortal/purchases';
 import { gatewayAccount } from './payments/gateways';
 import { feeCents, refundedCents } from './payments/pix';
@@ -25,6 +26,8 @@ export interface Payment {
   created_at: Date; paid_at: Date | null; delivered_at: Date | null;
 }
 export interface PaymentTotals {
+  /** Sales of this kind in the state asked for: what the pages go through. */
+  matching: number;
   paid: number; paid_cents: number; refunded_cents: number; pending: number;
   /** Sales left out for being of the other kind: test ones, or real ones. */
   others: number;
@@ -40,7 +43,6 @@ const SELECT = `SELECT p.id, LEFT(p.public_id, 8) AS number, ${STATE} AS state, 
     p.registration_id, p.plan->>'name' AS plan, p.amount_cents, p.refunded_cents, p.fee_cents, p.code, p.whatsapp, p.created_at, p.paid_at, p.delivered_at
   FROM guest_purchases p LEFT JOIN payment_gateways g ON g.id = p.gateway_id`;
 
-const PAGE = 50;
 /** Rows in one file: some years of a busy place. */
 const FILE = 20_000;
 
@@ -72,22 +74,21 @@ function where(body: Record<string, unknown>): { sql: string; values: unknown[];
 }
 
 /** One page of sales, or all of them for a file, with the totals of the filter. */
-export async function listPayments(body: Record<string, unknown>): Promise<{ rows: Payment[]; more: boolean; totals: PaymentTotals }> {
+export async function listPayments(body: Record<string, unknown>): Promise<{ rows: Payment[]; page: number; totals: PaymentTotals }> {
   const f = where(body);
-  const limit = body.all === true ? FILE : PAGE;
-  const before = Number.isInteger(body.before) ? body.before : null;
-  const [rows, totals] = await Promise.all([
-    query<Payment>(`${SELECT} WHERE ${f.sql} AND p.test = $5 AND ($6::text IS NULL OR ${STATE} = $6) AND ($7::bigint IS NULL OR p.id < $7) ORDER BY p.id DESC LIMIT ${limit + 1}`,
-      [...f.values, f.test, f.state, before]),
-    queryOne<PaymentTotals>(
-      `SELECT COUNT(*) FILTER (WHERE p.test = $5 AND p.status = 'paid')::int AS paid,
-              COALESCE(SUM(p.amount_cents) FILTER (WHERE p.test = $5 AND p.status = 'paid'), 0)::float8 AS paid_cents,
-              COALESCE(SUM(p.refunded_cents) FILTER (WHERE p.test = $5 AND p.status = 'paid'), 0)::float8 AS refunded_cents,
-              COUNT(*) FILTER (WHERE p.test = $5 AND ${STATE} = 'pending')::int AS pending,
-              COUNT(*) FILTER (WHERE p.test <> $5)::int AS others
-         FROM guest_purchases p WHERE ${f.sql}`, [...f.values, f.test]),
-  ]);
-  return { rows: rows.slice(0, limit), more: rows.length > limit, totals: totals! };
+  const values = [...f.values, f.test, f.state];
+  const only = `p.test = $5 AND ($6::text IS NULL OR ${STATE} = $6)`;
+  const totals = await queryOne<PaymentTotals>(
+    `SELECT COUNT(*) FILTER (WHERE ${only})::int AS matching,
+            COUNT(*) FILTER (WHERE p.test = $5 AND p.status = 'paid')::int AS paid,
+            COALESCE(SUM(p.amount_cents) FILTER (WHERE p.test = $5 AND p.status = 'paid'), 0)::float8 AS paid_cents,
+            COALESCE(SUM(p.refunded_cents) FILTER (WHERE p.test = $5 AND p.status = 'paid'), 0)::float8 AS refunded_cents,
+            COUNT(*) FILTER (WHERE p.test = $5 AND ${STATE} = 'pending')::int AS pending,
+            COUNT(*) FILTER (WHERE p.test <> $5)::int AS others
+       FROM guest_purchases p WHERE ${f.sql}`, values);
+  const { page, limit, offset } = body.all === true ? { page: 1, limit: FILE, offset: 0 } : pageAt(body, totals!.matching);
+  const rows = await query<Payment>(`${SELECT} WHERE ${f.sql} AND ${only} ORDER BY p.id DESC LIMIT ${limit} OFFSET ${offset}`, values);
+  return { rows, page, totals: totals! };
 }
 
 /** Money of some sales. `net` leaves out only the fees already known; `no_fee` counts the others. */

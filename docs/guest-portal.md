@@ -1,8 +1,9 @@
 # Página do visitante
 
 A página que o visitante vê ao entrar no Wi-Fi: ele se cadastra, aceita os termos e entra com um voucher, com um
-tempo grátis ou com um plano pago por Pix. Fica em **Wi-Fi de visitantes**: a
-**Página do visitante** dentro de cada roteador, e a aba **Cadastros**.
+tempo grátis ou com um plano pago por Pix. Fica em **Sem fio > Wi-Fi de
+visitantes**, na **Página do visitante** de cada roteador. Os planos, as vendas, o uso e os cadastros ficam em
+**Sem fio > Financeiro WiFi**.
 
 A página roda separada do painel, em portas próprias. Por ela não se chega ao login, à API nem a nenhum arquivo do
 painel. Enquanto nenhuma página está aberta, ela só responde 404.
@@ -47,7 +48,7 @@ Por enquanto, só com o Mercado Pago.
 
 1. No Mercado Pago, cadastre uma chave Pix na conta. Sem ela, a cobrança não é gerada.
 2. Em **Configurações, Gateway de Pagamento**, adicione a conta com o Access Token. Comece com uma chave de teste.
-3. Em **Wi-Fi de visitantes, Planos**, cadastre nome, valor, duração, como o tempo conta e velocidade, ou crie a tabela pronta e mude o que quiser.
+3. Em **Financeiro WiFi, Planos**, cadastre nome, valor, duração, como o tempo conta e velocidade, ou crie a tabela pronta e mude o que quiser.
 4. Na **Página do visitante** do roteador, marque **Vender os planos por Pix**, escolha a conta que recebe e informe o
    endereço de quem vende. Só o administrador geral liga a venda ou troca a conta.
 5. Se a tela pedir, use **Atualizar no roteador**: as páginas novas levam o visitante de volta à compra.
@@ -88,7 +89,7 @@ revisados e salva a página. Os visitantes fazem o aceite de novo no próximo ac
 
 ## Acompanhar o uso
 
-A aba **Histórico de uso** mostra cada acesso de cada visitante: quando usou, por quanto tempo ficou online, quanto baixou e
+Em **Financeiro WiFi**, a aba **Histórico de uso** mostra cada acesso de cada visitante: quando usou, por quanto tempo ficou online, quanto baixou e
 enviou, e quanto falta, mesmo com ele desconectado. Dá para filtrar por período, situação e roteador, e buscar por código,
 CPF ou aparelho. O nome abre o cadastro, com o uso e as conexões dele. Só administradores veem, e cada consulta fica na
 auditoria. Os números são lidos dos roteadores a cada minuto, então o último minuto de uma conexão pode ficar de fora.
@@ -99,17 +100,17 @@ são registrados. Quem entra sem passar pela página do visitante não aparece n
 
 ## Acompanhar as vendas
 
-A página **Sem fio > Financeiro WiFi**, só para o administrador geral, soma as vendas pagas: faturamento, líquido, taxas, devoluções, número de
+Em **Sem fio > Financeiro WiFi**, só para o administrador geral, as abas **Resumo** e **Faturamento** somam as vendas pagas: faturamento, líquido, taxas, devoluções, número de
 vendas e valor médio, comparados com o período anterior, com gráficos por dia, semana ou mês, por plano, por roteador e por
-horário, e uma planilha. A venda conta no dia em que foi paga, e a devolução, no dia da venda. A taxa vem do Mercado Pago, minutos
+horário, uma tabela por período e uma planilha. A venda conta no dia em que foi paga, e a devolução, no dia da venda. A taxa vem do Mercado Pago, minutos
 depois do pagamento; enquanto ela não chega, a tela diz quantas faltam. Taxa de saque e impostos ficam de fora.
 
 A aba **Pagamentos**, só para o administrador geral, mostra cada cobrança com data, plano, roteador, valor e situação, e os
 totais do período. A busca aceita o número que aparece na página da compra, o código no gateway e o código de acesso.
 **Baixar planilha** gera um arquivo com o que está filtrado. As vendas de teste ficam separadas das de verdade.
 
-O valor recebido não desconta a taxa do gateway. A devolução é feita no site do gateway: o painel a reconhece sozinho por
-8 dias depois do pagamento, a cada 6 horas, ou na hora com **Conferir no gateway**. A devolução não corta o acesso.
+O valor recebido desta aba não desconta a taxa do gateway. A devolução é feita no site do gateway: o painel a reconhece sozinho por
+180 dias depois do pagamento, ou na hora com **Conferir no gateway**. A devolução não corta o acesso.
 
 A lista não mostra quem comprou. Para isso, abra a venda e use **Ver o cadastro**: a consulta fica na auditoria. Quando o
 cadastro é apagado, a venda continua, sem o nome.

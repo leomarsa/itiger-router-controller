@@ -1,14 +1,17 @@
 import { useId, useState } from 'react';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { Download, Search, Trash2 } from 'lucide-react';
 import { guestPortalApi, type GuestAddress, type GuestData, type GuestDataRequest, type GuestRecord } from '../../services/api';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
+import { usePaging } from '../../hooks/usePaging';
+import { viewOf } from '../../utils/pages';
 import { addressLine, daysLeft, formatCpf, formatMobile, recordText } from '../../utils/guestPortal';
 import { money } from '../../utils/plans';
 import { PaymentBadge } from '../hotspot/PaymentBadge';
 import { accessName, DataOf, LeftOf, OnlineTime, UsageBadge } from '../hotspot/UsageParts';
 import { span } from '../../utils/usage';
+import Pager from '../common/Pager';
 import { Dialog, errorText, Failure, Section } from './parts';
 
 const KINDS: Record<string, string> = { voucher: 'Voucher', free: 'Grátis', pix: 'Pix', pay: 'Tempo para pagar' };
@@ -24,13 +27,15 @@ export default function PortalRegistrations({ deviceId }: { deviceId: number }) 
   const [typed, setTyped] = useState('');
   const [cpf, setCpf] = useState('');
   const [open, setOpen] = useState<number | null>(null);
-  const list = useInfiniteQuery({
-    queryKey: ['guest-registrations', deviceId, cpf], retry: false, refetchOnWindowFocus: false, gcTime: 0,
-    initialPageParam: undefined as number | undefined,
-    queryFn: ({ pageParam }) => guestPortalApi.search(deviceId, { ...(cpf && { cpf }), ...(pageParam && { before: pageParam }) }).then((r) => r.data),
-    getNextPageParam: (last) => (last.more ? last.rows[last.rows.length - 1]?.id : undefined),
+  const paging = usePaging(`${deviceId} ${cpf}`);
+  const at = { page: paging.page, size: paging.size };
+  const list = useQuery({
+    queryKey: ['guest-registrations', deviceId, cpf, at], retry: false, refetchOnWindowFocus: false, gcTime: 0,
+    // Turning a page keeps the one on the screen meanwhile; another router or CPF does not.
+    placeholderData: (last, asked) => (asked?.queryKey[1] === deviceId && asked.queryKey[2] === cpf ? last : undefined),
+    queryFn: () => guestPortalApi.search(deviceId, { ...(cpf && { cpf }), ...at }).then((r) => r.data),
   });
-  const rows = list.data?.pages.flatMap((p) => p.rows) ?? [];
+  const rows = list.data?.rows ?? [];
   const find = (value: string) => { setTyped(formatCpf(value)); setCpf(value); };
 
   return (
@@ -75,11 +80,7 @@ export default function PortalRegistrations({ deviceId }: { deviceId: number }) 
               </table>
             </div>
           )}
-        {list.hasNextPage && (
-          <div className="p-3 text-center border-t border-gray-200 dark:border-slate-700">
-            <button className="btn-secondary" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>Mostrar mais</button>
-          </div>
-        )}
+        {list.data && <Pager {...paging} view={viewOf(list.data.total, list.data.page, paging.size)} total={list.data.total} label="Páginas da lista de cadastros" />}
       </div>
       {open !== null && <RecordDialog deviceId={deviceId} id={open} onClose={() => setOpen(null)} />}
     </div>

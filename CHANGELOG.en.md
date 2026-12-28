@@ -6,6 +6,13 @@ What changed in each version, newest first. The panel shows this same list under
 The 2.x line is iTiger's own and starts from mikrotik-manager 1.1.42. Versions 2.0.0 to 2.4.0 were numbered after they
 were published; servers still showed them as 1.1.42. What came before is in [docs/release-notes.md](docs/release-notes.md).
 
+## 2.31.1 - 2026-12-27
+
+### Improvements
+- **WiFi finance** brings together, in tabs, the **Summary** with the numbers and charts, the **Revenue** as a table, the **Payments**, the **Plans**, the **Usage history** and the **Registrations**. Old addresses still open, and each person sees the same as before.
+- **Guest Wi-Fi** keeps the **Users online** and the **Routers**.
+- **Lists in pages**: the revenue history, the payments, the usage history, the registrations and the users online now come in pages of 20, 50 or 100 rows. The totals still add up the whole period.
+
 ## 2.31.0 - 2026-12-27
 
 ### What's new

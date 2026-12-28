@@ -2,11 +2,12 @@ import { writeFile, rm } from 'fs/promises';
 import { Router, type Request } from 'express';
 import { query, queryOne } from '../config/database';
 import { isSiteScoped, requireAdmin, requireAuth, requireSiteAdmin } from '../middleware/auth';
-import { deviceIdQuery, deviceSiteAccess, guardIdParams, roleInSite, strictId } from '../utils/siteAccess';
+import { deviceIdQuery, deviceSiteAccess, guardIdParams, roleInSite } from '../utils/siteAccess';
 import { withGuardedChange } from '../services/changeGuard/guardedRoute';
 import { hotspotEnabled } from '../middleware/hotspotEnabled';
 import { deviceIdFromQuery, deviceWriteLock } from '../services/changeGuard/deviceLock';
 import { decrypt } from '../utils/crypto';
+import { pageAt } from '../utils/paging';
 import { DEFAULT_CONFIG, parseConfig, parseHost, parseLogo, PortalError } from '../services/guestPortal/config';
 import { fontFile, guestPage } from '../services/guestPortal/page';
 import { PAGES_VERSION } from '../services/guestPortal/routerPages';
@@ -165,28 +166,29 @@ async function viewed(req: Request, entity: string, id: number | null, summary: 
     [req.user!.userId, req.user!.username, req.originalUrl.split('?')[0], entity, id, summary, (req.ip ?? '').replace(/^::ffff:/, '')]);
 }
 
-const PAGE = 50;
 
 // A POST, so that a CPF being looked for never lands in an address or a server log.
 router.post('/registrations/search', requireSiteAdmin, async (req, res) => {
   const portal = await needPortal(req);
-  const before = strictId((req.body as { before?: unknown }).before);
-  const { cpf } = req.body as { cpf?: unknown };
+  const { cpf, ...asked } = req.body as { cpf?: unknown; page?: unknown; size?: unknown };
   const hash = cpf ? await cpfHash(parseCpf(cpf)) : null;
+  const found = 'r.portal_id = $1 AND ($2::text IS NULL OR r.cpf_hash = $2)';
+  const { total } = (await queryOne<{ total: number }>(`SELECT COUNT(*)::int AS total FROM guest_registrations r WHERE ${found}`, [portal.id, hash]))!;
+  const { page, limit, offset } = pageAt(asked, total);
   const rows = await query<RegistrationRow & { kind: string | null; online: boolean }>(
     `SELECT r.*, (SELECT a.kind FROM guest_accesses a WHERE a.registration_id = r.id ORDER BY a.id DESC LIMIT 1) AS kind,
             EXISTS (SELECT 1 FROM guest_accesses a JOIN guest_connections c ON c.access_id = a.id
                      WHERE a.registration_id = r.id AND c.ended_at IS NULL) AS online
        FROM guest_registrations r
-      WHERE r.portal_id = $1 AND ($2::int IS NULL OR r.id < $2) AND ($3::text IS NULL OR r.cpf_hash = $3)
-      ORDER BY r.id DESC LIMIT ${PAGE + 1}`, [portal.id, before, hash]);
+      WHERE ${found}
+      ORDER BY r.id DESC LIMIT ${limit} OFFSET ${offset}`, [portal.id, hash]);
   await viewed(req, 'guest_registration', null, hash ? 'Buscou cadastros de visitantes por CPF' : 'Abriu a lista de cadastros de visitantes');
   res.json({
-    rows: rows.slice(0, PAGE).map((r) => {
+    rows: rows.map((r) => {
       const d = guestData(r);
       return { id: r.id, name: shortName(d.name), cpf: maskCpf(d.cpf), kind: r.kind, online: r.online, created_at: r.created_at, last_access_at: r.last_access_at };
     }),
-    more: rows.length > PAGE,
+    page, total,
   });
 });
 

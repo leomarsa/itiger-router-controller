@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { isWirelessDevice } from '../../utils/wireless';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { useIsFleetAdmin } from '../../hooks/useCanWrite';
+import { useAdminIn, useIsFleetAdmin } from '../../hooks/useCanWrite';
 import {
   LayoutDashboard, Router, Users, Bell, GitBranch, HardDrive, ShieldCheck, ArrowRightLeft,
   Settings, Network, ChevronLeft, ChevronRight, Layers, ChevronDown, SlidersHorizontal, X, Wifi,
@@ -46,7 +46,7 @@ const wirelessSubItems = [
 ];
 const hotspotSubItems = [
   { to: '/wireless/guest',    icon: Ticket,            label: 'Guest WiFi' },
-  { to: '/wireless/finance',  icon: CircleDollarSign,  label: 'Financeiro WiFi', fleetAdmin: true },
+  { to: '/wireless/finance',  icon: CircleDollarSign,  label: 'Financeiro WiFi', admin: true },
 ];
 
 const networkServicesSubItems = [
@@ -251,6 +251,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const isFleetAdmin = useIsFleetAdmin();
+  const isAdminIn = useAdminIn();
 
   const { data: devices = [] } = useQuery({
     queryKey: ['devices'],
@@ -264,7 +265,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
   const hasWireless  = devices.some(isWirelessDevice);
   // A router without radios can still sell internet through access points of any brand.
   const hasHotspot = devices.some(d => d.hotspot_enabled);
-  const wirelessItems = [...(hasWireless ? wirelessSubItems : []), ...hotspotSubItems.filter(i => !i.fleetAdmin || isFleetAdmin)];
+  const wirelessItems = [...(hasWireless ? wirelessSubItems : []), ...hotspotSubItems.filter(i => !i.admin || isFleetAdmin || devices.some(d => d.hotspot_enabled && isAdminIn(d.site_id)))];
   // User Manager (#251) only once the daily check has found it on a device here.
   const hasUserManager = devices.some(d => d.user_manager === true);
   // MLAG (#376) only where a bridge has an MLAG peer port.

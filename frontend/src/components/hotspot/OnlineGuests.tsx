@@ -4,8 +4,11 @@ import clsx from 'clsx';
 import { AlertTriangle, Search } from 'lucide-react';
 import { guestWifiApi, type HotspotGuest, type HotspotRouter, type HotspotsOnline } from '../../services/api';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
+import { usePaging } from '../../hooks/usePaging';
+import { pageOf } from '../../utils/pages';
 import { findGuests, timeTo } from '../../utils/hotspotOnline';
 import { dataLabel } from '../../utils/vouchers';
+import Pager from '../common/Pager';
 import { RecordDialog } from '../guestPortal/PortalRegistrations';
 import { Dialog, errorText, Failure } from '../guestPortal/parts';
 
@@ -13,7 +16,6 @@ const KINDS: Record<HotspotGuest['kind'], string> = { voucher: 'Voucher', free: 
 const TH = 'px-4 py-2.5 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase whitespace-nowrap';
 const TD = 'px-4 py-2.5 text-sm text-gray-700 dark:text-slate-300 whitespace-nowrap align-top';
 const LINK = 'text-blue-600 dark:text-blue-400 hover:underline';
-const SHOWN = 100;
 
 interface Row { guest: HotspotGuest; router: HotspotRouter }
 
@@ -27,11 +29,11 @@ export default function OnlineGuests({ data, router, onRouter, onOpenRouter }: {
 }) {
   const id = useId();
   const [text, setText] = useState('');
-  const [limit, setLimit] = useState(SHOWN);
   const [leaving, setLeaving] = useState<Row | null>(null);
   const [record, setRecord] = useState<Row | null>(null);
   const rows = findGuests(data, { text, router });
-  const shown = rows.slice(0, limit);
+  const { page, size, ...turn } = usePaging(JSON.stringify([text, router]));
+  const view = pageOf(rows, page, size);
   const silent = data.routers.filter((r) => (r.state === 'offline' || r.state === 'unreachable') && (router === null || r.id === router));
 
   return (
@@ -78,7 +80,7 @@ export default function OnlineGuests({ data, router, onRouter, onOpenRouter }: {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-slate-700/50">
-                  {shown.map((row) => (
+                  {view.rows.map((row) => (
                     <tr key={`${row.router.id} ${row.guest.id}`}>
                       <td className={TD}><Who row={row} /></td>
                       <td className={TD}><Where row={row} onOpen={onOpenRouter} /></td>
@@ -92,7 +94,7 @@ export default function OnlineGuests({ data, router, onRouter, onOpenRouter }: {
               </table>
             </div>
             <ul className="md:hidden divide-y divide-gray-100 dark:divide-slate-700/50">
-              {shown.map((row) => (
+              {view.rows.map((row) => (
                 <li key={`${row.router.id} ${row.guest.id}`} className="p-4 space-y-2 text-sm text-gray-700 dark:text-slate-300">
                   <div className="flex items-start justify-between gap-3"><div className="min-w-0"><Who row={row} /></div><div className="text-right min-w-0"><Where row={row} onOpen={onOpenRouter} /></div></div>
                   <div className="flex items-start justify-between gap-3 tabular-nums"><div><Time guest={row.guest} /></div><div className="text-right"><Traffic guest={row.guest} /></div></div>
@@ -103,11 +105,7 @@ export default function OnlineGuests({ data, router, onRouter, onOpenRouter }: {
             </ul>
           </>
         )}
-        {rows.length > limit && (
-          <div className="p-3 text-center border-t border-gray-200 dark:border-slate-700">
-            <button className="btn-secondary" onClick={() => setLimit(limit + SHOWN)}>{`Mostrar mais (${rows.length - limit})`}</button>
-          </div>
-        )}
+        <Pager {...turn} view={view} total={rows.length} size={size} label="Páginas da lista de usuários online" />
       </div>
       {leaving && <LeaveDialog row={leaving} onClose={() => setLeaving(null)} />}
       {record?.guest.registration_id && <RecordDialog deviceId={record.router.id} id={record.guest.registration_id} onClose={() => setRecord(null)} />}

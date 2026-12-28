@@ -86,15 +86,6 @@ export function temperatureSeries(points: VitalsHistory['temperatures']): { sens
 export type SortKey = 'client' | 'service' | 'address' | 'time' | 'download' | 'upload' | 'used';
 export interface ClientFilter { state: 'all' | ClientState | 'watched'; service: string; search: string }
 
-/** One page of a list. A page past the end, after the list got shorter, is the last one. */
-export function pageOf<T>(rows: T[], page: number, size: number): { rows: T[]; page: number; pages: number; from: number; to: number } {
-  const pages = Math.max(1, Math.ceil(rows.length / size));
-  const at = Math.min(Math.max(1, page), pages);
-  const start = (at - 1) * size;
-  const cut = rows.slice(start, start + size);
-  return { rows: cut, page: at, pages, from: cut.length ? start + 1 : 0, to: start + cut.length };
-}
-
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export function filterClients(clients: PppClient[], f: ClientFilter): PppClient[] {

@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search, Star, Users } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, Search, Star, Users } from 'lucide-react';
 import clsx from 'clsx';
 import { pppApi, type PppClient, type PppConcentrator, type PppRange } from '../services/api';
 import { useCanWrite } from '../hooks/useCanWrite';
 import { useDateTimeFormat } from '../hooks/useDateTimeFormat';
 import { apiErrorMessage } from '../utils/apiError';
 import SortableHeader from '../components/common/SortableHeader';
+import Pager from '../components/common/Pager';
 import HealthCharts from '../components/common/HealthCharts';
 import RangePicker from '../components/common/RangePicker';
 import RouterHealth from '../components/ppp/RouterHealth';
@@ -15,18 +16,14 @@ import ClientPanel from '../components/ppp/ClientPanel';
 import StateBadge from '../components/ppp/StateBadge';
 import { OnlineChart, TrafficChart } from '../components/ppp/PppCharts';
 import {
-  bitRate, filterClients, isStale, lasted, pageOf, routerTime, serviceName, since, sortClients, stateOf, volume, type ClientFilter, type SortKey,
+  bitRate, filterClients, isStale, lasted, routerTime, serviceName, since, sortClients, stateOf, volume, type ClientFilter, type SortKey,
 } from '../utils/ppp';
+import { usePaging } from '../hooks/usePaging';
+import { pageOf } from '../utils/pages';
 import { LOCALE } from '../i18n/language';
 
 /** The fast poll's own pace: asking more often shows nothing new. */
 const REFRESH = 30_000;
-const PAGE_SIZES = [20, 50, 100];
-const PAGE_SIZE_KEY = 'itiger-ppp-page-size';
-function savedPageSize(): number {
-  const n = Number(localStorage.getItem(PAGE_SIZE_KEY));
-  return PAGE_SIZES.includes(n) ? n : PAGE_SIZES[0]!;
-}
 
 function Tile({ name, value, note, color }: { name: string; value: string; note?: string; color?: string }) {
   return (
@@ -41,38 +38,9 @@ function Tile({ name, value, note, color }: { name: string; value: string; note?
 /** One key per row: a user connected twice has a row for each. */
 const keyOf = (c: PppClient) => `${c.name}\u0000${c.session_id ?? ''}`;
 
-function Pager({ view, total, size, onPage, onSize }: {
-  view: { page: number; pages: number; from: number; to: number }; total: number; size: number; onPage: (n: number) => void; onSize: (n: number) => void;
-}) {
-  const arrow = (label: string, to: number, off: boolean, Icon: typeof ChevronLeft) => (
-    <button onClick={() => onPage(to)} disabled={off} aria-label={label} title={label} className="btn-secondary p-1.5 disabled:opacity-40"><Icon className="w-4 h-4" /></button>
-  );
-  return (
-    <nav className="p-3 px-4 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-3" aria-label="Páginas da lista de clientes">
-      <span className="tabular-nums">{`${view.from} a ${view.to} de ${total.toLocaleString(LOCALE)}`}</span>
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 whitespace-nowrap">Por página
-          <select className="input text-xs py-1 !w-auto" value={size} onChange={(e) => onSize(Number(e.target.value))}>
-            {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
-          </select>
-        </label>
-        <div className="flex items-center gap-1">
-          {arrow('Primeira página', 1, view.page === 1, ChevronsLeft)}
-          {arrow('Página anterior', view.page - 1, view.page === 1, ChevronLeft)}
-          <span className="px-2 text-ink-2 tabular-nums whitespace-nowrap" aria-live="polite">{`pág. ${view.page} de ${view.pages}`}</span>
-          {arrow('Próxima página', view.page + 1, view.page === view.pages, ChevronRight)}
-          {arrow('Última página', view.pages, view.page === view.pages, ChevronsRight)}
-        </div>
-      </div>
-    </nav>
-  );
-}
-
 function Clients({ deviceId, onOpen }: { deviceId: number; onOpen: (name: string) => void }) {
   const [filter, setFilter] = useState<ClientFilter>({ state: 'all', service: '', search: '' });
   const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({ key: 'client', dir: 'asc' });
-  const [page, setPage] = useState(1);
-  const [size, setSize] = useState(savedPageSize);
   const { data, isLoading, isError, error } = useClients(deviceId);
   const { watch, canWatch, watchError } = useWatch(deviceId);
 
@@ -83,14 +51,14 @@ function Clients({ deviceId, onOpen }: { deviceId: number; onOpen: (name: string
     return n;
   }, [data]);
   const services = useMemo(() => [...new Set((data ?? []).map((c) => c.service ?? c.user_service))].sort(), [data]);
-  const set = (f: Partial<ClientFilter>) => { setFilter((v) => ({ ...v, ...f })); setPage(1); };
+  const { page, size, onPage, onSize } = usePaging('clients', 'itiger-ppp-page-size');
+  const set = (f: Partial<ClientFilter>) => { setFilter((v) => ({ ...v, ...f })); onPage(1); };
   // The search, filters and order cover every client; only then is it cut into pages.
   const view = pageOf(rows, page, size);
-  const resize = (n: number) => { localStorage.setItem(PAGE_SIZE_KEY, String(n)); setSize(n); setPage(1); };
   const header = (key: SortKey, label: string, right = false) => (
     <th className={clsx('py-2 px-3 font-medium', right && 'text-right')}>
       <SortableHeader label={label} active={sort.key === key} dir={sort.dir} align={right ? 'right' : 'left'}
-        onClick={() => { setSort((s) => ({ key, dir: s.key === key ? (s.dir === 'asc' ? 'desc' : 'asc') : right ? 'desc' : 'asc' })); setPage(1); }} />
+        onClick={() => { setSort((s) => ({ key, dir: s.key === key ? (s.dir === 'asc' ? 'desc' : 'asc') : right ? 'desc' : 'asc' })); onPage(1); }} />
     </th>
   );
   const states: { id: ClientFilter['state']; name: string; n: number }[] = [
@@ -187,7 +155,7 @@ function Clients({ deviceId, onOpen }: { deviceId: number; onOpen: (name: string
               </table>
             </div>
           )}
-      {rows.length > PAGE_SIZES[0]! && <Pager view={view} total={rows.length} size={size} onPage={setPage} onSize={resize} />}
+      <Pager view={view} total={rows.length} size={size} onPage={onPage} onSize={onSize} label="Páginas da lista de clientes" />
     </section>
   );
 }

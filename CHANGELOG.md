@@ -6,6 +6,13 @@ A linha 2.x é a do iTiger e parte do mikrotik-manager 1.1.42. As versões 2.0.0
 publicadas; nos servidores elas ainda apareciam como 1.1.42. O que veio antes está em
 [docs/release-notes.md](docs/release-notes.md).
 
+## 2.31.1 - 2026-12-27
+
+### Melhorias
+- **Financeiro WiFi** reúne em abas o **Resumo**, com os números e os gráficos, o **Faturamento** em tabela, os **Pagamentos**, os **Planos**, o **Histórico de uso** e os **Cadastros**. Os endereços antigos continuam abrindo, e cada pessoa vê o mesmo que via antes.
+- **Wi-Fi de visitantes** fica com os **Usuários online** e os **Roteadores**.
+- **Listas em páginas**: o histórico de faturamento, os pagamentos, o histórico de uso, os cadastros e os usuários online agora têm páginas de 20, 50 ou 100 linhas. Os totais continuam somando o período inteiro.
+
 ## 2.31.0 - 2026-12-27
 
 ### Novidades

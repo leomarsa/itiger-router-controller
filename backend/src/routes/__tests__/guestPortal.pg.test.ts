@@ -242,7 +242,7 @@ suite('guest portal', () => {
     await access.watchConnections();
     await access.watchConnections();
     const { body: list } = await api('post', '/registrations/search', {});
-    expect(list).toMatchObject({ more: false, rows: [{ name: 'Marina C.', cpf: '***.982.247-**', kind: 'voucher', online: true }] });
+    expect(list).toMatchObject({ page: 1, total: 1, rows: [{ name: 'Marina C.', cpf: '***.982.247-**', kind: 'voucher', online: true }] });
     router.tables[`${HS}/active`] = [];
     await access.watchConnections();
     const { body: one } = await api('get', `/registrations/${list.rows[0].id}`);
@@ -256,6 +256,12 @@ suite('guest portal', () => {
     expect((await api('post', '/registrations/search', { cpf: '529.982.247-25' })).body.rows).toHaveLength(1);
     expect((await api('post', '/registrations/search', { cpf: '123.456.789-09' })).body.rows).toHaveLength(0);
     expect((await api('put', `/registrations/${one.id}`, { ...one.data, name: 'Marina Alves Lima' })).status).toBe(200);
+    // More than one page of them, and a page past the end.
+    await db.query(`INSERT INTO guest_registrations (portal_id, cpf_hash, token_hash, text_id, data_encrypted) SELECT portal_id, 'x' || n, 'x' || n, text_id, data_encrypted FROM guest_registrations, generate_series(1, 24) n`);
+    const ids = async (page: number, size?: number) => { const { body } = await api('post', '/registrations/search', { page, size }); return [body.page, body.total, body.rows.length, body.rows.at(-1).id]; };
+    expect((await ids(1)).slice(0, 3)).toEqual([1, 25, 20]);
+    expect(await ids(9)).toEqual([2, 25, 5, one.id]);
+    expect(await ids(1, 50)).toEqual([1, 25, 25, one.id]);
     currentUser = { userId: 2, username: 'op', role: 'operator' };
     expect((await api('post', '/registrations/search', {})).status).toBe(403);
     expect((await api('get', `/registrations/${one.id}`)).status).toBe(403);
@@ -286,7 +292,7 @@ suite('guest portal', () => {
       { code: 'DADO-2345', kind: 'voucher', state: 'online', name: 'Marina C.', total_seconds: 3600, left_seconds: 1800, total_bytes: 10_000, left_bytes: 6000, downloaded: 2000, uploaded: 1000, connections: 1 },
       { code: login, kind: 'free', state: 'online', total_seconds: 1800, left_seconds: null, downloaded: 5000, uploaded: 200 }]);
     expect(all.rows[1].online_seconds).toBeGreaterThanOrEqual(300);
-    expect(all).toMatchObject({ more: false, totals: { accesses: 2, online: 2, downloaded: 7000, uploaded: 1200 }, routers: [{ id: deviceId, keeps: true }] });
+    expect(all).toMatchObject({ page: 1, totals: { accesses: 2, online: 2, downloaded: 7000, uploaded: 1200 }, routers: [{ id: deviceId, keeps: true }] });
     expect(JSON.stringify(all)).not.toMatch(/12345678909|data_encrypted|65999991234/);
 
     // Out and back within the minute: the count starts again, and nothing is lost.

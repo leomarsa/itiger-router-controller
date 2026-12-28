@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PppClient, PppHealth } from '../services/api';
-import { bitRate, filterClients, heatLevel, isStale, lasted, mainTemperature, pageOf, routerTime, sortClients, stateOf, temperatureSeries, volume } from './ppp';
+import { bitRate, filterClients, heatLevel, isStale, lasted, mainTemperature, routerTime, sortClients, stateOf, temperatureSeries, volume } from './ppp';
 
 const client = (over: Partial<PppClient>): PppClient => ({
   name: 'joao', user_service: 'l2tp', profile: null, remote_address: null, comment: null, disabled: false, registered: true, watched: false,
@@ -38,16 +38,6 @@ describe("the router's health", () => {
     expect(temperatureSeries([at('a', { temperature: 38 }), at('b', { temperature: 40 })]))
       .toEqual({ sensor: 'Placa', points: [{ time: 'a', value: 38 }, { time: 'b', value: 40 }] });
     expect(temperatureSeries([])).toBeNull();
-  });
-});
-
-describe('pages', () => {
-  const rows = Array.from({ length: 45 }, (_, i) => i + 1);
-  it('cuts the list, and stays inside it when it gets shorter', () => {
-    expect(pageOf(rows, 1, 20)).toMatchObject({ page: 1, pages: 3, from: 1, to: 20 });
-    expect(pageOf(rows, 3, 20)).toMatchObject({ rows: [41, 42, 43, 44, 45], from: 41, to: 45 });
-    expect(pageOf(rows.slice(0, 21), 3, 20)).toMatchObject({ page: 2, pages: 2, rows: [21] });
-    expect(pageOf([], 1, 20)).toEqual({ rows: [], page: 1, pages: 1, from: 0, to: 0 });
   });
 });
 

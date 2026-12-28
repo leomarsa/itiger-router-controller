@@ -174,7 +174,7 @@ export default function HotspotPlans({ routers }: { routers: Device[] }) {
       {byUse && old.data && old.data.length > 0 && (
         <div className="card p-4 text-sm text-gray-700 dark:text-slate-300 space-y-2">
           <p>Os planos por uso ainda não aparecem ao visitante nestes roteadores, porque os termos em vigor não explicam essa contagem. Abra a página do visitante, confira os textos novos, marque que foram revisados e salve.</p>
-          <p className="flex flex-wrap gap-x-4 gap-y-1">{old.data.map((r) => <Link key={r.id} className="text-blue-600 dark:text-blue-400 hover:underline" to={`?tab=routers&router=${r.id}`}>{r.name}</Link>)}</p>
+          <p className="flex flex-wrap gap-x-4 gap-y-1">{old.data.map((r) => <Link key={r.id} className="text-blue-600 dark:text-blue-400 hover:underline" to={`/wireless/guest?tab=routers&router=${r.id}`}>{r.name}</Link>)}</p>
         </div>
       )}
       {plans.length === 0 ? (

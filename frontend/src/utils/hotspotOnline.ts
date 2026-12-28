@@ -1,5 +1,10 @@
 import type { HotspotGuest, HotspotRouter, HotspotsOnline } from '../services/api';
+import type { Device } from '../types';
 import { shortDuration } from './vouchers';
+
+/** Only what was marked for it in its registration, so a production router is never one click away. */
+export const hotspotHosts = (devices: Device[]): Device[] =>
+  devices.filter((d) => d.hotspot_enabled && (d.device_type === 'wireless_ap' || d.device_type === 'router'));
 
 export interface OnlineFilter { text: string; router: number | null }
 

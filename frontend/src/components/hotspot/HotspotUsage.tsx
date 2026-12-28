@@ -1,12 +1,15 @@
 import { useDeferredValue, useId, useRef, useState } from 'react';
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { RefreshCw, Search } from 'lucide-react';
 import { guestPortalApi, type HotspotUsage as Usage, type UsageState } from '../../services/api';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
+import { usePaging } from '../../hooks/usePaging';
+import { viewOf } from '../../utils/pages';
 import { PERIODS, periodStart, type Period } from '../../utils/payments';
 import { span } from '../../utils/usage';
 import { dataLabel } from '../../utils/vouchers';
+import Pager from '../common/Pager';
 import { RecordDialog } from '../guestPortal/PortalRegistrations';
 import { errorText, Failure } from '../guestPortal/parts';
 import { Total } from './Total';
@@ -28,21 +31,21 @@ export default function HotspotUsage({ onPage }: { onPage: (router: number) => v
   const filter = { from: periodStart(period), state, device_id: router, text: looking };
   // Refreshing by itself isn't somebody looking again: only a new filter goes on the record.
   const asked = useRef('');
+  const paging = usePaging(JSON.stringify(filter));
+  const at = { page: paging.page, size: paging.size };
 
-  const { data, error, isFetching, refetch, hasNextPage, fetchNextPage } = useInfiniteQuery({
-    queryKey: ['hotspot-usage', filter], initialPageParam: undefined as number | undefined, placeholderData: keepPreviousData, refetchInterval: 60_000, retry: false, gcTime: 0,
-    queryFn: async ({ pageParam }) => {
+  const { data, error, isFetching, refetch } = useQuery({
+    queryKey: ['hotspot-usage', filter, at], placeholderData: keepPreviousData, refetchInterval: 60_000, retry: false, gcTime: 0,
+    queryFn: async () => {
       const key = JSON.stringify(filter);
-      const r = await guestPortalApi.usage({ ...filter, before: pageParam, again: asked.current === key });
+      const r = await guestPortalApi.usage({ ...filter, ...at, again: asked.current === key });
       asked.current = key;
       return r.data;
     },
-    getNextPageParam: (last) => (last.more ? last.rows[last.rows.length - 1]?.id : undefined),
   });
   if (error && !data) return <div className="card p-5"><Failure>{errorText(error, 'Não foi possível carregar o histórico de uso.')}</Failure></div>;
   if (!data) return null;
-  const rows = data.pages.flatMap((p) => p.rows);
-  const { totals, routers } = data.pages[0]!;
+  const { rows, totals, routers } = data;
   const silent = routers.filter((r) => !r.keeps);
   const select = 'input w-full';
 
@@ -132,7 +135,7 @@ export default function HotspotUsage({ onPage }: { onPage: (router: number) => v
             </ul>
           </>
         )}
-        {hasNextPage && <div className="p-3 text-center border-t border-gray-200 dark:border-slate-700"><button className="btn-secondary" disabled={isFetching} onClick={() => void fetchNextPage()}>Mostrar mais</button></div>}
+        <Pager {...paging} view={viewOf(totals.accesses, data.page, paging.size)} total={totals.accesses} label="Páginas do histórico de uso" />
       </div>
       {record && <RecordDialog deviceId={record.device_id} id={record.registration_id} onClose={() => setRecord(null)} />}
     </div>

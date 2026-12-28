@@ -253,7 +253,9 @@ export interface HotspotPayment {
 }
 export interface PaymentFilter { from?: string | null; state?: PaymentState | ''; device_id?: number | null; text?: string; test?: boolean; /** Paid sales only, by the day they were paid. */ by_payment?: boolean; to?: string | null }
 /** `others`: what the filter left out for being a test sale, or a real one. */
-export interface PaymentTotals { paid: number; paid_cents: number; refunded_cents: number; pending: number; others: number }
+/** A page of a list. The answer says which one came: the last, when the list got shorter. */
+export interface PageAsked { page: number; size: number }
+export interface PaymentTotals { matching: number; paid: number; paid_cents: number; refunded_cents: number; pending: number; others: number }
 /** `net_cents` leaves out only the fees the gateway already told; `no_fee` counts the sales still without one. */
 export interface FinanceMoney { sales: number; gross_cents: number; fee_cents: number; refunded_cents: number; net_cents: number; no_fee: number }
 export type FinanceGroup = FinanceMoney & { name: string };
@@ -262,8 +264,8 @@ export interface FinanceFilter { from: string | null; to: string | null; previou
 export interface Finance { totals: FinanceMoney & { others: number }; previous: FinanceMoney | null; series: FinanceGroup[]; plans: FinanceGroup[]; places: FinanceGroup[]; hours: FinanceGroup[] }
 /** Guest Wi-Fi → Payments and Finance. */
 export const paymentsApi = {
-  search: (filter: PaymentFilter & { before?: number; all?: boolean }) =>
-    api.post<{ rows: HotspotPayment[]; more: boolean; totals: PaymentTotals }>('/hotspot-payments/search', filter),
+  search: (filter: PaymentFilter & Partial<PageAsked> & { all?: boolean }) =>
+    api.post<{ rows: HotspotPayment[]; page: number; totals: PaymentTotals }>('/hotspot-payments/search', filter),
   finance: (filter: FinanceFilter) => api.post<Finance>('/hotspot-payments/finance', filter),
   check: (id: number) => api.post<HotspotPayment>(`/hotspot-payments/${id}/check`),
 };
@@ -1922,7 +1924,7 @@ export interface HotspotUsage {
   downloaded: number | null; uploaded: number | null; total_bytes: number | null; left_bytes: number | null;
 }
 export interface UsagePage {
-  rows: HotspotUsage[]; more: boolean;
+  rows: HotspotUsage[]; page: number;
   totals: { accesses: number; online: number; online_seconds: number; downloaded: number; uploaded: number };
   /** The routers this account administers, and whether each keeps the amount of data. */
   routers: { id: number; name: string; keeps: boolean }[];
@@ -1938,7 +1940,7 @@ export const guestPortalApi = {
   settings: () => api.get<PortalSettings>('/guest-portal/settings'),
   saveSettings: (data: Pick<PortalSettings, 'host' | 'auto_certificate'>) => api.put('/guest-portal/settings', data),
   /** `again`: the page refreshing by itself, which isn't noted as someone looking. */
-  usage: (filter: { from: string | null; state: UsageState | ''; device_id: number | null; text: string; before?: number; again: boolean }) =>
+  usage: (filter: { from: string | null; state: UsageState | ''; device_id: number | null; text: string; again: boolean } & PageAsked) =>
     api.post<UsagePage>('/guest-portal/usage', filter),
   askCertificate: () => api.post('/guest-portal/settings/certificate'),
   get: (deviceId: number) => api.get<PortalState>('/guest-portal', onDevice(deviceId)),
@@ -1950,8 +1952,8 @@ export const guestPortalApi = {
     api.post('/guest-portal/router', { server }, { ...onDevice(deviceId), timeout: 300_000 }),
   uninstall: (deviceId: number) => api.delete('/guest-portal/router', { ...onDevice(deviceId), timeout: 300_000 }),
   // The CPF goes in the body, so it never lands in an address or a log.
-  search: (deviceId: number, data: { cpf?: string; before?: number }) =>
-    api.post<{ rows: GuestRow[]; more: boolean }>('/guest-portal/registrations/search', data, onDevice(deviceId)),
+  search: (deviceId: number, data: { cpf?: string } & PageAsked) =>
+    api.post<{ rows: GuestRow[]; page: number; total: number }>('/guest-portal/registrations/search', data, onDevice(deviceId)),
   record: (deviceId: number, id: number) => api.get<GuestRecord>(`/guest-portal/registrations/${id}`, onDevice(deviceId)),
   correct: (deviceId: number, id: number, data: GuestData) => api.put(`/guest-portal/registrations/${id}`, data, onDevice(deviceId)),
   erase: (deviceId: number, id: number) => api.delete(`/guest-portal/registrations/${id}`, onDevice(deviceId)),

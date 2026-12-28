@@ -476,7 +476,7 @@ suite('selling by Pix', () => {
     const number = sale.split('/').at(-1)!.slice(0, 8);
     const first = await search();
     expect(first.rows).toEqual([expect.objectContaining({ number, state: 'paid', plan: 'Um dia', place: 'r', amount_cents: 890, external_id: 'ORD1', gateway: 'Conta' })]);
-    expect(first.totals).toEqual({ paid: 1, paid_cents: 890, refunded_cents: 0, pending: 0, others: 0 });
+    expect(first.totals).toEqual({ matching: 1, paid: 1, paid_cents: 890, refunded_cents: 0, pending: 0, others: 0 });
     expect(JSON.stringify(first)).not.toMatch(/marina|529982/i);
     expect(await search({ test: false })).toMatchObject({ rows: [], totals: { paid: 0, others: 1 } });
     for (const [filter, found] of [[{ text: number }, 1], [{ text: 'ord1' }, 1], [{ text: first.rows[0].code }, 1], [{ text: '%' }, 0], [{ state: 'pending' }, 0],
@@ -501,6 +501,19 @@ suite('selling by Pix', () => {
     expect((await request(app).post(`/pay/${first.rows[0].id}/check`)).status).toBe(502);
 
     expect((await api('get', `/registrations/${registration_id}`)).body.purchases).toEqual([expect.objectContaining({ number, state: 'refunded' })]);
+
+    // The totals are of every page, and the pages are of the state asked for. A file has them all.
+    await db.query(`INSERT INTO guest_purchases (public_id, provider, test, place, plan, amount_cents, link, expires_at, status)
+      SELECT 'p' || n, provider, test, place, plan, amount_cents, link, NOW() + INTERVAL '1 hour', 'pending' FROM guest_purchases, generate_series(1, 45) n`);
+    const page = async (body: object) => { const r = await search(body); return [r.page, r.rows.length, r.totals.matching, r.totals.paid]; };
+    expect(await page({})).toEqual([1, 20, 46, 1]);
+    expect(await page({ page: 3 })).toEqual([3, 6, 46, 1]);
+    expect(await page({ page: 3, state: 'pending' })).toEqual([3, 5, 45, 1]);
+    expect(await page({ page: 99, size: 50 })).toEqual([1, 46, 46, 1]);
+    expect(await page({ page: -1, size: 7 })).toEqual([1, 20, 46, 1]);
+    expect((await search({ all: true, page: 2 })).rows).toHaveLength(46);
+    const seen = [1, 2, 3].map((n) => search({ page: n }));
+    expect(new Set((await Promise.all(seen)).flatMap((r) => r.rows.map((p: { id: number }) => p.id))).size).toBe(46);
     currentUser = { userId: 2, username: 'bia', role: 'viewer' };
     expect((await request(app).post('/pay/search').send({})).status).toBe(403);
   });

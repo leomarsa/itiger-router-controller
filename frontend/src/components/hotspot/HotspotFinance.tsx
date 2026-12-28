@@ -1,14 +1,17 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { ArrowDown, ArrowUp, Download, Minus, RefreshCw } from 'lucide-react';
 import { paymentsApi, type FinanceBucket, type FinanceFilter, type FinanceGroup, type FinanceMoney } from '../../services/api';
 import type { Device } from '../../types';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
+import { usePaging } from '../../hooks/usePaging';
+import { pageOf } from '../../utils/pages';
 import { LOCALE } from '../../i18n/language';
 import { bucketsFor, change, dayName, FINANCE_PERIODS, spanOf, stepName, timeline, type FinancePeriod } from '../../utils/finance';
 import { CSV_HEAD, paymentsCsv, saveCsv } from '../../utils/payments';
 import { money } from '../../utils/plans';
+import Pager from '../common/Pager';
 import { errorText, Failure } from '../guestPortal/parts';
 import { HoursChart, MEASURES, MoneyChart, Trend, type Measure } from './FinanceCharts';
 import { STATE_LABELS } from './PaymentBadge';
@@ -19,8 +22,12 @@ const BUCKETS: Record<FinanceBucket, string> = { day: 'Dia', week: 'Semana', mon
 /** The clock starts again each minute, so an open panel keeps up without asking anew at every render. */
 const minute = () => new Date(Math.floor(Date.now() / 60_000) * 60_000 + 60_000);
 
-/** What the sales brought in, over time, and what the gateway kept of it. */
-export default function HotspotFinance({ routers }: { routers: Device[] }) {
+/** What the sales brought in and what the gateway kept of it: the summary with the charts, and the history as a table. */
+export default function HotspotFinance({ routers, view }: {
+  routers: Device[];
+  /** One screen for both, so the filters stay when the tab changes. */
+  view: 'summary' | 'revenue';
+}) {
   const id = useId();
   const { formatDateTime } = useDateTimeFormat();
   const [period, setPeriod] = useState<FinancePeriod>('30');
@@ -58,6 +65,9 @@ export default function HotspotFinance({ routers }: { routers: Device[] }) {
   const most = (groups: FinanceGroup[], of: Measure) => groups.reduce<FinanceGroup | null>((top, g) => (g[of] > (top?.[of] ?? 0) ? g : top), null);
   const best = line.length > 1 ? most(line, measure) : null;
   const peak = data ? most(data.hours, 'sales') : null;
+  const group = steps.length > 1 && (
+    <Choice label="Agrupar por" value={bucket} options={Object.fromEntries((['day', 'week', 'month'] as const).filter((b) => steps.includes(b)).map((b) => [b, BUCKETS[b]])) as Record<FinanceBucket, string>} onChange={setWanted} />
+  );
   return (
     <div className="space-y-4">
       <div className="card p-4 flex flex-wrap items-end gap-3">
@@ -83,7 +93,7 @@ export default function HotspotFinance({ routers }: { routers: Device[] }) {
         <div className="flex-[2] min-w-0 sm:flex-none sm:w-36">
           <label className="label" htmlFor={`${id}-test`}>Vendas</label>
           <select id={`${id}-test`} className="input w-full" value={test ? 'test' : 'real'} onChange={(e) => setTest(e.target.value === 'test')}>
-            <option value="real">De verdade</option>
+            <option value="real">Reais</option>
             <option value="test">De teste</option>
           </select>
         </div>
@@ -97,7 +107,7 @@ export default function HotspotFinance({ routers }: { routers: Device[] }) {
       {(file.error || error) && <div className="card p-5"><Failure>{errorText(file.error ?? error, 'Não foi possível carregar o faturamento.')}</Failure></div>}
       {filter && data && totals && (
         <div className={clsx('space-y-4 transition-opacity', isPlaceholderData && 'opacity-60')}>
-          <Numbers now={totals} before={data.previous} steps={line} />
+          {view === 'summary' && <Numbers now={totals} before={data.previous} steps={line} />}
           {totals.no_fee > 0 && (
             <p className="text-sm text-ink-3">{totals.no_fee === 1 ? 'O gateway ainda não informou a taxa de 1 venda. O líquido muda quando ela chegar.' : `O gateway ainda não informou a taxa de ${totals.no_fee} vendas. O líquido muda quando elas chegarem.`}</p>
           )}
@@ -110,6 +120,8 @@ export default function HotspotFinance({ routers }: { routers: Device[] }) {
                 </button>
               )}
             </div>
+          ) : view === 'revenue' ? (
+            <History list={JSON.stringify([period, custom, router, test, bucket])} steps={line} bucket={data.bucket} totals={totals} group={group} />
           ) : (
             <>
               <section className="card p-4" aria-labelledby={`${id}-time`}>
@@ -120,7 +132,7 @@ export default function HotspotFinance({ routers }: { routers: Device[] }) {
                   </div>
                   <div className="flex flex-wrap gap-3">
                     <Choice label="O que mostrar" value={measure} options={MEASURES} onChange={setMeasure} />
-                    {steps.length > 1 && <Choice label="Agrupar por" value={bucket} options={Object.fromEntries((['day', 'week', 'month'] as const).filter((b) => steps.includes(b)).map((b) => [b, BUCKETS[b]])) as Record<FinanceBucket, string>} onChange={setWanted} />}
+                    {group}
                   </div>
                 </div>
                 <div className="h-72"><MoneyChart steps={line} bucket={data.bucket} measure={measure} /></div>
@@ -134,7 +146,6 @@ export default function HotspotFinance({ routers }: { routers: Device[] }) {
                   <div className="h-52 mt-3"><HoursChart hours={data.hours} /></div>
                 </section>
               </div>
-              <History steps={line} bucket={data.bucket} totals={totals} />
             </>
           )}
           <p className="text-xs text-ink-3">A venda conta no dia em que foi paga, e a devolução, no dia da venda. A taxa e as devoluções são as que o Mercado Pago informa. Taxa de saque e impostos ficam de fora.</p>
@@ -231,34 +242,38 @@ function Ranking({ title, groups, total }: { title: string; groups: FinanceGroup
   );
 }
 
-const ROWS = 12;
-
 /** The same numbers as the chart, newest first. */
-function History({ steps, bucket, totals }: { steps: FinanceGroup[]; bucket: FinanceBucket; totals: FinanceMoney }) {
-  const [all, setAll] = useState(false);
-  const rows = steps.filter((g) => g.sales > 0).reverse();
+function History({ list, steps, bucket, totals, group }: {
+  /** What was chosen above: another choice starts at the first page. */
+  list: string;
+  steps: FinanceGroup[]; bucket: FinanceBucket; totals: FinanceMoney; group: ReactNode;
+}) {
+  const sold = steps.filter((g) => g.sales > 0).reverse();
+  const { page, size, ...turn } = usePaging(list);
+  const view = pageOf(sold, page, size);
   const cells = (g: FinanceMoney) => [count(g.sales), money(g.gross_cents), money(g.fee_cents), money(g.refunded_cents), money(g.net_cents)];
   return (
     <section className="card overflow-hidden">
-      <h2 className="p-4 text-sm font-semibold text-ink">Histórico de faturamento</h2>
+      <div className="p-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-sm font-semibold text-ink">Histórico de faturamento</h2>{group}</div>
       <div className="relative overflow-x-auto max-md:hidden border-t border-line">
         <table className="w-full">
           <thead className="bg-surface-2"><tr><th className={clsx(TH, '!text-left')}>{BUCKETS[bucket]}</th>{['Vendas', 'Faturamento', 'Taxas', 'Devoluções', 'Líquido'].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-line-soft">
-            {(all ? rows : rows.slice(0, ROWS)).map((g) => <tr key={g.name}><th scope="row" className={clsx(TD, '!text-left font-normal')}>{stepName(g.name, bucket, true)}</th>{cells(g).map((c, i) => <td key={i} className={TD}>{c}</td>)}</tr>)}
+            {view.rows.map((g) => <tr key={g.name}><th scope="row" className={clsx(TD, '!text-left font-normal')}>{stepName(g.name, bucket, true)}</th>{cells(g).map((c, i) => <td key={i} className={TD}>{c}</td>)}</tr>)}
           </tbody>
           <tfoot className="border-t border-line"><tr><th scope="row" className={clsx(TD, '!text-left font-semibold')}>Total</th>{cells(totals).map((c, i) => <td key={i} className={clsx(TD, 'font-semibold !text-ink')}>{c}</td>)}</tr></tfoot>
         </table>
       </div>
       <ul className="md:hidden border-t border-line divide-y divide-line-soft">
-        {(all ? rows : rows.slice(0, ROWS)).map((g) => (
+        {view.rows.map((g) => (
           <li key={g.name} className="p-4 text-sm text-ink-2">
             <div className="flex justify-between gap-3 font-medium text-ink"><span>{stepName(g.name, bucket, true)}</span><span className="tabular-nums">{money(g.gross_cents)}</span></div>
             <p className="mt-1 text-xs text-ink-3">{`Vendas: ${g.sales} · Taxas: ${money(g.fee_cents)} · Devoluções: ${money(g.refunded_cents)} · Líquido: ${money(g.net_cents)}`}</p>
           </li>
         ))}
+        <li className="p-4 text-sm flex justify-between gap-3 font-semibold text-ink"><span>Total</span><span className="tabular-nums">{money(totals.gross_cents)}</span></li>
       </ul>
-      {rows.length > ROWS && !all && <div className="p-3 text-center border-t border-line"><button className="btn-secondary" onClick={() => setAll(true)}>{`Mostrar tudo (${rows.length})`}</button></div>}
+      <Pager {...turn} view={view} total={sold.length} size={size} label="Páginas do histórico de faturamento" />
     </section>
   );
 }

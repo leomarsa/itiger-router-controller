@@ -1,12 +1,15 @@
 import { useDeferredValue, useId, useState } from 'react';
-import { keepPreviousData, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { Download, RefreshCw, Search } from 'lucide-react';
 import { paymentsApi, type HotspotPayment, type PaymentFilter, type PaymentState } from '../../services/api';
 import type { Device } from '../../types';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
+import { usePaging } from '../../hooks/usePaging';
+import { viewOf } from '../../utils/pages';
 import { CSV_HEAD, netOf, paymentsCsv, PERIODS, periodStart, saveCsv, type Period } from '../../utils/payments';
 import { money } from '../../utils/plans';
+import Pager from '../common/Pager';
 import { RecordDialog } from '../guestPortal/PortalRegistrations';
 import { Dialog, errorText, Failure } from '../guestPortal/parts';
 import { PaymentBadge, STATE_LABELS } from './PaymentBadge';
@@ -29,11 +32,12 @@ export default function HotspotPayments({ routers }: { routers: Device[] }) {
   const [record, setRecord] = useState<HotspotPayment | null>(null);
   const looking = useDeferredValue(text.trim());
   const filter: PaymentFilter = { from: periodStart(period), state, device_id: router, text: looking, test };
+  const paging = usePaging(JSON.stringify(filter));
+  const at = { page: paging.page, size: paging.size };
 
-  const { data, error, isFetching, refetch, hasNextPage, fetchNextPage } = useInfiniteQuery({
-    queryKey: [...KEY, filter], initialPageParam: undefined as number | undefined, placeholderData: keepPreviousData, refetchInterval: 30_000,
-    queryFn: ({ pageParam }) => paymentsApi.search({ ...filter, before: pageParam }).then((r) => r.data),
-    getNextPageParam: (last) => (last.more ? last.rows[last.rows.length - 1]?.id : undefined),
+  const { data, error, isFetching, refetch } = useQuery({
+    queryKey: [...KEY, filter, at], placeholderData: keepPreviousData, refetchInterval: 30_000,
+    queryFn: () => paymentsApi.search({ ...filter, ...at }).then((r) => r.data),
   });
   const file = useMutation({
     meta: { inlineError: true }, mutationFn: () => paymentsApi.search({ ...filter, all: true }).then((r) => r.data.rows),
@@ -41,14 +45,13 @@ export default function HotspotPayments({ routers }: { routers: Device[] }) {
   });
   if (error && !data) return <div className="card p-5"><Failure>{errorText(error, 'Não foi possível carregar os pagamentos.')}</Failure></div>;
   if (!data) return null;
-  const rows = data.pages.flatMap((p) => p.rows);
-  const { totals } = data.pages[0]!;
+  const { rows, totals } = data;
   const select = 'input w-full';
 
   return (
     <div className="space-y-4">
       <div className="grid sm:grid-cols-3 gap-4">
-        <Total name="Recebido" value={money(totals.paid_cents - totals.refunded_cents)} note="A taxa e o líquido estão em Sem fio, Financeiro WiFi." />
+        <Total name="Recebido" value={money(totals.paid_cents - totals.refunded_cents)} note="A taxa e o líquido estão na aba Resumo." />
         <Total name="Vendas pagas" value={String(totals.paid)} note={totals.pending === 1 ? '1 aguardando pagamento' : `${totals.pending} aguardando pagamento`} />
         <Total name="Devolvido" value={money(totals.refunded_cents)} note="A devolução é feita no site do gateway." />
       </div>
@@ -77,7 +80,7 @@ export default function HotspotPayments({ routers }: { routers: Device[] }) {
           <div>
             <label className="label" htmlFor={`${id}-test`}>Vendas</label>
             <select id={`${id}-test`} className={select} value={test ? 'test' : 'real'} onChange={(e) => setTest(e.target.value === 'test')}>
-              <option value="real">De verdade</option>
+              <option value="real">Reais</option>
               <option value="test">De teste</option>
             </select>
           </div>
@@ -137,7 +140,7 @@ export default function HotspotPayments({ routers }: { routers: Device[] }) {
             </ul>
           </>
         )}
-        {hasNextPage && <div className="p-3 text-center border-t border-gray-200 dark:border-slate-700"><button className="btn-secondary" disabled={isFetching} onClick={() => void fetchNextPage()}>Mostrar mais</button></div>}
+        <Pager {...paging} view={viewOf(totals.matching, data.page, paging.size)} total={totals.matching} label="Páginas da lista de pagamentos" />
       </div>
       {open && <PaymentDialog payment={open} onClose={() => setOpen(null)} onRecord={() => { setRecord(open); setOpen(null); }} />}
       {record?.device_id && record.registration_id && <RecordDialog deviceId={record.device_id} id={record.registration_id} onClose={() => setRecord(null)} />}
