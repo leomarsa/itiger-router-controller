@@ -69,6 +69,8 @@ web_modules/
 .env
 .env.*
 !.env.example
+!.env.sample
+!.env.template
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache
@@ -145,3 +147,50 @@ vite.config.ts.timestamp-*
 # macOS
 .DS_Store
 site/
+
+# Keys, certificates and credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.ppk
+*.cred
+id_rsa*
+id_ed25519*
+id_ecdsa*
+credentials*.json
+service-account*.json
+/segredos/
+
+# This machine's or server's own settings
+docker-compose.override.yml
+docker-compose.local.yml
+*.local.json
+.vercel/
+.supabase/
+.cloudflared/
+.wrangler/
+
+# Databases, dumps, exports and router backups: they hold customers' data
+*.sql
+*.sql.gz
+*.dump
+*.sqlite
+*.sqlite3
+*.db
+*.csv
+*.xls
+*.xlsx
+*.bak
+*.backup
+*.rsc
+*.pcap
+uploads/
+/backups/
+/backend/backups/
+/data/
+/backend/data/
+# Made-up test devices, for development only
+!scripts/seed-*.sql

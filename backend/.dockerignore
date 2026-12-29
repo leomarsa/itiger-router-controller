@@ -10,3 +10,7 @@ backups
 .env
 .env.*
 npm-debug.log*
+*.pem
+*.key
+*.p12
+*.pfx
